@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { RankingList } from '@/components/charts/RankingList';
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import {
   formatCost,
@@ -12,6 +13,7 @@ import {
   type CurrencyCode
 } from '@/shared/formatters';
 import { modelColor, TOKEN_KIND_COLORS } from '@/shared/modelColors';
+import { tokenKindRows } from '@/shared/tokenKinds';
 import type { DayDetail } from '@/shared/types';
 import { SessionTable } from './SessionTable';
 
@@ -31,13 +33,7 @@ function CellBox({ label, children, color }: { label: string; children: ReactNod
 function DayContent({ day, currency, isAdmin }: { day: DayDetail; currency: CurrencyCode; isAdmin: boolean }) {
   const components = day.tokenComponents;
   // 비율은 토큰 구성 막대와 같은 규칙이다. 추론은 출력에 포함될 수 있어 값만 보여준다.
-  const kinds = [
-    { kind: 'input', label: '입력', tokens: components.inputTokens },
-    { kind: 'output', label: '출력', tokens: components.outputTokens },
-    { kind: 'cacheRead', label: '캐시 읽기', tokens: components.cacheReadTokens },
-    { kind: 'cacheWrite', label: '캐시 쓰기', tokens: components.cacheWriteTokens }
-  ] as const;
-  const kindTotal = kinds.reduce((sum, row) => sum + row.tokens, 0);
+  const { rows: kinds, total: kindTotal } = tokenKindRows(components);
 
   return (
     <>
@@ -100,13 +96,18 @@ export function DayBreakdownPanel({
   date,
   loading,
   currency,
-  isAdmin
+  isAdmin,
+  error = null,
+  onRetry
 }: {
   day: DayDetail | null;
   date: string;
   loading: boolean;
   currency: CurrencyCode;
   isAdmin: boolean;
+  /** 이 날짜를 불러오지 못했을 때의 오류. 있으면 사용량 없음 대신 실패 안내를 보여준다. */
+  error?: string | null;
+  onRetry?: () => void;
 }) {
   const innerRef = useRef<HTMLDivElement>(null);
   // 측정 전(서버 렌더 포함)에는 높이를 정하지 않아 내용 높이를 그대로 따른다.
@@ -122,9 +123,28 @@ export function DayBreakdownPanel({
 
   // 새 날짜를 불러오는 동안에는 이전 날의 제목과 내용을 함께 유지해 서로 어긋나지 않게 한다.
   const stale = day !== null && day.date !== date;
+  const failed = error !== null && !loading;
   const shownDate = stale && loading ? day.date : date;
   const shown = stale && !loading ? null : day;
   const empty = shown === null || (shown.tokens === 0 && shown.sessions.length === 0);
+  let body: ReactNode;
+  if (failed) {
+    body = (
+      <div role="alert" className="flex flex-col items-center gap-3 py-6 text-center text-sm text-muted-foreground">
+        <p>이 날의 데이터를 불러오지 못했습니다</p>
+        <p className="text-xs text-faint">{error}</p>
+        {onRetry && (
+          <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+            다시 시도
+          </Button>
+        )}
+      </div>
+    );
+  } else if (empty) {
+    body = <p className="py-6 text-center text-sm text-muted-foreground">이 날은 기록된 사용량이 없습니다</p>;
+  } else {
+    body = <DayContent day={shown} currency={currency} isAdmin={isAdmin} />;
+  }
 
   return (
     <section
@@ -145,11 +165,7 @@ export function DayBreakdownPanel({
               </div>
               <span className="text-xs text-muted-foreground">잔디에서 다른 날짜를 누르면 바뀝니다</span>
             </div>
-            {empty ? (
-              <p className="py-6 text-center text-sm text-muted-foreground">이 날은 기록된 사용량이 없습니다</p>
-            ) : (
-              <DayContent day={shown} currency={currency} isAdmin={isAdmin} />
-            )}
+            {body}
           </div>
         </div>
       </div>

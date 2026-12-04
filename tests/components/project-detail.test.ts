@@ -150,6 +150,22 @@ describe('프로젝트 상세', () => {
     expect(zero).not.toContain('NaN');
   });
 
+  it('불러오기에 실패하면 사용량 없음 대신 실패 안내와 다시 시도 버튼을 보여준다', () => {
+    // 이전 날(12월 1일) 데이터가 남아 있는 채로 11월 20일 요청이 실패한 상태
+    const html = render(DayBreakdownPanel, {
+      ...dayProps,
+      date: '2026-11-20',
+      error: '요청 실패 (500)',
+      onRetry: () => {}
+    });
+
+    expect(html).toContain('11월 20일 금요일');
+    expect(html).toContain('이 날의 데이터를 불러오지 못했습니다');
+    expect(html).toContain('다시 시도');
+    expect(html).not.toContain('이 날은 기록된 사용량이 없습니다');
+    expect(html).not.toContain('claude-opus-4');
+  });
+
   it('관리자가 아니면 세션 표에 폴더 열이 없다', () => {
     expect(render(DayBreakdownPanel, dayProps)).not.toContain('폴더');
     expect(render(DayBreakdownPanel, { ...dayProps, isAdmin: true })).toContain('폴더');

@@ -57,6 +57,10 @@ export function ProjectDetailView({
   const [dateChanged, setDateChanged] = useState(false);
   const [day, setDay] = useState(initialDay);
   const [dayLoading, setDayLoading] = useState(false);
+  // 하루 상세 오류는 기간 오류와 따로 둔다. 기간을 바꿔도 지워지지 않고 하루 상세 패널 안에 보인다.
+  const [dayError, setDayError] = useState<string | null>(null);
+  // 같은 날짜를 다시 불러올 때 올리는 번호. 다시 시도할 때 effect를 다시 실행하는 데 쓴다.
+  const [dayAttempt, setDayAttempt] = useState(0);
   const [heatmapMode, setHeatmapMode] = useState<'2d' | '3d'>('2d');
   // 2D와 3D는 다른 컴포넌트라 바꾸면 새로 그려진다. 사용자가 바꾼 뒤에는 물결 연출을 다시 재생하지 않는다.
   const [modeChanged, setModeChanged] = useState(false);
@@ -96,13 +100,13 @@ export function ProjectDetailView({
         if (!controller.signal.aborted) setDay(next);
       })
       .catch((err: unknown) => {
-        if (!controller.signal.aborted && !isAbortError(err)) setError(String(err));
+        if (!controller.signal.aborted && !isAbortError(err)) setDayError(String(err));
       })
       .finally(() => {
         if (!controller.signal.aborted) setDayLoading(false);
       });
     return () => controller.abort();
-  }, [selectedDate, dateChanged, slug]);
+  }, [selectedDate, dateChanged, dayAttempt, slug]);
 
   function changePeriod(next: PeriodKey) {
     if (next === period) return;
@@ -113,11 +117,13 @@ export function ProjectDetailView({
   }
 
   function selectDate(next: string) {
-    if (next === selectedDate) return;
+    // 이미 보고 있는 날짜는 다시 부르지 않는다. 다만 불러오기에 실패한 날짜는 다시 시도한다.
+    if (next === selectedDate && dayError === null) return;
+    if (next === selectedDate) setDayAttempt((n) => n + 1);
     setSelectedDate(next);
     setDateChanged(true);
     setDayLoading(true);
-    setError(null);
+    setDayError(null);
   }
 
   function changeMode(next: '2d' | '3d') {
@@ -168,7 +174,15 @@ export function ProjectDetailView({
         intro={intro && !modeChanged}
       />
 
-      <DayBreakdownPanel day={day} date={selectedDate} loading={dayLoading} currency={currency} isAdmin={isAdmin} />
+      <DayBreakdownPanel
+        day={day}
+        date={selectedDate}
+        loading={dayLoading}
+        currency={currency}
+        isAdmin={isAdmin}
+        error={dayError}
+        onRetry={() => selectDate(selectedDate)}
+      />
 
       <div className={cn('space-y-4 transition-opacity', loading && 'opacity-60')}>
         <ModelTrendPanel trend={detail.modelTrend} period={detail.period} intro={chartIntro} />
