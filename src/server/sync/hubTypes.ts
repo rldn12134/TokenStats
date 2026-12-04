@@ -1,4 +1,4 @@
-/** Loose shapes of the token-monitor Hub API responses we consume. */
+/** 사용하는 token-monitor Hub API 응답의 대략적인 형태. */
 
 export interface HubProjectRow {
   label?: string;

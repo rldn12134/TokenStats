@@ -119,11 +119,11 @@ function fixedRanges(): { index: HubFixedRangeIndex; pages: HubFixedRangeRow[][]
 }
 
 describe('computeSessionActiveTimeMs', () => {
-  it('prefers measured duration', () => {
+  it('측정된 시간을 우선 사용한다', () => {
     expect(computeSessionActiveTimeMs({ timedDurationMs: 5000, startedAt: '2026-01-01T00:00:00Z', lastUsedAt: '2026-01-01T05:00:00Z' })).toBe(5000);
   });
 
-  it('caps the session span at 15 minutes per message', () => {
+  it('세션 길이를 메시지당 15분으로 제한한다', () => {
     expect(
       computeSessionActiveTimeMs({ messageCount: 2, startedAt: '2026-01-01T00:00:00Z', lastUsedAt: '2026-01-01T05:00:00Z' })
     ).toBe(30 * 60_000);
@@ -132,12 +132,12 @@ describe('computeSessionActiveTimeMs', () => {
     ).toBe(20 * 60_000);
   });
 
-  it('returns null without data', () => {
+  it('데이터가 없으면 null을 반환한다', () => {
     expect(computeSessionActiveTimeMs({})).toBeNull();
   });
 });
 
-describe('ingest + repository', () => {
+describe('수집 + 저장소', () => {
   let db: Db;
 
   beforeEach(() => {
@@ -151,7 +151,7 @@ describe('ingest + repository', () => {
     ingestHubAllTimeProjects(db, 'desktop', 'pages-1', { TokenStats: { label: 'TokenStats', tokens: 500, costUsd: 0.5 } }, NOW);
   });
 
-  it('discovers folders case-insensitively', () => {
+  it('대소문자 구분 없이 폴더를 찾는다', () => {
     const folders = listDiscoveredFolders(db, TODAY);
     const keys = folders.map((f) => f.key).sort();
     expect(keys).toEqual(['other', 'token-stats-old', 'tokenstats']);
@@ -161,7 +161,7 @@ describe('ingest + repository', () => {
     expect(main?.groupSlug).toBeNull();
   });
 
-  it('groups folders into one project and aggregates every period', () => {
+  it('여러 폴더를 한 프로젝트로 묶고 모든 기간을 집계한다', () => {
     createProjectGroup(db, { name: 'Token Stats', folders: ['TokenStats', 'token-stats-old'], isPublic: true });
     const allTime = getProjectSummary(db, 'token-stats', 'allTime', { todayKey: TODAY, now: new Date(NOW) })!;
     expect(allTime.tokens).toBe(9000 + 1000 + 500);
@@ -169,7 +169,7 @@ describe('ingest + repository', () => {
     expect(allTime.models[0]).toMatchObject({ model: 'claude-sonnet-4', tokens: 9000 });
 
     const today = getProjectSummary(db, 'token-stats', 'today', { todayKey: TODAY, now: new Date(NOW) })!;
-    // desktop's "today" window expired, so only the laptop's live value counts.
+    // desktop의 "오늘" 기간은 만료되었으므로 laptop의 실시간 값만 집계된다.
     expect(today.tokens).toBe(1000);
     expect(today.activeTimeMs).toBe(120_000);
 
@@ -177,7 +177,7 @@ describe('ingest + repository', () => {
     expect(month.tokens).toBe(7000);
 
     const last30 = getProjectSummary(db, 'token-stats', 'last30', { todayKey: TODAY, now: new Date(NOW) })!;
-    // live stats win over the fixed range for the current day
+    // 당일은 fixed-range보다 실시간 stats 값을 우선한다
     expect(last30.tokens).toBe(300 + 200 + 1000);
     expect(last30.activeTimeMs).toBe(120_000 + 30 * 60_000);
 
@@ -187,20 +187,20 @@ describe('ingest + repository', () => {
     expect(dailyByDate['2026-12-04']).toBe(1000);
   });
 
-  it('applies grouping retroactively when folders are added later', () => {
+  it('나중에 폴더를 추가해도 과거 데이터까지 합산한다', () => {
     createProjectGroup(db, { name: 'Token Stats', slug: 'ts', folders: ['tokenstats'] });
     expect(getProjectSummary(db, 'ts', 'allTime', { todayKey: TODAY, now: new Date(NOW) })!.tokens).toBe(9500);
     updateProjectGroup(db, 'ts', { folders: ['tokenstats', 'TOKEN-STATS-OLD'] });
     expect(getProjectSummary(db, 'ts', 'allTime', { todayKey: TODAY, now: new Date(NOW) })!.tokens).toBe(10500);
   });
 
-  it('rejects folders that already belong to another project', () => {
+  it('다른 프로젝트에 속한 폴더는 거부한다', () => {
     createProjectGroup(db, { name: 'A', folders: ['tokenstats'] });
     expect(() => createProjectGroup(db, { name: 'B', folders: ['TokenStats'] })).toThrow(RepositoryError);
-    expect(() => createProjectGroup(db, { name: 'A', folders: ['other'] })).toThrow(/already in use/);
+    expect(() => createProjectGroup(db, { name: 'A', folders: ['other'] })).toThrow(/이미 사용 중/);
   });
 
-  it('returns detail with components, sessions and admin-only folders', () => {
+  it('토큰 구성, 세션, 관리자 전용 폴더를 포함한 세부 정보를 반환한다', () => {
     createProjectGroup(db, { name: 'Token Stats', folders: ['tokenstats', 'token-stats-old'] });
     const publicDetail = getProjectDetail(db, 'token-stats', 'last30', { todayKey: TODAY, now: new Date(NOW) })!;
     expect(publicDetail.folders).toBeUndefined();
@@ -218,14 +218,14 @@ describe('ingest + repository', () => {
     expect(adminDetail.folders?.map((f) => f.key)).toEqual(['token-stats-old', 'tokenstats']);
   });
 
-  it('keeps accumulated history when the fixed range window moves on', () => {
+  it('fixed-range 기간이 지나도 누적된 기록을 유지한다', () => {
     createProjectGroup(db, { name: 'Token Stats', folders: ['token-stats-old'] });
     ingestHubDailyFixedRanges(db, 'laptop', { revision: 'rev-2', ranges: {} }, [], { nowMs: NOW });
     const summary = getProjectSummary(db, 'token-stats', 'last30', { todayKey: TODAY, now: new Date(NOW) })!;
     expect(summary.tokens).toBe(300);
   });
 
-  it('deletes groups without touching raw data', () => {
+  it('원본 데이터는 그대로 두고 그룹만 삭제한다', () => {
     createProjectGroup(db, { name: 'Token Stats', folders: ['tokenstats'] });
     expect(deleteProjectGroup(db, 'token-stats')).toBe(true);
     expect(getProjectSummary(db, 'token-stats', 'allTime')).toBeNull();

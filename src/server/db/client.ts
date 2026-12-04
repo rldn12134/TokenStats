@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS project_group_folders (
 );
 CREATE INDEX IF NOT EXISTS idx_group_folders_group ON project_group_folders(group_id);
 
--- Hub period totals per device and folder (today / month / allTime).
+-- 기기·폴더별 Hub 기간 합계 (today / month / allTime).
 CREATE TABLE IF NOT EXISTS raw_folder_periods (
   device_id TEXT NOT NULL,
   period TEXT NOT NULL,
@@ -38,7 +38,7 @@ CREATE TABLE IF NOT EXISTS raw_folder_periods (
 );
 CREATE INDEX IF NOT EXISTS idx_folder_periods_folder ON raw_folder_periods(folder_key, period);
 
--- Daily per-device per-folder totals, accumulated over time.
+-- 기기·폴더별 일별 합계. 시간이 지나도 계속 누적된다.
 CREATE TABLE IF NOT EXISTS raw_folder_daily (
   device_id TEXT NOT NULL,
   date TEXT NOT NULL,
@@ -55,7 +55,7 @@ CREATE TABLE IF NOT EXISTS raw_folder_daily (
 );
 CREATE INDEX IF NOT EXISTS idx_folder_daily_folder ON raw_folder_daily(folder_key, date);
 
--- Daily per-device session slices.
+-- 기기별 세션의 일별 데이터.
 CREATE TABLE IF NOT EXISTS raw_sessions (
   device_id TEXT NOT NULL,
   date TEXT NOT NULL,

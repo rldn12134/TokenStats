@@ -24,7 +24,7 @@ export interface SyncStatus {
 export const LAST_SYNC_KEY = 'hub:lastSync';
 export const LAST_SUCCESS_KEY = 'hub:lastSuccessAt';
 
-/** Pull /api/stats plus any changed fixed-range and all-time project pages into the DB. */
+/** /api/stats와 변경된 fixed-range, 전체 기간 프로젝트 페이지를 DB로 가져온다. */
 export async function syncOnceFromHub(db: Db, config: HubConfig, nowMs: () => number = Date.now): Promise<SyncReport> {
   const started = nowMs();
   const client = new HubClient(config);
@@ -77,7 +77,7 @@ export interface HubSyncWorker {
 
 export interface WorkerOptions {
   intervalMs?: number;
-  /** Delay after a live stream event before syncing, to coalesce bursts. */
+  /** 실시간 스트림 이벤트 후 동기화까지의 지연. 연속 이벤트를 하나로 묶는다. */
   debounceMs?: number;
   stream?: boolean;
   log?: Pick<Console, 'info' | 'warn' | 'error'>;
@@ -103,7 +103,7 @@ export function startHubSyncWorker(db: Db, config: HubConfig, options: WorkerOpt
     }
     inFlight = syncOnceFromHub(db, config)
       .then((report) => {
-        if (!report.ok && report.error !== lastError) log.warn(`[tokenstats] Hub sync failed: ${report.error}`);
+        if (!report.ok && report.error !== lastError) log.warn(`[tokenstats] Hub 동기화 실패: ${report.error}`);
         lastError = report.error;
         return report;
       })
@@ -138,7 +138,7 @@ export function startHubSyncWorker(db: Db, config: HubConfig, options: WorkerOpt
           headers: { ...hubHeaders(config), accept: 'text/event-stream' },
           signal: streamAbort.signal
         });
-        if (!response.ok || !response.body) throw new Error(`stream returned ${response.status}`);
+        if (!response.ok || !response.body) throw new Error(`스트림 응답 오류 (${response.status})`);
         streamConnected = true;
         backoff = 2_000;
         const reader = response.body.getReader();
@@ -148,7 +148,7 @@ export function startHubSyncWorker(db: Db, config: HubConfig, options: WorkerOpt
           const { value, done } = await reader.read();
           if (done) break;
           buffer += decoder.decode(value, { stream: true });
-          // Only event names matter: any stats frame means "something changed".
+          // 이벤트 이름만 확인한다. stats 프레임이 오면 "변경됨"으로 본다.
           let newline: number;
           while ((newline = buffer.indexOf('\n')) >= 0) {
             const line = buffer.slice(0, newline).trim();
@@ -159,7 +159,7 @@ export function startHubSyncWorker(db: Db, config: HubConfig, options: WorkerOpt
         }
       } catch (error) {
         if (!stopped && !(error instanceof Error && error.name === 'AbortError')) {
-          log.warn(`[tokenstats] Hub stream disconnected: ${error instanceof Error ? error.message : error}`);
+          log.warn(`[tokenstats] Hub 스트림 연결 끊김: ${error instanceof Error ? error.message : error}`);
         }
       }
       streamConnected = false;
@@ -186,7 +186,7 @@ export function startHubSyncWorker(db: Db, config: HubConfig, options: WorkerOpt
   };
 }
 
-/* Process-wide worker handle shared by instrumentation and API routes. */
+/* instrumentation과 API 라우트가 함께 쓰는 프로세스 전역 워커 핸들. */
 const globalForWorker = globalThis as unknown as { __tokenStatsWorker?: HubSyncWorker };
 
 export function setGlobalWorker(worker: HubSyncWorker | undefined): void {

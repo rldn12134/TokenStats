@@ -16,7 +16,7 @@ function sessionSecret(env: NodeJS.ProcessEnv = process.env): string {
   return sha256(`tokenstats-session:${env.ADMIN_PASSWORD ?? ''}`).toString('hex');
 }
 
-/** Constant-time comparison against ADMIN_PASSWORD. Always false when unset. */
+/** ADMIN_PASSWORD와 상수 시간 비교. 설정되지 않았으면 항상 false. */
 export function verifyAdminPassword(input: unknown, env: NodeJS.ProcessEnv = process.env): boolean {
   const expected = env.ADMIN_PASSWORD;
   if (!expected || typeof input !== 'string') return false;
@@ -77,7 +77,7 @@ export function clearSessionCookie(): string {
   return `${ADMIN_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`;
 }
 
-/* Basic in-memory brute-force protection for the login endpoint. */
+/* 로그인 엔드포인트용 간단한 메모리 기반 무차별 대입 방지. */
 const failures = new Map<string, { count: number; resetAt: number }>();
 const MAX_FAILURES = 5;
 const WINDOW_MS = 60_000;

@@ -18,7 +18,7 @@ function adminCookie(): string {
   return `${ADMIN_COOKIE}=${encodeURIComponent(createSessionToken())}`;
 }
 
-describe('session tokens', () => {
+describe('세션 토큰', () => {
   beforeEach(() => {
     process.env.ADMIN_PASSWORD = 'hunter2';
     delete process.env.SESSION_SECRET;
@@ -27,13 +27,13 @@ describe('session tokens', () => {
     process.env = { ...ORIGINAL_ENV };
   });
 
-  it('verifies passwords', () => {
+  it('비밀번호를 검증한다', () => {
     expect(verifyAdminPassword('hunter2')).toBe(true);
     expect(verifyAdminPassword('hunter3')).toBe(false);
     expect(verifyAdminPassword(undefined)).toBe(false);
   });
 
-  it('signs and expires tokens', () => {
+  it('토큰을 서명하고 만료시킨다', () => {
     const token = createSessionToken(1000);
     expect(verifySessionToken(token, 2000)).toBe(true);
     expect(verifySessionToken(token, 1000 + 8 * 24 * 3600 * 1000)).toBe(false);
@@ -42,7 +42,7 @@ describe('session tokens', () => {
     expect(verifySessionToken(token, 2000)).toBe(false);
   });
 
-  it('rejects logins when the password is not configured', async () => {
+  it('비밀번호가 설정되지 않았으면 로그인을 거부한다', async () => {
     delete process.env.ADMIN_PASSWORD;
     const response = await handleLogin(
       new Request('http://x/api/auth/login', { method: 'POST', body: JSON.stringify({ password: '' }) })
@@ -50,7 +50,7 @@ describe('session tokens', () => {
     expect(response.status).toBe(503);
   });
 
-  it('sets an HttpOnly cookie on login', async () => {
+  it('로그인하면 HttpOnly 쿠키를 설정한다', async () => {
     const response = await handleLogin(
       new Request('http://x/api/auth/login', { method: 'POST', body: JSON.stringify({ password: 'hunter2' }) })
     );
@@ -59,7 +59,7 @@ describe('session tokens', () => {
   });
 });
 
-describe('http handlers', () => {
+describe('HTTP 핸들러', () => {
   let db: Db;
 
   beforeEach(() => {
@@ -79,11 +79,11 @@ describe('http handlers', () => {
     process.env = { ...ORIGINAL_ENV };
   });
 
-  it('strips .svg from embed slugs', () => {
+  it('임베드 슬러그에서 .svg를 제거한다', () => {
     expect(normalizeEmbedSlug('App.svg')).toBe('app');
   });
 
-  it('renders banners for private projects with stored defaults and overrides', async () => {
+  it('비공개 프로젝트도 저장된 기본값과 쿼리 값으로 배너를 렌더링한다', async () => {
     const response = handleGetBannerSvg(db, 'app.svg', new Request('http://x/embed/app.svg?tokens=full'));
     expect(response.status).toBe(200);
     expect(response.headers.get('content-type')).toMatch(/image\/svg\+xml/);
@@ -92,11 +92,11 @@ describe('http handlers', () => {
     expect(svg).toContain('₩1,380');
   });
 
-  it('returns a placeholder svg for unknown projects', () => {
+  it('없는 프로젝트는 안내용 SVG를 반환한다', () => {
     expect(handleGetBannerSvg(db, 'nope', new Request('http://x/embed/nope')).status).toBe(404);
   });
 
-  it('hides private detail from anonymous users', async () => {
+  it('인증하지 않은 사용자에게 비공개 세부 정보를 숨긴다', async () => {
     const anon = handleGetProjectDetailApi(db, 'app', new Request('http://x/api/projects/app'));
     expect(anon.status).toBe(403);
     const admin = handleGetProjectDetailApi(db, 'app', new Request('http://x/api/projects/app', { headers: { cookie: adminCookie() } }));
@@ -104,7 +104,7 @@ describe('http handlers', () => {
     expect((await admin.json()).folders).toHaveLength(1);
   });
 
-  it('shows public detail without folders', async () => {
+  it('공개 세부 정보는 폴더 목록 없이 보여준다', async () => {
     updateProjectGroup(db, 'app', { isPublic: true });
     const anon = handleGetProjectDetailApi(db, 'app', new Request('http://x/api/projects/app?period=allTime'));
     expect(anon.status).toBe(200);
@@ -113,7 +113,7 @@ describe('http handlers', () => {
     expect(body.folders).toBeUndefined();
   });
 
-  it('guards admin endpoints', async () => {
+  it('관리자 엔드포인트를 보호한다', async () => {
     expect(handleAdminListFolders(db, new Request('http://x/api/admin/folders')).status).toBe(401);
     const ok = handleAdminListFolders(db, new Request('http://x/api/admin/folders', { headers: { cookie: adminCookie() } }));
     expect(ok.status).toBe(200);

@@ -39,7 +39,7 @@ function errorResponse(error: unknown): Response {
     const status = error.code === 'not_found' ? 404 : error.code === 'slug_taken' || error.code === 'folder_conflict' ? 409 : 400;
     return json({ error: error.code, message: error.message, details: error.details }, status);
   }
-  console.error('[tokenstats] request failed', error);
+  console.error('[tokenstats] 요청 처리 실패', error);
   return json({ error: 'internal_error' }, 500);
 }
 
@@ -48,7 +48,7 @@ function periodParam(url: URL, fallback: PeriodKey): PeriodKey {
   return isPeriodKey(value) ? value : fallback;
 }
 
-/** `/embed/<slug>` or `/embed/<slug>.svg` */
+/** `/embed/<slug>` 또는 `/embed/<slug>.svg` */
 export function normalizeEmbedSlug(raw: string): string {
   return decodeURIComponent(raw).replace(/\.svg$/i, '').toLowerCase();
 }
@@ -59,12 +59,12 @@ const SVG_HEADERS = {
   'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'"
 };
 
-/** Banners are embeddable regardless of the detail page visibility. */
+/** 배너는 세부 정보 공개 여부와 관계없이 항상 임베드할 수 있다. */
 export function handleGetBannerSvg(db: Db, rawSlug: string, request: Request): Response {
   const url = new URL(request.url);
   const group = getProjectGroup(db, normalizeEmbedSlug(rawSlug));
   if (!group) {
-    return new Response(renderMessageSvg('Project not found'), {
+    return new Response(renderMessageSvg('프로젝트를 찾을 수 없습니다'), {
       status: 404,
       headers: { ...SVG_HEADERS, 'cache-control': 'no-store' }
     });
@@ -88,7 +88,7 @@ export function handleGetProjectDetailApi(db: Db, slug: string, request: Request
 }
 
 /* ------------------------------------------------------------------ */
-/* Auth                                                                */
+/* 인증                                                                */
 /* ------------------------------------------------------------------ */
 
 function clientKey(request: Request): string {
@@ -119,7 +119,7 @@ export function handleLogout(): Response {
 }
 
 /* ------------------------------------------------------------------ */
-/* Admin                                                               */
+/* 관리자                                                              */
 /* ------------------------------------------------------------------ */
 
 function requireAdmin(request: Request): Response | null {

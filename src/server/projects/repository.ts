@@ -29,7 +29,7 @@ export class RepositoryError extends Error {
   }
 }
 
-/** Days of daily history returned for the activity graph (53 weeks + slack). */
+/** 활동 그래프용으로 반환하는 일별 기록 일수 (53주 + 여유분). */
 export const HEATMAP_DAYS = 371;
 const MAX_TREND_DAYS = 370;
 const RECENT_SESSION_LIMIT = 20;
@@ -74,7 +74,7 @@ function ranked<K extends 'model' | 'client'>(map: Record<string, number>, field
 }
 
 /* ------------------------------------------------------------------ */
-/* Time helpers                                                        */
+/* 날짜 유틸                                                           */
 /* ------------------------------------------------------------------ */
 
 export function todayKeyFor(timeZone: string | undefined = process.env.STATS_TIMEZONE, now = new Date()): string {
@@ -117,7 +117,7 @@ function rangeClause(range: DateRange, column = 'date'): { sql: string; params: 
 }
 
 /* ------------------------------------------------------------------ */
-/* Project groups                                                      */
+/* 프로젝트 그룹                                                       */
 /* ------------------------------------------------------------------ */
 
 function folderLabels(db: Db, keys: string[]): Map<string, string> {
@@ -202,7 +202,7 @@ function assertFoldersFree(db: Db, folders: string[], exceptGroupId: number | nu
   if (conflicts.length) {
     throw new RepositoryError(
       'folder_conflict',
-      `Folders already belong to another project: ${conflicts.map((c) => `${c.folder_key} (${c.slug})`).join(', ')}`,
+      `이미 다른 프로젝트에 속한 폴더입니다: ${conflicts.map((c) => `${c.folder_key} (${c.slug})`).join(', ')}`,
       conflicts.map((c) => ({ folder: c.folder_key, project: c.slug }))
     );
   }
@@ -216,14 +216,14 @@ function setFolders(db: Db, groupId: number, folders: string[]): void {
 
 function validName(name: unknown): string {
   const value = String(name ?? '').trim();
-  if (!value || value.length > 80) throw new RepositoryError('invalid_name', 'Name must be 1-80 characters');
+  if (!value || value.length > 80) throw new RepositoryError('invalid_name', '이름은 1~80자여야 합니다');
   return value;
 }
 
 function validSlug(slug: unknown, name: string): string {
   const value = slug === undefined || slug === null || slug === '' ? slugify(name) : String(slug).trim().toLowerCase();
   if (!isValidSlug(value)) {
-    throw new RepositoryError('invalid_slug', 'Slug must use lowercase letters, numbers and dashes (max 64)');
+    throw new RepositoryError('invalid_slug', '슬러그는 영문 소문자, 숫자, 하이픈(-)만 사용할 수 있습니다 (최대 64자)');
   }
   return value;
 }
@@ -232,9 +232,9 @@ export function createProjectGroup(db: Db, input: ProjectGroupInput, now = new D
   const name = validName(input.name);
   const slug = validSlug(input.slug, name);
   const folders = normalizeFolders(input.folders);
-  if (!folders.length) throw new RepositoryError('no_folders', 'Select at least one folder');
+  if (!folders.length) throw new RepositoryError('no_folders', '폴더를 하나 이상 선택하세요');
   return db.transaction(() => {
-    if (groupRow(db, slug)) throw new RepositoryError('slug_taken', `Slug "${slug}" is already in use`);
+    if (groupRow(db, slug)) throw new RepositoryError('slug_taken', `"${slug}" 슬러그는 이미 사용 중입니다`);
     assertFoldersFree(db, folders, null);
     const config = normalizeBannerConfig(input.bannerConfig);
     const result = db
@@ -264,11 +264,11 @@ export function updateProjectGroup(
 ): ProjectGroupInfo {
   return db.transaction(() => {
     const row = groupRow(db, slug);
-    if (!row) throw new RepositoryError('not_found', 'Project not found');
+    if (!row) throw new RepositoryError('not_found', '프로젝트를 찾을 수 없습니다');
     const name = patch.name !== undefined ? validName(patch.name) : row.name;
     const nextSlug = patch.slug !== undefined ? validSlug(patch.slug, name) : row.slug;
     if (nextSlug !== row.slug && groupRow(db, nextSlug)) {
-      throw new RepositoryError('slug_taken', `Slug "${nextSlug}" is already in use`);
+      throw new RepositoryError('slug_taken', `"${nextSlug}" 슬러그는 이미 사용 중입니다`);
     }
     const isPublic = patch.isPublic !== undefined ? Boolean(patch.isPublic) : row.is_public === 1;
     const config =
@@ -277,7 +277,7 @@ export function updateProjectGroup(
         : normalizeBannerConfig(parseJson(row.banner_config, {}));
     if (patch.folders !== undefined) {
       const folders = normalizeFolders(patch.folders);
-      if (!folders.length) throw new RepositoryError('no_folders', 'Select at least one folder');
+      if (!folders.length) throw new RepositoryError('no_folders', '폴더를 하나 이상 선택하세요');
       assertFoldersFree(db, folders, row.id);
       setFolders(db, row.id, folders);
     }
@@ -293,7 +293,7 @@ export function deleteProjectGroup(db: Db, slug: string): boolean {
 }
 
 /* ------------------------------------------------------------------ */
-/* Discovered folders                                                  */
+/* 발견된 폴더                                                         */
 /* ------------------------------------------------------------------ */
 
 export function listDiscoveredFolders(db: Db, todayKey = todayKeyFor()): DiscoveredFolder[] {
@@ -346,7 +346,7 @@ export function listDiscoveredFolders(db: Db, todayKey = todayKeyFor()): Discove
 }
 
 /* ------------------------------------------------------------------ */
-/* Aggregation                                                         */
+/* 집계                                                                */
 /* ------------------------------------------------------------------ */
 
 interface UsageRow {
@@ -392,7 +392,7 @@ function aggregatePeriod(db: Db, folders: string[], period: PeriodKey, todayKey:
     const fromPeriods = aggregateRows(rows);
     if (fromPeriods.rows > 0) return fromPeriods;
   }
-  // Fall back to accumulated daily rows (and always for last30).
+  // 기간 합계가 없으면(그리고 최근 30일은 항상) 누적된 일별 데이터를 쓴다.
   const range = rangeClause(periodRange(period, todayKey));
   const rows = db
     .prepare(
@@ -607,7 +607,7 @@ export function getProjectDetail(
   if (options.includeAdminFields) {
     detail.folders = group.folders as FolderRef[];
   } else {
-    // Folder names and device ids are private to admins.
+    // 폴더 이름과 기기 ID는 관리자에게만 보인다.
     detail.recentSessions = detail.recentSessions.map((session) => ({ ...session, folderLabel: '', deviceId: '' }));
   }
   return detail;

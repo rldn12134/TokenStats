@@ -63,7 +63,7 @@ function projectEntries(projects: Record<string, HubProjectRow> | undefined): Pr
       merged.set(key, { key, label, row });
       continue;
     }
-    // Two raw keys collapsed to one canonical key: sum them.
+    // 서로 다른 원본 키가 같은 정규화 키로 합쳐지면 값을 더한다.
     const clients = numberMap(existing.row.clients);
     for (const [client, tokens] of Object.entries(numberMap(row.clients))) clients[client] = (clients[client] ?? 0) + tokens;
     const models = numberMap(existing.row.models);
@@ -200,7 +200,7 @@ export interface DeviceSyncInfo {
   deviceId: string;
   hostname: string | null;
   timeZone: string | null;
-  /** The device's current local day, if its "today" window has not expired. */
+  /** 기기의 현재 로컬 날짜. "오늘" 기간이 만료되었으면 null. */
   todayKey: string | null;
 }
 
@@ -226,7 +226,7 @@ function ingestDevice(
   replacePeriodRows(db, deviceId, 'today', todayExpired ? {} : periods.today?.projects, windows.today?.endsAt ?? null, now);
   replacePeriodRows(db, deviceId, 'month', monthExpired ? {} : periods.month?.projects, windows.month?.endsAt ?? null, now);
 
-  // All-time projects can be published as separate pages; those own the data when present.
+  // 전체 기간 프로젝트는 별도 페이지로 게시될 수 있으며, 있으면 그 데이터를 우선한다.
   const pagedAllTime = Boolean(stats.allTimeProjectRevisions?.[deviceId]);
   const allTimeProjects = periods.allTime?.projects;
   const allTimeUsable = allTimeProjects && Object.keys(allTimeProjects).length > 0;
@@ -249,7 +249,7 @@ function ingestDevice(
   return info;
 }
 
-/** Store per-device today/month/allTime folder totals and today's daily slice. */
+/** 기기별 오늘/이번 달/전체 기간 폴더 합계와 오늘의 일별 데이터를 저장한다. */
 export function ingestHubStatsSnapshot(db: Db, stats: HubStats, nowMs: number = Date.now()): StatsIngestResult {
   const now = new Date(nowMs).toISOString();
   const devices: DeviceSyncInfo[] = [];
@@ -268,8 +268,8 @@ export function ingestHubStatsSnapshot(db: Db, stats: HubStats, nowMs: number = 
 }
 
 /**
- * Store one device's 31 daily fixed-range slices. Days on or after `liveDayKey`
- * are skipped because the live stats snapshot is fresher for those.
+ * 한 기기의 31일치 일별 fixed-range 데이터를 저장한다. `liveDayKey` 이후의 날짜는
+ * 실시간 stats 스냅샷이 더 최신이므로 건너뛴다.
  */
 export function ingestHubDailyFixedRanges(
   db: Db,
@@ -305,7 +305,7 @@ export function ingestHubDailyFixedRanges(
   return stored;
 }
 
-/** Replace one device's all-time folder totals from the paged project snapshot. */
+/** 페이지로 받은 프로젝트 스냅샷으로 한 기기의 전체 기간 폴더 합계를 교체한다. */
 export function ingestHubAllTimeProjects(
   db: Db,
   deviceId: string,

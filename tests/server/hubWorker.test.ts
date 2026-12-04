@@ -45,7 +45,7 @@ function fakeHub(secret = 's3cret') {
 }
 
 describe('syncOnceFromHub', () => {
-  it('pulls stats, daily fixed ranges and all-time pages', async () => {
+  it('stats, 일별 fixed-range, 전체 기간 페이지를 가져온다', async () => {
     const db = createDb(':memory:');
     const hub = fakeHub();
     const report = await syncOnceFromHub(db, { url: 'http://hub', secret: 's3cret', fetch: hub.fetchImpl }, () => NOW);
@@ -55,14 +55,14 @@ describe('syncOnceFromHub', () => {
     const folder = listDiscoveredFolders(db, '2026-12-04')[0];
     expect(folder).toMatchObject({ key: 'app', allTimeTokens: 99, last30Tokens: 15 });
 
-    // Unchanged revisions are not fetched again.
+    // 리비전이 바뀌지 않았으면 다시 가져오지 않는다.
     hub.calls.length = 0;
     const second = await syncOnceFromHub(db, { url: 'http://hub', secret: 's3cret', fetch: hub.fetchImpl }, () => NOW);
     expect(second.fixedRangesSynced).toEqual([]);
     expect(hub.calls).toEqual(['/api/stats']);
   });
 
-  it('records failures', async () => {
+  it('실패를 기록한다', async () => {
     const db = createDb(':memory:');
     const hub = fakeHub();
     const report = await syncOnceFromHub(db, { url: 'http://hub', secret: 'wrong', fetch: hub.fetchImpl }, () => NOW);

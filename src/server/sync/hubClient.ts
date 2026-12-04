@@ -47,7 +47,7 @@ export class HubClient {
     });
     if (!response.ok) {
       await response.arrayBuffer().catch(() => undefined);
-      if (response.status === 401) throw new HubError('Hub rejected the secret (401)', 401);
+      if (response.status === 401) throw new HubError('Hub가 시크릿을 거부했습니다 (401)', 401);
       return { status: response.status, body: null };
     }
     return { status: response.status, body: (await response.json()) as T };
@@ -55,7 +55,7 @@ export class HubClient {
 
   async stats(): Promise<HubStats> {
     const { status, body } = await this.getJson<HubStats>('/api/stats');
-    if (!body) throw new HubError(`Hub /api/stats returned ${status}`, status);
+    if (!body) throw new HubError(`Hub /api/stats 응답 오류 (${status})`, status);
     return body;
   }
 
@@ -65,7 +65,7 @@ export class HubClient {
     return body;
   }
 
-  /** Fetch every page of a fixed-range revision. Returns null if the revision moved on. */
+  /** fixed-range 리비전의 모든 페이지를 가져온다. 도중에 리비전이 바뀌면 null. */
   async fixedRangePages(deviceId: string, index: HubFixedRangeIndex): Promise<HubFixedRangeRow[][] | null> {
     let pageCount = 0;
     for (const range of Object.values(index.ranges)) {
