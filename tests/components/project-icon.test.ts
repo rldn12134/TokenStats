@@ -47,6 +47,12 @@ describe('모션', () => {
     expect(html).toContain('tabular-nums');
   });
 
+  it('소수 값은 반올림하지 않고 그대로 보여준다', () => {
+    const html = renderToStaticMarkup(createElement(AnimatedNumber, { value: 12.34, format: (n: number) => n.toFixed(2), animateOnMount: true }));
+    expect(html).toContain('title="12.34"');
+    expect(html).toContain('>12.34<');
+  });
+
   it('서버 렌더에서 진입 연출은 켜져 있고 동작 줄이기는 꺼져 있다', () => {
     function Probe() {
       return createElement('span', null, `${useIntroPhase()}/${usePrefersReducedMotion()}`);
