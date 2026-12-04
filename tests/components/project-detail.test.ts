@@ -125,6 +125,13 @@ describe('프로젝트 상세', () => {
     expect(html).not.toContain('NaN');
   });
 
+  it('좁은 화면에서 추론 칸은 두 열을 차지해 빈 칸이 남지 않는다', () => {
+    const html = render(DayBreakdownPanel, dayProps);
+
+    expect(html).toMatch(/<div class="[^"]*col-span-2 sm:col-span-1[^"]*"[^>]*><div[^>]*>추론</);
+    expect(html.match(/col-span-2/g)).toHaveLength(1);
+  });
+
   it('기록 없는 날은 안내 문구를 보여준다', () => {
     const empty = render(DayBreakdownPanel, { ...dayProps, day: null, date: '2026-11-20' });
     expect(empty).toContain('11월 20일 금요일');

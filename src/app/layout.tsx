@@ -15,7 +15,9 @@ const pretendard = localFont({
   src: '../../node_modules/pretendard/dist/web/variable/woff2/PretendardVariable.woff2',
   variable: '--font-pretendard',
   weight: '45 920',
-  display: 'swap'
+  display: 'swap',
+  // 약 2MB라 미리 불러오면 첫 화면에 필요한 CSS·JS와 대역폭을 다툰다.
+  preload: false
 });
 
 export const metadata: Metadata = {
