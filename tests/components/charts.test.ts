@@ -176,6 +176,17 @@ describe('ModelStackChart', () => {
     ]);
   });
 
+  it('좁은 화면에서는 날짜 라벨이 겹치지 않게 두 번째와 네 번째를 숨긴다', () => {
+    const html = render(ModelStackChart, { trend });
+    const hidden = [...html.matchAll(/<span data-tick="x" class="([^"]*)"/g)].map((m) =>
+      m[1].includes('hidden sm:block')
+    );
+
+    expect(hidden).toEqual([false, true, false, true, false]);
+    // 라벨이 3개뿐이면 겹치지 않으므로 숨기지 않는다.
+    expect(render(ModelStackChart, { trend: trendOf(['a'], [100], 3) })).not.toContain('hidden sm:block');
+  });
+
   it('누적 차트는 점이 하나뿐이어도 폭 전체에 그린다', () => {
     const html = render(ModelStackChart, { trend: trendOf(['a'], [100], 1) });
 
