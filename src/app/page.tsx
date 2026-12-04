@@ -38,7 +38,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           </CardContent>
         </Card>
       ) : (
-        <ProjectGrid projects={projects} todayKey={todayKey} />
+        <ProjectGrid projects={projects} todayKey={todayKey} period={period} />
       )}
     </div>
   );
