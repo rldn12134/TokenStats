@@ -47,6 +47,8 @@ export function ModelStackChart({
   // 기간이 바뀌면 이전 데이터의 위치는 버린다.
   const active = hover && hover.trend === trend ? hover.index : null;
 
+  const xLabels = labelIndexes(count);
+
   const moveHover = (event: MouseEvent<HTMLDivElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
     if (box.width <= 0) return;
@@ -149,13 +151,14 @@ export function ModelStackChart({
             {active !== null && renderTooltip(active)}
           </div>
           <div className="relative mt-1.5 h-4">
-            {labelIndexes(count).map((index) => {
+            {xLabels.map((index, position) => {
               const ratio = xRatio(index);
               return (
                 <span
                   key={index}
                   data-tick="x"
-                  className="absolute whitespace-nowrap"
+                  // 휴대전화 폭에는 날짜 5개가 다 들어가지 않아 두 번째와 네 번째를 숨긴다.
+                  className={cn('absolute whitespace-nowrap', xLabels.length === X_LABELS && position % 2 === 1 && 'hidden sm:block')}
                   // 양 끝 라벨이 그래프 밖으로 나가지 않게 위치에 비례해 당긴다.
                   style={{ left: `${ratio * 100}%`, transform: `translateX(${-ratio * 100}%)` }}
                 >
