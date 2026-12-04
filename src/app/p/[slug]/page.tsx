@@ -25,8 +25,8 @@ function PrivateProjectGate() {
   return (
     <div className="space-y-4 py-8">
       <LoginForm
-        title="This project is private"
-        hint="Its details are only visible to the administrator. Enter the admin password to continue."
+        title="비공개 프로젝트입니다"
+        hint="세부 정보는 관리자만 볼 수 있습니다. 계속하려면 관리자 비밀번호를 입력하세요."
       />
     </div>
   );

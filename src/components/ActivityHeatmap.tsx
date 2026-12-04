@@ -28,7 +28,7 @@ export function ActivityHeatmap({
         viewBox={`0 0 ${width} ${height}`}
         className="w-full min-w-[640px]"
         role="img"
-        aria-label="Daily activity"
+        aria-label="일별 활동"
         data-testid="activity-heatmap"
       >
         {grid.months.map((month) => (
@@ -49,7 +49,7 @@ export function ActivityHeatmap({
                 fill={day.level === 0 ? EMPTY : accent}
                 fillOpacity={day.level === 0 ? 1 : OPACITY[day.level]}
               >
-                <title>{`${day.date}: ${formatTokens(day.tokens, 'full')} tokens`}</title>
+                <title>{`${day.date}: ${formatTokens(day.tokens, 'full')} 토큰`}</title>
               </rect>
             )
           )
@@ -57,10 +57,10 @@ export function ActivityHeatmap({
       </svg>
       <div className="mt-2 flex items-center justify-between text-xs text-dim">
         <span>
-          {grid.activeDays} active days · {formatTokens(grid.totalTokens)} tokens
+          활동 {grid.activeDays}일 · {formatTokens(grid.totalTokens)} 토큰
         </span>
         <span className="flex items-center gap-1">
-          Less
+          적음
           {OPACITY.map((opacity, level) => (
             <span
               key={level}
@@ -68,7 +68,7 @@ export function ActivityHeatmap({
               style={{ background: level === 0 ? EMPTY : accent, opacity: level === 0 ? 1 : opacity }}
             />
           ))}
-          More
+          많음
         </span>
       </div>
     </div>

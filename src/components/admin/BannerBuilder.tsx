@@ -28,6 +28,12 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
+const THEME_LABELS: Record<BannerConfig['theme'], string> = {
+  dark: '다크',
+  light: '라이트',
+  auto: '자동 (시스템 설정)'
+};
+
 const selectClass = 'w-full rounded-md border border-edge bg-canvas px-2 py-1.5 text-sm';
 
 export function BannerBuilder({
@@ -76,7 +82,7 @@ export function BannerBuilder({
   if (!projects.length) {
     return (
       <section className="rounded-lg border border-edge bg-panel p-5 text-sm text-dim">
-        Create a project first to build its banner.
+        배너를 만들려면 먼저 프로젝트를 만드세요.
       </section>
     );
   }
@@ -84,9 +90,9 @@ export function BannerBuilder({
   const query = bannerConfigToQuery(config, savedConfig);
   const embedUrl = project ? `${origin}/embed/${project.slug}.svg${query ? `?${query}` : ''}` : '';
   const detailUrl = project ? `${origin}/p/${project.slug}` : '';
-  const markdown = project ? `[![${project.name} token usage](${embedUrl})](${detailUrl})` : '';
+  const markdown = project ? `[![${project.name} 토큰 사용량](${embedUrl})](${detailUrl})` : '';
   const html = project
-    ? `<a href="${detailUrl}"><img src="${embedUrl.replace(/&/g, '&amp;')}" alt="${project.name.replace(/"/g, '&quot;')} token usage" /></a>`
+    ? `<a href="${detailUrl}"><img src="${embedUrl.replace(/&/g, '&amp;')}" alt="${project.name.replace(/"/g, '&quot;')} 토큰 사용량" /></a>`
     : '';
 
   function update<K extends keyof BannerConfig>(key: K, value: BannerConfig[K]) {
@@ -95,7 +101,7 @@ export function BannerBuilder({
 
   async function copy(text: string, label: string) {
     await navigator.clipboard.writeText(text);
-    setMessage(`${label} copied to clipboard.`);
+    setMessage(`${label}을(를) 클립보드에 복사했습니다.`);
   }
 
   async function saveDefaults() {
@@ -105,7 +111,7 @@ export function BannerBuilder({
         method: 'PATCH',
         body: JSON.stringify({ bannerConfig: config })
       });
-      setMessage('Saved as the default banner for this project.');
+      setMessage('이 프로젝트의 기본 배너 설정으로 저장했습니다.');
       await onSaved();
     } catch (err) {
       setMessage(err instanceof Error ? err.message : String(err));
@@ -115,10 +121,10 @@ export function BannerBuilder({
   return (
     <section className="rounded-lg border border-edge bg-panel p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-semibold">Banner builder</h2>
+        <h2 className="font-semibold">배너 생성기</h2>
         <select value={slug ?? ''} onChange={(event) => onSelect(event.target.value)} className={`${selectClass} w-auto`}>
           <option value="" disabled>
-            Select a project
+            프로젝트 선택
           </option>
           {projects.map((p) => (
             <option key={p.slug} value={p.slug}>
@@ -129,12 +135,12 @@ export function BannerBuilder({
       </div>
 
       {!project ? (
-        <p className="text-sm text-dim">Select a project to customise its banner.</p>
+        <p className="text-sm text-dim">배너를 설정할 프로젝트를 선택하세요.</p>
       ) : (
         <div className="grid gap-6 lg:grid-cols-[18rem_1fr]">
           <div className="space-y-3">
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Theme">
+              <Field label="테마">
                 <select
                   value={config.theme}
                   onChange={(event) => update('theme', event.target.value as BannerConfig['theme'])}
@@ -142,12 +148,12 @@ export function BannerBuilder({
                 >
                   {BANNER_THEMES.map((theme) => (
                     <option key={theme} value={theme}>
-                      {theme}
+                      {THEME_LABELS[theme]}
                     </option>
                   ))}
                 </select>
               </Field>
-              <Field label="Accent">
+              <Field label="강조 색">
                 <input
                   type="color"
                   value={config.accent}
@@ -155,7 +161,7 @@ export function BannerBuilder({
                   className="h-[34px] w-full cursor-pointer rounded-md border border-edge bg-canvas"
                 />
               </Field>
-              <Field label="Period">
+              <Field label="기간">
                 <select
                   value={config.period}
                   onChange={(event) => update('period', event.target.value as PeriodKey)}
@@ -168,7 +174,7 @@ export function BannerBuilder({
                   ))}
                 </select>
               </Field>
-              <Field label="Currency">
+              <Field label="화폐">
                 <select
                   value={config.currency}
                   onChange={(event) => update('currency', event.target.value as CurrencyCode)}
@@ -181,27 +187,27 @@ export function BannerBuilder({
                   ))}
                 </select>
               </Field>
-              <Field label="Token format">
+              <Field label="토큰 표기">
                 <select
                   value={config.tokenFormat}
                   onChange={(event) => update('tokenFormat', event.target.value as NumberFormat)}
                   className={selectClass}
                 >
-                  <option value="compact">Compact (1.2M)</option>
-                  <option value="full">Full (1,234,567)</option>
+                  <option value="compact">요약 (1.2M)</option>
+                  <option value="full">전체 (1,234,567)</option>
                 </select>
               </Field>
-              <Field label="Cost format">
+              <Field label="가격 표기">
                 <select
                   value={config.costFormat}
                   onChange={(event) => update('costFormat', event.target.value as NumberFormat)}
                   className={selectClass}
                 >
-                  <option value="full">Full ($1,234.50)</option>
-                  <option value="compact">Compact ($1.2K)</option>
+                  <option value="full">전체 ($1,234.50)</option>
+                  <option value="compact">요약 ($1.2K)</option>
                 </select>
               </Field>
-              <Field label={`Models shown (${config.maxModels})`}>
+              <Field label={`표시할 모델 수 (${config.maxModels})`}>
                 <input
                   type="range"
                   min={1}
@@ -211,7 +217,7 @@ export function BannerBuilder({
                   className="w-full accent-[#39d353]"
                 />
               </Field>
-              <Field label={`Graph weeks (${config.weeks})`}>
+              <Field label={`잔디 기간 (${config.weeks}주)`}>
                 <input
                   type="range"
                   min={MIN_WEEKS}
@@ -224,7 +230,7 @@ export function BannerBuilder({
             </div>
 
             <fieldset className="space-y-1.5">
-              <legend className="mb-1 text-xs text-dim">Show</legend>
+              <legend className="mb-1 text-xs text-dim">표시 항목</legend>
               {BANNER_SECTIONS.map((section) => (
                 <label key={section} className="flex items-center gap-2 text-sm">
                   <input
@@ -244,21 +250,21 @@ export function BannerBuilder({
                 onClick={saveDefaults}
                 className="rounded-md bg-brand px-3 py-1.5 text-sm font-semibold text-black"
               >
-                Save as default
+                기본값으로 저장
               </button>
               <button
                 type="button"
                 onClick={() => setConfig(savedConfig)}
                 className="rounded-md border border-edge px-3 py-1.5 text-sm"
               >
-                Revert
+                저장된 값으로 되돌리기
               </button>
               <button
                 type="button"
                 onClick={() => setConfig(DEFAULT_BANNER_CONFIG)}
                 className="rounded-md border border-edge px-3 py-1.5 text-sm"
               >
-                Reset
+                초기화
               </button>
             </div>
           </div>
@@ -269,15 +275,15 @@ export function BannerBuilder({
             >
               {previewSrc ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={previewSrc} alt="Banner preview" className="max-w-full" />
+                <img src={previewSrc} alt="배너 미리보기" className="max-w-full" />
               ) : (
-                <span className="text-sm text-dim">Loading preview…</span>
+                <span className="text-sm text-dim">미리보기 불러오는 중…</span>
               )}
             </div>
             {[
               { label: 'Markdown', value: markdown },
               { label: 'HTML', value: html },
-              { label: 'Image URL', value: embedUrl }
+              { label: '이미지 URL', value: embedUrl }
             ].map((snippet) => (
               <div key={snippet.label}>
                 <div className="mb-1 flex items-center justify-between">
@@ -287,7 +293,7 @@ export function BannerBuilder({
                     onClick={() => copy(snippet.value, snippet.label)}
                     className="text-xs text-brand hover:underline"
                   >
-                    Copy
+                    복사
                   </button>
                 </div>
                 <code className="block overflow-x-auto rounded-md border border-edge bg-canvas p-2 text-xs whitespace-pre">
@@ -296,8 +302,8 @@ export function BannerBuilder({
               </div>
             ))}
             <p className="text-xs text-dim">
-              Settings that differ from the saved default are added as URL parameters. Saving makes them the default,
-              so the embed URL stays short. Banners are public even when the detail page is private.
+              저장된 기본값과 다른 설정은 URL 파라미터로 붙습니다. 기본값으로 저장하면 임베드 URL이 짧아집니다.
+              배너는 세부 정보가 비공개여도 누구나 볼 수 있습니다.
             </p>
             {message && <p className="text-sm text-dim">{message}</p>}
           </div>

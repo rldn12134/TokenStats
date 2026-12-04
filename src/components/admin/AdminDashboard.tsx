@@ -50,9 +50,9 @@ export function AdminDashboard({ publicBaseUrl }: { publicBaseUrl: string | null
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Admin</h1>
+        <h1 className="text-2xl font-bold">관리자</h1>
         <button type="button" onClick={logout} className="text-sm text-dim hover:text-ink">
-          Sign out
+          로그아웃
         </button>
       </div>
       {error && <p className="text-sm text-red-400">{error}</p>}

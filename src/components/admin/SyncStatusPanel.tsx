@@ -29,7 +29,7 @@ export function SyncStatusPanel({ onSynced }: { onSynced?: () => void }) {
     try {
       const result = await api<{ report: SyncReport; status: SyncStatus }>('/api/admin/sync', { method: 'POST' });
       setStatus(result.status);
-      if (!result.report.ok) setError(result.report.error ?? 'Sync failed');
+      if (!result.report.ok) setError(result.report.error ?? '동기화에 실패했습니다');
       onSynced?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -43,13 +43,13 @@ export function SyncStatusPanel({ onSynced }: { onSynced?: () => void }) {
     <section className="rounded-lg border border-edge bg-panel p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-semibold">Hub sync</h2>
+          <h2 className="font-semibold">Hub 동기화</h2>
           <p className="mt-1 text-sm text-dim">
             {!status
-              ? 'Loading…'
+              ? '불러오는 중…'
               : !status.configured
-                ? 'HUB_URL is not configured.'
-                : `${status.hubUrl} · ${status.streamConnected ? 'live stream connected' : 'polling'}`}
+                ? 'HUB_URL이 설정되지 않았습니다.'
+                : `${status.hubUrl} · ${status.streamConnected ? '실시간 스트림 연결됨' : '주기적 확인 중'}`}
           </p>
         </div>
         <button
@@ -58,26 +58,26 @@ export function SyncStatusPanel({ onSynced }: { onSynced?: () => void }) {
           disabled={pending || !status?.configured}
           className="rounded-md border border-edge px-3 py-1.5 text-sm hover:border-brand disabled:opacity-50"
         >
-          {pending ? 'Syncing…' : 'Sync now'}
+          {pending ? '동기화 중…' : '지금 동기화'}
         </button>
       </div>
       {last && (
         <dl className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
           <div>
-            <dt className="text-dim">Last attempt</dt>
-            <dd>{new Date(last.at).toLocaleString()}</dd>
+            <dt className="text-dim">마지막 시도</dt>
+            <dd>{new Date(last.at).toLocaleString('ko-KR')}</dd>
           </div>
           <div>
-            <dt className="text-dim">Result</dt>
-            <dd className={last.ok ? 'text-brand' : 'text-red-400'}>{last.ok ? 'OK' : 'Failed'}</dd>
+            <dt className="text-dim">결과</dt>
+            <dd className={last.ok ? 'text-brand' : 'text-red-400'}>{last.ok ? '성공' : '실패'}</dd>
           </div>
           <div>
-            <dt className="text-dim">Devices</dt>
+            <dt className="text-dim">기기</dt>
             <dd>{last.devices}</dd>
           </div>
           <div>
-            <dt className="text-dim">Last success</dt>
-            <dd>{status?.lastSuccessAt ? new Date(status.lastSuccessAt).toLocaleString() : '—'}</dd>
+            <dt className="text-dim">마지막 성공</dt>
+            <dd>{status?.lastSuccessAt ? new Date(status.lastSuccessAt).toLocaleString('ko-KR') : '—'}</dd>
           </div>
         </dl>
       )}

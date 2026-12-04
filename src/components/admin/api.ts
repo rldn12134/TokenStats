@@ -17,7 +17,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   });
   const body = (await response.json().catch(() => ({}))) as { error?: string; message?: string };
   if (!response.ok && !(response.status === 502 && path === '/api/admin/sync')) {
-    throw new ApiError(body.message ?? body.error ?? `Request failed (${response.status})`, response.status, body.error);
+    throw new ApiError(body.message ?? body.error ?? `요청 실패 (${response.status})`, response.status, body.error);
   }
   return body as T;
 }

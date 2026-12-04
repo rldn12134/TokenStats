@@ -4,12 +4,12 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: 'TokenStats',
-  description: 'AI token usage per project, powered by token-monitor'
+  description: 'token-monitor 기반 프로젝트별 AI 토큰 사용량'
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="ko">
       <body className="min-h-screen antialiased">
         <header className="border-b border-edge">
           <nav className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
@@ -18,7 +18,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               TokenStats
             </Link>
             <Link href="/admin" className="text-sm text-dim hover:text-ink">
-              Admin
+              관리자
             </Link>
           </nav>
         </header>

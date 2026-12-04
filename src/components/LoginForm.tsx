@@ -4,12 +4,12 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 const MESSAGES: Record<string, string> = {
-  invalid_password: 'Incorrect password.',
-  too_many_attempts: 'Too many attempts. Try again in a minute.',
-  admin_password_not_configured: 'ADMIN_PASSWORD is not set on the server.'
+  invalid_password: '비밀번호가 올바르지 않습니다.',
+  too_many_attempts: '시도 횟수가 너무 많습니다. 1분 후 다시 시도하세요.',
+  admin_password_not_configured: '서버에 ADMIN_PASSWORD가 설정되지 않았습니다.'
 };
 
-export function LoginForm({ title = 'Admin login', hint }: { title?: string; hint?: string }) {
+export function LoginForm({ title = '관리자 로그인', hint }: { title?: string; hint?: string }) {
   const router = useRouter();
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -27,7 +27,7 @@ export function LoginForm({ title = 'Admin login', hint }: { title?: string; hin
       });
       if (!response.ok) {
         const body = (await response.json().catch(() => ({}))) as { error?: string };
-        setError(MESSAGES[body.error ?? ''] ?? 'Login failed.');
+        setError(MESSAGES[body.error ?? ''] ?? '로그인에 실패했습니다.');
         return;
       }
       setPassword('');
@@ -46,7 +46,8 @@ export function LoginForm({ title = 'Admin login', hint }: { title?: string; hin
         autoComplete="current-password"
         value={password}
         onChange={(event) => setPassword(event.target.value)}
-        placeholder="Password"
+        placeholder="비밀번호"
+        aria-label="비밀번호"
         className="w-full rounded-md border border-edge bg-canvas px-3 py-2 outline-none focus:border-brand"
         required
       />
@@ -56,7 +57,7 @@ export function LoginForm({ title = 'Admin login', hint }: { title?: string; hin
         disabled={pending}
         className="w-full rounded-md bg-brand px-3 py-2 font-semibold text-black disabled:opacity-60"
       >
-        {pending ? 'Signing in…' : 'Sign in'}
+        {pending ? '로그인 중…' : '로그인'}
       </button>
     </form>
   );

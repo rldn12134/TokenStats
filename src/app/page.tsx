@@ -12,12 +12,12 @@ export default function HomePage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Projects</h1>
-        <p className="mt-1 text-sm text-dim">AI token usage per project, collected by token-monitor.</p>
+        <h1 className="text-2xl font-bold">프로젝트</h1>
+        <p className="mt-1 text-sm text-dim">token-monitor로 수집한 프로젝트별 AI 토큰 사용량입니다.</p>
       </div>
       {projects.length === 0 ? (
         <p className="rounded-lg border border-edge bg-panel p-6 text-sm text-dim">
-          No public projects yet. Create one from the <Link href="/admin" className="underline">admin page</Link>.
+          아직 공개된 프로젝트가 없습니다. <Link href="/admin" className="underline">관리자 페이지</Link>에서 프로젝트를 만들어 보세요.
         </p>
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2">
@@ -30,16 +30,16 @@ export default function HomePage() {
                 <div className="font-semibold">{project.name}</div>
                 <div className="mt-3 flex gap-6 text-sm">
                   <div>
-                    <div className="text-dim">Tokens</div>
+                    <div className="text-dim">토큰</div>
                     <div className="text-lg font-bold text-brand">{formatTokens(project.tokens)}</div>
                   </div>
                   <div>
-                    <div className="text-dim">Cost</div>
+                    <div className="text-dim">비용</div>
                     <div className="text-lg font-bold">{formatCost(project.costUsd)}</div>
                   </div>
                   {project.models[0] && (
                     <div className="min-w-0">
-                      <div className="text-dim">Top model</div>
+                      <div className="text-dim">주요 모델</div>
                       <div className="truncate text-lg font-bold">{project.models[0].model}</div>
                     </div>
                   )}

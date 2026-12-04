@@ -53,7 +53,7 @@ function Section({ title, children, right }: { title: string; children: React.Re
 }
 
 function Breakdown({ items }: { items: { name: string; tokens: number; share: number }[] }) {
-  if (!items.length) return <p className="text-sm text-dim">No data for this period.</p>;
+  if (!items.length) return <p className="text-sm text-dim">이 기간의 데이터가 없습니다.</p>;
   return (
     <ol className="space-y-3">
       {items.map((item, index) => (
@@ -80,7 +80,7 @@ function formatDateTime(value: string | null): string {
   if (!value) return '—';
   if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString('ko-KR');
 }
 
 export function ProjectDetailView({
@@ -114,7 +114,7 @@ export function ProjectDetailView({
     setError(null);
     fetch(`/api/projects/${encodeURIComponent(initial.slug)}?period=${period}`, { signal: controller.signal })
       .then(async (response) => {
-        if (!response.ok) throw new Error(`Request failed (${response.status})`);
+        if (!response.ok) throw new Error(`요청 실패 (${response.status})`);
         setDetail((await response.json()) as ProjectDetail);
       })
       .catch((err: unknown) => {
@@ -131,10 +131,10 @@ export function ProjectDetailView({
 
   const components = detail.tokenComponents;
   const componentRows = [
-    { name: 'Input', tokens: components.inputTokens, color: '#39d353' },
-    { name: 'Output', tokens: components.outputTokens, color: '#58a6ff' },
-    { name: 'Cache read', tokens: components.cacheReadTokens, color: '#bc8cff' },
-    { name: 'Cache write', tokens: components.cacheWriteTokens, color: '#f0883e' }
+    { name: '입력', tokens: components.inputTokens, color: '#39d353' },
+    { name: '출력', tokens: components.outputTokens, color: '#58a6ff' },
+    { name: '캐시 읽기', tokens: components.cacheReadTokens, color: '#bc8cff' },
+    { name: '캐시 쓰기', tokens: components.cacheWriteTokens, color: '#f0883e' }
   ];
   const componentTotal = componentRows.reduce((sum, row) => sum + row.tokens, 0);
   const topModel = detail.models[0];
@@ -145,8 +145,8 @@ export function ProjectDetailView({
         <div>
           <h1 className="text-2xl font-bold">{detail.name}</h1>
           <p className="mt-1 text-xs text-dim">
-            {detail.isPublic ? 'Public' : 'Private'} project
-            {detail.updatedAt ? ` · synced ${formatDateTime(detail.updatedAt)}` : ''}
+            {detail.isPublic ? '공개' : '비공개'} 프로젝트
+            {detail.updatedAt ? ` · ${formatDateTime(detail.updatedAt)} 동기화` : ''}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -166,7 +166,7 @@ export function ProjectDetailView({
             value={currency}
             onChange={(event) => changeCurrency(event.target.value as CurrencyCode)}
             className="rounded-md border border-edge bg-canvas px-2 py-1.5 text-sm"
-            aria-label="Currency"
+            aria-label="화폐"
           >
             {CURRENCY_CODES.map((code) => (
               <option key={code} value={code}>
@@ -180,48 +180,48 @@ export function ProjectDetailView({
       {error && <p className="text-sm text-red-400">{error}</p>}
 
       <div className={`grid gap-4 sm:grid-cols-2 lg:grid-cols-4 ${loading ? 'opacity-60' : ''}`}>
-        <Card label="Tokens" value={formatTokens(detail.tokens)} sub={formatTokens(detail.tokens, 'full')} accent />
+        <Card label="토큰" value={formatTokens(detail.tokens)} sub={formatTokens(detail.tokens, 'full')} accent />
         <Card
-          label="Cost"
+          label="비용"
           value={formatCost(detail.costUsd, currency)}
-          sub={detail.unpricedTokens > 0 ? `${formatTokens(detail.unpricedTokens)} tokens unpriced` : undefined}
+          sub={detail.unpricedTokens > 0 ? `가격 정보 없는 토큰 ${formatTokens(detail.unpricedTokens)}` : undefined}
         />
         <Card
-          label="Active time"
+          label="활성 시간"
           value={formatDuration(detail.activeTimeMs)}
-          sub={detail.activeTimeMs === null ? 'No session timing data' : 'Estimated from sessions'}
+          sub={detail.activeTimeMs === null ? '세션 시간 데이터 없음' : '세션 기반 추정치'}
         />
         <Card
-          label="Top model"
+          label="주요 모델"
           value={topModel ? topModel.model : '—'}
           small
-          sub={topModel ? `${formatPercent(topModel.share)} of tokens` : undefined}
+          sub={topModel ? `전체 토큰의 ${formatPercent(topModel.share)}` : undefined}
         />
       </div>
 
-      <Section title="Activity">
+      <Section title="활동">
         <ActivityHeatmap daily={detail.daily} todayKey={todayKey} />
       </Section>
 
-      <Section title={`Daily trend · ${PERIOD_LABELS[period === 'today' ? 'last30' : period]}`}>
+      <Section title={`일별 추이 · ${PERIOD_LABELS[period === 'today' ? 'last30' : period]}`}>
         <TrendChart points={detail.trend} currency={currency} />
       </Section>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Section title="Models">
+        <Section title="모델">
           <Breakdown items={detail.models.map((m) => ({ name: m.model, tokens: m.tokens, share: m.share }))} />
         </Section>
-        <Section title="Clients">
+        <Section title="클라이언트">
           <Breakdown items={detail.clients.map((c) => ({ name: c.client, tokens: c.tokens, share: c.share }))} />
         </Section>
       </div>
 
       <Section
-        title="Token components"
-        right={<span className="text-xs text-dim">from {formatTokens(components.measuredTokens)} tokens of session data</span>}
+        title="토큰 구성"
+        right={<span className="text-xs text-dim">세션 데이터 {formatTokens(components.measuredTokens)} 토큰 기준</span>}
       >
         {componentTotal === 0 ? (
-          <p className="text-sm text-dim">No session-level data for this period.</p>
+          <p className="text-sm text-dim">이 기간의 세션 데이터가 없습니다.</p>
         ) : (
           <>
             <div className="flex h-3 overflow-hidden rounded">
@@ -247,7 +247,7 @@ export function ProjectDetailView({
                 </div>
               ))}
               <div>
-                <dt className="text-dim">Reasoning</dt>
+                <dt className="text-dim">추론</dt>
                 <dd className="font-semibold">{formatTokens(components.reasoningTokens)}</dd>
               </div>
             </dl>
@@ -255,22 +255,22 @@ export function ProjectDetailView({
         )}
       </Section>
 
-      <Section title="Recent sessions">
+      <Section title="최근 세션">
         {detail.recentSessions.length === 0 ? (
-          <p className="text-sm text-dim">No sessions recorded for this period.</p>
+          <p className="text-sm text-dim">이 기간에 기록된 세션이 없습니다.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="text-xs text-dim">
                 <tr>
-                  <th className="py-2 pr-4 font-normal">Last used</th>
-                  <th className="py-2 pr-4 font-normal">Client</th>
-                  <th className="py-2 pr-4 font-normal">Model</th>
-                  {isAdmin && <th className="py-2 pr-4 font-normal">Folder</th>}
-                  <th className="py-2 pr-4 text-right font-normal">Messages</th>
-                  <th className="py-2 pr-4 text-right font-normal">Active</th>
-                  <th className="py-2 pr-4 text-right font-normal">Tokens</th>
-                  <th className="py-2 text-right font-normal">Cost</th>
+                  <th className="py-2 pr-4 font-normal">마지막 사용</th>
+                  <th className="py-2 pr-4 font-normal">클라이언트</th>
+                  <th className="py-2 pr-4 font-normal">모델</th>
+                  {isAdmin && <th className="py-2 pr-4 font-normal">폴더</th>}
+                  <th className="py-2 pr-4 text-right font-normal">메시지</th>
+                  <th className="py-2 pr-4 text-right font-normal">활성 시간</th>
+                  <th className="py-2 pr-4 text-right font-normal">토큰</th>
+                  <th className="py-2 text-right font-normal">비용</th>
                 </tr>
               </thead>
               <tbody>
@@ -293,7 +293,7 @@ export function ProjectDetailView({
       </Section>
 
       {isAdmin && detail.folders && (
-        <Section title="Source folders (admin only)">
+        <Section title="원본 폴더 (관리자 전용)">
           <ul className="flex flex-wrap gap-2 text-sm">
             {detail.folders.map((folder) => (
               <li key={folder.key} className="rounded border border-edge px-2 py-1">
@@ -304,7 +304,7 @@ export function ProjectDetailView({
         </Section>
       )}
 
-      <Section title="Totals by period">
+      <Section title="기간별 합계">
         <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
           {PERIOD_KEYS.map((key) => (
             <div key={key}>
