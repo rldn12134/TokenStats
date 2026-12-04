@@ -5,6 +5,7 @@ import type { DailyPoint } from '@/shared/types';
 const OPACITY = [0, 0.3, 0.5, 0.75, 1];
 const CELL = 11;
 const GAP = 3;
+const EMPTY = '#2d333b';
 
 export function ActivityHeatmap({
   daily,
@@ -23,7 +24,13 @@ export function ActivityHeatmap({
   const height = 16 + 7 * step;
   return (
     <div className="overflow-x-auto">
-      <svg width={width} height={height} role="img" aria-label="Daily activity" data-testid="activity-heatmap">
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        className="w-full min-w-[640px]"
+        role="img"
+        aria-label="Daily activity"
+        data-testid="activity-heatmap"
+      >
         {grid.months.map((month) => (
           <text key={`${month.week}-${month.label}`} x={month.week * step} y={10} fontSize={10} fill="#8b949e">
             {month.label}
@@ -39,9 +46,8 @@ export function ActivityHeatmap({
                 width={CELL}
                 height={CELL}
                 rx={2}
-                fill={day.level === 0 ? '#161b22' : accent}
+                fill={day.level === 0 ? EMPTY : accent}
                 fillOpacity={day.level === 0 ? 1 : OPACITY[day.level]}
-                stroke={day.level === 0 ? '#21262d' : 'none'}
               >
                 <title>{`${day.date}: ${formatTokens(day.tokens, 'full')} tokens`}</title>
               </rect>
@@ -59,7 +65,7 @@ export function ActivityHeatmap({
             <span
               key={level}
               className="inline-block h-[10px] w-[10px] rounded-sm"
-              style={{ background: level === 0 ? '#161b22' : accent, opacity: level === 0 ? 1 : opacity }}
+              style={{ background: level === 0 ? EMPTY : accent, opacity: level === 0 ? 1 : opacity }}
             />
           ))}
           More

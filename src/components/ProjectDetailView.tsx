@@ -13,11 +13,28 @@ import {
 } from '@/shared/formatters';
 import { PERIOD_KEYS, PERIOD_LABELS, type PeriodKey, type ProjectDetail } from '@/shared/types';
 
-function Card({ label, value, sub, accent }: { label: string; value: string; sub?: string; accent?: boolean }) {
+function Card({
+  label,
+  value,
+  sub,
+  accent,
+  small
+}: {
+  label: string;
+  value: string;
+  sub?: string;
+  accent?: boolean;
+  small?: boolean;
+}) {
   return (
-    <div className="rounded-lg border border-edge bg-panel p-4">
+    <div className="min-w-0 rounded-lg border border-edge bg-panel p-4">
       <div className="text-xs text-dim">{label}</div>
-      <div className={`mt-1 text-2xl font-bold ${accent ? 'text-brand' : ''}`}>{value}</div>
+      <div
+        title={value}
+        className={`mt-1 truncate font-bold ${small ? 'text-lg leading-8' : 'text-2xl'} ${accent ? 'text-brand' : ''}`}
+      >
+        {value}
+      </div>
       {sub && <div className="mt-1 text-xs text-dim">{sub}</div>}
     </div>
   );
@@ -114,10 +131,10 @@ export function ProjectDetailView({
 
   const components = detail.tokenComponents;
   const componentRows = [
-    { name: 'Input', tokens: components.inputTokens },
-    { name: 'Output', tokens: components.outputTokens },
-    { name: 'Cache read', tokens: components.cacheReadTokens },
-    { name: 'Cache write', tokens: components.cacheWriteTokens }
+    { name: 'Input', tokens: components.inputTokens, color: '#39d353' },
+    { name: 'Output', tokens: components.outputTokens, color: '#58a6ff' },
+    { name: 'Cache read', tokens: components.cacheReadTokens, color: '#bc8cff' },
+    { name: 'Cache write', tokens: components.cacheWriteTokens, color: '#f0883e' }
   ];
   const componentTotal = componentRows.reduce((sum, row) => sum + row.tokens, 0);
   const topModel = detail.models[0];
@@ -177,6 +194,7 @@ export function ProjectDetailView({
         <Card
           label="Top model"
           value={topModel ? topModel.model : '—'}
+          small
           sub={topModel ? `${formatPercent(topModel.share)} of tokens` : undefined}
         />
       </div>
@@ -207,19 +225,21 @@ export function ProjectDetailView({
         ) : (
           <>
             <div className="flex h-3 overflow-hidden rounded">
-              {componentRows.map((row, i) => (
+              {componentRows.map((row) => (
                 <div
                   key={row.name}
                   title={row.name}
-                  style={{ width: `${(row.tokens / componentTotal) * 100}%`, opacity: 1 - i * 0.2 }}
-                  className="bg-brand"
+                  style={{ width: `${(row.tokens / componentTotal) * 100}%`, background: row.color }}
                 />
               ))}
             </div>
             <dl className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-5">
               {componentRows.map((row) => (
                 <div key={row.name}>
-                  <dt className="text-dim">{row.name}</dt>
+                  <dt className="flex items-center gap-1.5 text-dim">
+                    <span className="inline-block h-2 w-2 rounded-sm" style={{ background: row.color }} />
+                    {row.name}
+                  </dt>
                   <dd className="font-semibold">
                     {formatTokens(row.tokens)}{' '}
                     <span className="text-xs font-normal text-dim">{formatPercent(row.tokens / componentTotal)}</span>
