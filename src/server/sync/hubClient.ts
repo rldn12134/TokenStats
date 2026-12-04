@@ -1,4 +1,10 @@
-import type { HubFixedRangeIndex, HubFixedRangeRow, HubProjectRow, HubStats } from './hubTypes';
+import type {
+  HubFixedRangeIndex,
+  HubFixedRangeRow,
+  HubProjectRow,
+  HubStats,
+  HubSyncSettingsDocument
+} from './hubTypes';
 
 export interface HubConfig {
   url: string;
@@ -56,6 +62,13 @@ export class HubClient {
   async stats(): Promise<HubStats> {
     const { status, body } = await this.getJson<HubStats>('/api/stats');
     if (!body) throw new HubError(`Hub /api/stats 응답 오류 (${status})`, status);
+    return body;
+  }
+
+  /** 공유된 모델 별칭 설정. 이 기능이 없는 Hub이면 null. */
+  async modelAliasSettings(): Promise<HubSyncSettingsDocument | null> {
+    const { body } = await this.getJson<HubSyncSettingsDocument>('/api/sync/settings/modelAliases');
+    if (!body || !Number.isSafeInteger(body.revision)) return null;
     return body;
   }
 

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createDb, getSyncState } from '@/server/db/client';
 import { listDiscoveredFolders } from '@/server/projects/repository';
 import { syncOnceFromHub, type SyncReport } from '@/server/sync/hubWorker';
+import { getModelAliasSettings } from '@/server/sync/modelAliasSettings';
 
 const NOW = Date.parse('2026-12-04T12:00:00Z');
 
@@ -16,7 +17,8 @@ function fakeHub(secret = 's3cret') {
       }
     ],
     fixedRangeRevisions: { dev1: 'r1' },
-    allTimeProjectRevisions: { dev1: 'p1' }
+    allTimeProjectRevisions: { dev1: 'p1' },
+    syncSettingsRevisions: { modelAliases: 5, customPricing: 0 }
   };
   const fetchImpl = (async (input: string | URL | Request, init?: RequestInit) => {
     const url = new URL(String(input));
@@ -39,6 +41,15 @@ function fakeHub(secret = 's3cret') {
       if (!url.searchParams.has('page')) return json({ revision: 'p1', pageCount: 1 });
       return json({ rows: [['app', { label: 'App', tokens: 99 }]] });
     }
+    if (url.pathname === '/api/sync/settings/modelAliases') {
+      return json({
+        ok: true,
+        version: 1,
+        revision: stats.syncSettingsRevisions.modelAliases,
+        updatedAt: '2026-12-04T03:36:18.383Z',
+        value: { modelAliases: { opus: 'claude-opus-5-5' }, modelAliasGrouping: 'duplicates' }
+      });
+    }
     return new Response('{}', { status: 404 });
   }) as typeof fetch;
   return { fetchImpl, calls };
@@ -60,6 +71,35 @@ describe('syncOnceFromHub', () => {
     const second = await syncOnceFromHub(db, { url: 'http://hub', secret: 's3cret', fetch: hub.fetchImpl }, () => NOW);
     expect(second.fixedRangesSynced).toEqual([]);
     expect(hub.calls).toEqual(['/api/stats']);
+  });
+
+  it('공유된 모델 별칭을 리비전이 바뀔 때만 가져와 저장한다', async () => {
+    const db = createDb(':memory:');
+    const hub = fakeHub();
+    const config = { url: 'http://hub', secret: 's3cret', fetch: hub.fetchImpl };
+    await syncOnceFromHub(db, config, () => NOW);
+    expect(hub.calls).toContain('/api/sync/settings/modelAliases');
+    expect(getModelAliasSettings(db)).toEqual({
+      revision: 5,
+      modelAliases: { opus: 'claude-opus-5-5' },
+      modelAliasGrouping: 'duplicates'
+    });
+
+    hub.calls.length = 0;
+    await syncOnceFromHub(db, config, () => NOW);
+    expect(hub.calls).not.toContain('/api/sync/settings/modelAliases');
+  });
+
+  it('별칭 설정을 지원하지 않는 Hub에서도 동기화에 성공한다', async () => {
+    const db = createDb(':memory:');
+    const hub = fakeHub();
+    const fetchImpl = (async (input: string | URL | Request, init?: RequestInit) =>
+      String(input).includes('/api/sync/settings/')
+        ? new Response('{"error":"not_found"}', { status: 404 })
+        : hub.fetchImpl(input, init)) as typeof fetch;
+    const report = await syncOnceFromHub(db, { url: 'http://hub', secret: 's3cret', fetch: fetchImpl }, () => NOW);
+    expect(report.ok).toBe(true);
+    expect(getModelAliasSettings(db)).toBeNull();
   });
 
   it('실패를 기록한다', async () => {

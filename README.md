@@ -84,6 +84,11 @@ ADMIN_PASSWORD=change-me HUB_URL=http://hub-host:17321 HUB_SECRET=... docker com
 1. `GET /api/stats` – 폴더별 오늘 / 이번 달 / 전체 기간 합계와 오늘의 세션.
 2. `GET /api/fixed-ranges?daily=1` – 폴더·세션별 최근 31일 데이터 (리비전이 바뀐 경우에만).
 3. `GET /api/all-time-projects` – 기기가 게시한 경우, 페이지로 나뉜 전체 기간 폴더 합계.
+4. `GET /api/sync/settings/modelAliases` – token-monitor에서 공유한 모델 별칭 설정 (리비전이 바뀐 경우에만).
+
+**모델 별칭**은 token-monitor의 "동기화 콘텐츠"에서 모델 별칭 공유를 켜면 적용됩니다. 직접 지정한 별칭
+(예: `opus` → `claude-opus-5-5`)과 자동 병합 방식(`duplicates`, `prefix`)을 token-monitor와 같은 규칙으로
+해석합니다. 원본 모델 이름은 그대로 저장하고 보여 줄 때 합치므로, 별칭을 바꾸면 과거 기록에도 바로 반영됩니다.
 
 일별 데이터는 계속 보관되므로, TokenStats가 실행되는 동안 Hub의 31일 범위를 넘어 기록이 쌓입니다.
 활동 그래프와 "최근 30일"은 이 일별 데이터로, 오늘 / 이번 달 / 전체 기간은 Hub의 합계로 계산합니다.

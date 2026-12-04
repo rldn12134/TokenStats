@@ -7,6 +7,7 @@ import {
   ingestHubStatsSnapshot
 } from '@/server/sync/hubIngestor';
 import type { HubFixedRangeIndex, HubFixedRangeRow, HubStats } from '@/server/sync/hubTypes';
+import { setModelAliasSettings } from '@/server/sync/modelAliasSettings';
 import {
   RepositoryError,
   createProjectGroup,
@@ -223,6 +224,19 @@ describe('수집 + 저장소', () => {
     ingestHubDailyFixedRanges(db, 'laptop', { revision: 'rev-2', ranges: {} }, [], { nowMs: NOW });
     const summary = getProjectSummary(db, 'token-stats', 'last30', { todayKey: TODAY, now: new Date(NOW) })!;
     expect(summary.tokens).toBe(300);
+  });
+
+  it('Hub에서 받은 모델 별칭으로 모델을 합쳐서 보여준다', () => {
+    createProjectGroup(db, { name: 'Token Stats', folders: ['tokenstats', 'token-stats-old'] });
+    setModelAliasSettings(db, {
+      revision: 1,
+      modelAliases: { 'claude-sonnet-4': 'Sonnet', 'GPT-5': 'Sonnet' },
+      modelAliasGrouping: 'off'
+    });
+    const allTime = getProjectSummary(db, 'token-stats', 'allTime', { todayKey: TODAY, now: new Date(NOW) })!;
+    expect(allTime.models).toEqual([{ model: 'Sonnet', tokens: 10000, share: 1 }]);
+    const detail = getProjectDetail(db, 'token-stats', 'today', { todayKey: TODAY, now: new Date(NOW) })!;
+    expect(detail.recentSessions[0].models).toEqual([{ model: 'Sonnet', tokens: 1000, share: 1 }]);
   });
 
   it('원본 데이터는 그대로 두고 그룹만 삭제한다', () => {

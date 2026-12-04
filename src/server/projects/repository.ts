@@ -2,7 +2,9 @@ import type { Db } from '../db/client';
 import { getSyncState } from '../db/client';
 import { normalizeBannerConfig, type BannerConfig } from '@/shared/bannerConfig';
 import { shiftDateKey } from '@/shared/heatmap';
+import { createModelAliasResolver, type ModelAliasResolver } from '@/shared/modelAliases';
 import { canonicalProjectKey, isValidSlug, slugify } from '@/shared/projectKey';
+import { getModelAliasSettings } from '../sync/modelAliasSettings';
 import {
   PERIOD_KEYS,
   type ClientUsage,
@@ -57,10 +59,33 @@ function parseJson<T>(value: string | null | undefined, fallback: T): T {
   }
 }
 
-function addInto(target: Record<string, number>, source: Record<string, number>): void {
+function addInto(target: Record<string, number>, source: Record<string, number>, resolve?: ModelAliasResolver): void {
   for (const [key, value] of Object.entries(source)) {
-    if (Number.isFinite(value) && value > 0) target[key] = (target[key] ?? 0) + value;
+    const name = resolve ? resolve(key) : key;
+    if (Number.isFinite(value) && value > 0) target[name] = (target[name] ?? 0) + value;
   }
+}
+
+/** DB에 저장된 모든 모델 이름. token-monitor처럼 전체 데이터를 기준으로 중복 표기를 추론한다. */
+function knownModelIds(db: Db): string[] {
+  return (
+    db
+      .prepare(
+        `SELECT j.key AS model FROM raw_folder_periods, json_each(raw_folder_periods.models) j
+         UNION SELECT j.key FROM raw_folder_daily, json_each(raw_folder_daily.models) j
+         UNION SELECT j.key FROM raw_sessions, json_each(raw_sessions.models) j`
+      )
+      .all() as { model: string }[]
+  ).map((row) => row.model);
+}
+
+/** Hub에 공유된 token-monitor 모델 별칭으로 모델 이름을 합치는 함수. */
+function modelResolver(db: Db): ModelAliasResolver | undefined {
+  const settings = getModelAliasSettings(db);
+  if (!settings) return undefined;
+  const grouping = settings.modelAliasGrouping;
+  if (grouping === 'off' && !Object.keys(settings.modelAliases).length) return undefined;
+  return createModelAliasResolver(settings.modelAliases, grouping === 'off' ? [] : knownModelIds(db), grouping);
 }
 
 function ranked<K extends 'model' | 'client'>(map: Record<string, number>, field: K) {
@@ -173,7 +198,7 @@ export type AdminProjectInfo = ProjectGroupInfo & { allTimeTokens: number; allTi
 /** 관리자 화면용 프로젝트 목록 (전체 기간 합계 포함). */
 export function listAdminProjects(db: Db): AdminProjectInfo[] {
   return listProjectGroups(db).map((group) => {
-    const summary = buildSummary(db, group, 'allTime', {});
+    const summary = buildSummary(db, group, 'allTime', { resolveModel: null });
     return { ...group, allTimeTokens: summary.tokens, allTimeCostUsd: summary.costUsd };
   });
 }
@@ -453,6 +478,11 @@ export interface SummaryOptions {
   now?: Date;
 }
 
+interface BuildOptions extends SummaryOptions {
+  /** 이미 만든 별칭 해석기 (null이면 별칭 없음). 생략하면 DB 설정으로 만든다. */
+  resolveModel?: ModelAliasResolver | null;
+}
+
 export function getProjectSummary(
   db: Db,
   slug: string,
@@ -464,11 +494,14 @@ export function getProjectSummary(
   return buildSummary(db, group, period, options);
 }
 
-function buildSummary(db: Db, group: ProjectGroupInfo, period: PeriodKey, options: SummaryOptions): ProjectSummary {
+function buildSummary(db: Db, group: ProjectGroupInfo, period: PeriodKey, options: BuildOptions): ProjectSummary {
   const now = options.now ?? new Date();
   const todayKey = options.todayKey ?? todayKeyFor(undefined, now);
   const folders = group.folders.map((f) => f.key);
   const usage = aggregatePeriod(db, folders, period, todayKey, now.toISOString());
+  const resolve = options.resolveModel === undefined ? modelResolver(db) : options.resolveModel ?? undefined;
+  const models: Record<string, number> = {};
+  addInto(models, usage.models, resolve);
   return {
     slug: group.slug,
     name: group.name,
@@ -478,7 +511,7 @@ function buildSummary(db: Db, group: ProjectGroupInfo, period: PeriodKey, option
     costUsd: usage.costUsd,
     unpricedTokens: usage.unpricedTokens,
     activeTimeMs: activeTime(db, folders, periodRange(period, todayKey)),
-    models: ranked(usage.models, 'model'),
+    models: ranked(models, 'model'),
     clients: ranked(usage.clients, 'client'),
     daily: dailySeries(db, folders, shiftDateKey(todayKey, -(HEATMAP_DAYS - 1)), todayKey),
     updatedAt: lastUpdated(db)
@@ -502,7 +535,12 @@ interface SessionRow {
   models: string;
 }
 
-function recentSessions(db: Db, folders: string[], range: DateRange): SessionSummary[] {
+function recentSessions(
+  db: Db,
+  folders: string[],
+  range: DateRange,
+  resolve: ModelAliasResolver | undefined
+): SessionSummary[] {
   if (!folders.length) return [];
   const clause = rangeClause(range);
   const rows = db
@@ -521,7 +559,7 @@ function recentSessions(db: Db, folders: string[], range: DateRange): SessionSum
     .all(...folders, ...clause.params) as SessionRow[];
   return rows.map((row) => {
     const models: Record<string, number> = {};
-    for (const entry of parseJson<string[]>(row.models, [])) addInto(models, parseJson(entry, {}));
+    for (const entry of parseJson<string[]>(row.models, [])) addInto(models, parseJson(entry, {}), resolve);
     return {
       deviceId: row.device_id,
       client: row.client,
@@ -596,7 +634,8 @@ export function getProjectDetail(
   if (!group) return null;
   const now = options.now ?? new Date();
   const todayKey = options.todayKey ?? todayKeyFor(undefined, now);
-  const summary = buildSummary(db, group, period, { todayKey, now });
+  const resolve = modelResolver(db);
+  const summary = buildSummary(db, group, period, { todayKey, now, resolveModel: resolve ?? null });
   const folders = group.folders.map((f) => f.key);
   const periodTotals = Object.fromEntries(
     PERIOD_KEYS.map((key) => {
@@ -611,7 +650,7 @@ export function getProjectDetail(
     ...summary,
     periodTotals,
     tokenComponents: tokenComponents(db, folders, range),
-    recentSessions: recentSessions(db, folders, range),
+    recentSessions: recentSessions(db, folders, range, resolve),
     trend: summary.daily.filter((point) => point.date >= trend.from && point.date <= trend.to)
   };
   if (options.includeAdminFields) {

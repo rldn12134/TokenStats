@@ -2,6 +2,7 @@ import type { Db } from '../db/client';
 import { getSyncState, setSyncState } from '../db/client';
 import { HubClient, hubHeaders, type HubConfig } from './hubClient';
 import { ingestHubAllTimeProjects, ingestHubDailyFixedRanges, ingestHubStatsSnapshot } from './hubIngestor';
+import { getModelAliasSettings, normalizeModelAliasSettings, setModelAliasSettings } from './modelAliasSettings';
 
 export interface SyncReport {
   ok: boolean;
@@ -58,6 +59,12 @@ export async function syncOnceFromHub(db: Db, config: HubConfig, nowMs: () => nu
       if (!projects) continue;
       ingestHubAllTimeProjects(db, deviceId, revision, projects, nowMs());
       report.allTimeSynced.push(deviceId);
+    }
+    // 리비전을 알려 주지 않는 Hub이면 매번 확인한다.
+    const aliasRevision = stats.syncSettingsRevisions?.modelAliases;
+    if (aliasRevision === undefined || getModelAliasSettings(db)?.revision !== aliasRevision) {
+      const doc = await client.modelAliasSettings();
+      if (doc) setModelAliasSettings(db, normalizeModelAliasSettings(doc.revision, doc.value));
     }
     report.ok = true;
   } catch (error) {

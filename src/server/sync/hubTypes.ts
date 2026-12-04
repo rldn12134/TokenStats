@@ -67,6 +67,16 @@ export interface HubStats {
   periods?: Record<string, HubPeriod>;
   fixedRangeRevisions?: Record<string, string>;
   allTimeProjectRevisions?: Record<string, string>;
+  /** token-monitor가 공유한 설정 문서별 리비전 (`modelAliases`, `customPricing` 등). */
+  syncSettingsRevisions?: Record<string, number>;
+}
+
+/** `/api/sync/settings/<kind>` 응답. 아직 공유된 적이 없으면 `value`가 null이다. */
+export interface HubSyncSettingsDocument {
+  version?: number;
+  revision: number;
+  updatedAt?: string;
+  value: unknown;
 }
 
 export interface HubFixedRangeIndex {
