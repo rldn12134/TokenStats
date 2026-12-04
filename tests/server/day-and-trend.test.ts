@@ -1,6 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createDb, type Db } from '@/server/db/client';
-import { createProjectGroup, getProjectDetail } from '@/server/projects/repository';
+import {
+  RepositoryError,
+  createProjectGroup,
+  getDayDetail,
+  getProjectDetail,
+  isValidDayKey
+} from '@/server/projects/repository';
 import { setModelAliasSettings } from '@/server/sync/modelAliasSettings';
 import type { PeriodKey } from '@/shared/types';
 
@@ -195,5 +201,132 @@ describe('모델별 일별 추이', () => {
 
     expect(detail.modelTrend.models).toEqual([]);
     expect(detail.modelTrend.points).toEqual(detail.trend.map((p) => ({ date: p.date, values: [] })));
+  });
+});
+
+describe('하루 상세', () => {
+  let db: Db;
+
+  beforeEach(() => {
+    db = createDb(':memory:');
+    createProjectGroup(db, { name: 'App', folders: ['app'], isPublic: true });
+    insertDaily(db, {
+      device: 'd1',
+      date: '2026-12-01',
+      tokens: 600,
+      costUsd: 0.6,
+      clients: { claude: 600 },
+      models: { 'claude-opus-4': 600 }
+    });
+    insertDaily(db, {
+      device: 'd2',
+      date: '2026-12-01',
+      tokens: 400,
+      costUsd: 0.4,
+      unpriced: 100,
+      clients: { codex: 400 },
+      models: { 'gpt-5': 400 }
+    });
+    insertSession(db, {
+      device: 'd1',
+      date: '2026-12-01',
+      sessionId: 's1',
+      client: 'claude',
+      totalTokens: 600,
+      messageCount: 5,
+      inputTokens: 100,
+      outputTokens: 200,
+      cacheReadTokens: 250,
+      cacheWriteTokens: 50,
+      reasoningTokens: 30
+    });
+    insertSession(db, {
+      device: 'd2',
+      date: '2026-12-01',
+      sessionId: 's2',
+      client: 'codex',
+      totalTokens: 400,
+      messageCount: 3,
+      inputTokens: 300,
+      outputTokens: 100
+    });
+  });
+
+  function dayFor(date: string, includeAdminFields?: boolean) {
+    return getDayDetail(db, 'app', date, { todayKey: TODAY, includeAdminFields })!;
+  }
+
+  it('하루 합계, 토큰 종류, 모델, 클라이언트, 세션을 돌려준다', () => {
+    const day = dayFor('2026-12-01', true);
+
+    expect(day.date).toBe('2026-12-01');
+    expect(day.tokens).toBe(1000);
+    expect(day.costUsd).toBeCloseTo(1);
+    expect(day.unpricedTokens).toBe(100);
+    expect(day.messageCount).toBe(8);
+    expect(day.tokenComponents).toEqual({
+      inputTokens: 400,
+      outputTokens: 300,
+      cacheReadTokens: 250,
+      cacheWriteTokens: 50,
+      reasoningTokens: 30,
+      measuredTokens: 1000
+    });
+    expect(day.models).toEqual([
+      { model: 'claude-opus-4', tokens: 600, share: 0.6 },
+      { model: 'gpt-5', tokens: 400, share: 0.4 }
+    ]);
+    expect(day.clients.map((c) => c.client)).toEqual(['claude', 'codex']);
+    expect(day.sessions).toHaveLength(2);
+    expect(day.sessions.some((s) => s.folderLabel === 'app')).toBe(true);
+  });
+
+  it('모델 별칭을 적용해 합친다', () => {
+    setModelAliasSettings(db, { revision: 1, modelAliases: { 'gpt-5': 'claude-opus-4' }, modelAliasGrouping: 'off' });
+
+    expect(dayFor('2026-12-01').models).toEqual([{ model: 'claude-opus-4', tokens: 1000, share: 1 }]);
+  });
+
+  it('관리자가 아니면 세션의 폴더와 기기를 지운다', () => {
+    const { sessions } = dayFor('2026-12-01');
+
+    expect(sessions).toHaveLength(2);
+    expect(sessions.every((s) => s.folderLabel === '' && s.deviceId === '')).toBe(true);
+  });
+
+  it('기록이 없는 날은 0과 빈 목록이다', () => {
+    expect(dayFor('2026-11-20')).toEqual({
+      date: '2026-11-20',
+      tokens: 0,
+      costUsd: 0,
+      unpricedTokens: 0,
+      messageCount: 0,
+      tokenComponents: {
+        inputTokens: 0,
+        outputTokens: 0,
+        cacheReadTokens: 0,
+        cacheWriteTokens: 0,
+        reasoningTokens: 0,
+        measuredTokens: 0
+      },
+      models: [],
+      clients: [],
+      sessions: []
+    });
+  });
+
+  it('없는 프로젝트는 null이다', () => {
+    expect(getDayDetail(db, 'nope', '2026-12-01', { todayKey: TODAY })).toBeNull();
+  });
+
+  it('날짜 경계를 검사한다', () => {
+    expect(isValidDayKey('2026-12-04', TODAY)).toBe(true);
+    expect(isValidDayKey('2025-11-29', TODAY)).toBe(true); // 370일 전
+    expect(isValidDayKey('2025-11-28', TODAY)).toBe(false);
+    expect(isValidDayKey('2026-12-05', TODAY)).toBe(false);
+    expect(isValidDayKey('2026-02-30', TODAY)).toBe(false);
+    expect(isValidDayKey('2026-13-01', TODAY)).toBe(false);
+    expect(isValidDayKey('abc', TODAY)).toBe(false);
+    expect(() => getDayDetail(db, 'app', '2026-12-05', { todayKey: TODAY })).toThrow(RepositoryError);
   });
 });

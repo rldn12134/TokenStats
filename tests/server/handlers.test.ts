@@ -5,11 +5,12 @@ import {
   handleAdminCreateProject,
   handleAdminListFolders,
   handleGetBannerSvg,
+  handleGetProjectDayApi,
   handleGetProjectDetailApi,
   handleLogin,
   normalizeEmbedSlug
 } from '@/server/http/handlers';
-import { createProjectGroup, updateProjectGroup } from '@/server/projects/repository';
+import { createProjectGroup, todayKeyFor, updateProjectGroup } from '@/server/projects/repository';
 import { ingestHubStatsSnapshot } from '@/server/sync/hubIngestor';
 
 const ORIGINAL_ENV = { ...process.env };
@@ -111,6 +112,33 @@ describe('HTTP 핸들러', () => {
     const body = await anon.json();
     expect(body.tokens).toBe(4321);
     expect(body.folders).toBeUndefined();
+  });
+
+  function dayRequest(slug: string, date: string, headers: Record<string, string> = {}) {
+    return handleGetProjectDayApi(db, slug, date, new Request(`http://x/api/projects/${slug}/days/${date}`, { headers }));
+  }
+
+  it('하루 상세는 잘못된 날짜에 400, 없는 프로젝트에 404, 비공개에 403이다', async () => {
+    updateProjectGroup(db, 'app', { isPublic: true });
+    const invalid = dayRequest('app', 'abc');
+    expect(invalid.status).toBe(400);
+    expect((await invalid.json()).error).toBe('invalid_date');
+    expect(dayRequest('nope', todayKeyFor()).status).toBe(404);
+    expect(dayRequest('nope', 'abc').status).toBe(404);
+
+    updateProjectGroup(db, 'app', { isPublic: false });
+    expect(dayRequest('app', todayKeyFor()).status).toBe(403);
+    expect(dayRequest('app', 'abc').status).toBe(403);
+    expect(dayRequest('app', todayKeyFor(), { cookie: adminCookie() }).status).toBe(200);
+  });
+
+  it('하루 상세 응답에 날짜와 합계가 들어 있다', async () => {
+    updateProjectGroup(db, 'app', { isPublic: true });
+    const response = dayRequest('app', todayKeyFor());
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.date).toBe(todayKeyFor());
+    expect(body).toMatchObject({ tokens: expect.any(Number), costUsd: expect.any(Number) });
   });
 
   it('관리자 엔드포인트를 보호한다', async () => {

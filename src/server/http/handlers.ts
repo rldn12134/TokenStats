@@ -15,18 +15,20 @@ import {
   createProjectGroup,
   deleteProjectGroup,
   getBannerDefaults,
+  getDayDetail,
   getProjectDetail,
   getProjectGroup,
   getProjectSummary,
   listDiscoveredFolders,
   listAdminProjects,
+  todayKeyFor,
   updateProjectGroup
 } from '../projects/repository';
 import { hubConfigFromEnv } from '../sync/hubClient';
 import { getGlobalWorker, getSyncStatus, syncOnceFromHub } from '../sync/hubWorker';
 import { parseBannerQuery } from '@/shared/bannerConfig';
 import { renderBannerSvg, renderMessageSvg } from '@/shared/bannerSvg';
-import { isPeriodKey, type PeriodKey } from '@/shared/types';
+import { isPeriodKey, type PeriodKey, type ProjectGroupInfo } from '@/shared/types';
 
 export function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
@@ -85,21 +87,38 @@ export function handleGetBannerSvg(db: Db, rawSlug: string, request: Request): R
   });
 }
 
-export function handleGetProjectDetailApi(db: Db, slug: string, request: Request): Response {
-  const url = new URL(request.url);
-  const admin = isAdminRequest(request);
+/** 프로젝트 세부 데이터의 접근 규칙: 없으면 404, 비공개인데 관리자가 아니면 403. */
+function viewableProject(db: Db, slug: string, request: Request): { group: ProjectGroupInfo; admin: boolean } | Response {
   const group = getProjectGroup(db, slug);
   if (!group) return json({ error: 'not_found' }, 404);
+  const admin = isAdminRequest(request);
   if (!group.isPublic && !admin) return json({ error: 'private' }, 403);
+  return { group, admin };
+}
+
+export function handleGetProjectDetailApi(db: Db, slug: string, request: Request): Response {
+  const url = new URL(request.url);
+  const access = viewableProject(db, slug, request);
+  if (access instanceof Response) return access;
+  const { admin } = access;
   const detail = getProjectDetail(db, slug, periodParam(url, 'allTime'), { includeAdminFields: admin });
   return json(detail);
 }
 
+export function handleGetProjectDayApi(db: Db, slug: string, date: string, request: Request): Response {
+  const access = viewableProject(db, slug, request);
+  if (access instanceof Response) return access;
+  try {
+    return json(getDayDetail(db, slug, date, { todayKey: todayKeyFor(), includeAdminFields: access.admin }));
+  } catch (error) {
+    return errorResponse(error);
+  }
+}
+
 export function handleGetProjectIcon(db: Db, slug: string, request: Request): Response {
-  const admin = isAdminRequest(request);
-  const group = getProjectGroup(db, slug);
-  if (!group) return json({ error: 'not_found' }, 404);
-  if (!group.isPublic && !admin) return json({ error: 'private' }, 403);
+  const access = viewableProject(db, slug, request);
+  if (access instanceof Response) return access;
+  const { group } = access;
   const icon = getProjectIcon(db, slug);
   if (!icon) return json({ error: 'not_found' }, 404);
   // 주소의 버전이 현재 이미지와 같을 때만 내용이 바뀌지 않는다고 볼 수 있다.

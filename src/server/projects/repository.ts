@@ -10,6 +10,7 @@ import {
   PERIOD_KEYS,
   type ClientUsage,
   type DailyPoint,
+  type DayDetail,
   type DiscoveredFolder,
   type FolderRef,
   type ModelTrend,
@@ -677,6 +678,11 @@ function modelTrend(
   return { models: rest.length ? [...top, OTHER_MODEL_LABEL] : top, points };
 }
 
+/** 폴더 이름과 기기 ID는 관리자에게만 보인다. */
+function hideAdminFields(sessions: SessionSummary[]): SessionSummary[] {
+  return sessions.map((session) => ({ ...session, folderLabel: '', deviceId: '' }));
+}
+
 export interface DetailOptions extends SummaryOptions {
   includeAdminFields?: boolean;
 }
@@ -714,8 +720,69 @@ export function getProjectDetail(
   if (options.includeAdminFields) {
     detail.folders = group.folders as FolderRef[];
   } else {
-    // 폴더 이름과 기기 ID는 관리자에게만 보인다.
-    detail.recentSessions = detail.recentSessions.map((session) => ({ ...session, folderLabel: '', deviceId: '' }));
+    detail.recentSessions = hideAdminFields(detail.recentSessions);
   }
   return detail;
+}
+
+/* ------------------------------------------------------------------ */
+/* 하루 상세                                                           */
+/* ------------------------------------------------------------------ */
+
+/** 실제로 있는 `YYYY-MM-DD` 날짜이고 활동 그래프 범위(오늘까지 HEATMAP_DAYS일) 안인지 확인한다. */
+export function isValidDayKey(date: string, todayKey: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+  const parsed = new Date(`${date}T00:00:00Z`);
+  // 2026-02-30처럼 없는 날짜는 다음 달로 넘어가므로 왕복 결과가 달라진다.
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) return false;
+  return date >= shiftDateKey(todayKey, -(HEATMAP_DAYS - 1)) && date <= todayKey;
+}
+
+function dayUsage(db: Db, folders: string[], date: string): Aggregate {
+  if (!folders.length) return aggregateRows([]);
+  const rows = db
+    .prepare(
+      `SELECT tokens, cost_usd, unpriced_tokens, clients, models FROM raw_folder_daily
+       WHERE folder_key IN (${placeholders(folders.length)}) AND date = ?`
+    )
+    .all(...folders, date) as UsageRow[];
+  return aggregateRows(rows);
+}
+
+function dayMessageCount(db: Db, folders: string[], date: string): number {
+  if (!folders.length) return 0;
+  const row = db
+    .prepare(
+      `SELECT SUM(message_count) AS total FROM raw_sessions
+       WHERE folder_key IN (${placeholders(folders.length)}) AND date = ?`
+    )
+    .get(...folders, date) as { total: number | null };
+  return row.total ?? 0;
+}
+
+export function getDayDetail(db: Db, slug: string, date: string, options: DetailOptions = {}): DayDetail | null {
+  const group = getProjectGroup(db, slug);
+  if (!group) return null;
+  const todayKey = options.todayKey ?? todayKeyFor(undefined, options.now);
+  if (!isValidDayKey(date, todayKey)) {
+    throw new RepositoryError('invalid_date', '날짜가 올바르지 않거나 범위를 벗어났습니다');
+  }
+  const folders = group.folders.map((f) => f.key);
+  const resolve = modelResolver(db);
+  const usage = dayUsage(db, folders, date);
+  const models: Record<string, number> = {};
+  addInto(models, usage.models, resolve);
+  const range: DateRange = { from: date, to: date };
+  const sessions = recentSessions(db, folders, range, resolve);
+  return {
+    date,
+    tokens: usage.tokens,
+    costUsd: usage.costUsd,
+    unpricedTokens: usage.unpricedTokens,
+    messageCount: dayMessageCount(db, folders, date),
+    tokenComponents: tokenComponents(db, folders, range),
+    models: ranked(models, 'model'),
+    clients: ranked(usage.clients, 'client'),
+    sessions: options.includeAdminFields ? sessions : hideAdminFields(sessions)
+  };
 }
