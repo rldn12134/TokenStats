@@ -1,4 +1,5 @@
 import { AdminDashboard } from '@/components/admin/AdminDashboard';
+import { parseAdminTab } from '@/components/admin/adminTabs';
 import { LoginForm } from '@/components/LoginForm';
 import { isAdminSession } from '@/server/auth/serverSession';
 import { adminPasswordConfigured } from '@/server/auth/session';
@@ -10,7 +11,11 @@ import { getSyncStatus } from '@/server/sync/hubWorker';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: '관리자 · TokenStats' };
 
-export default async function AdminPage() {
+export default async function AdminPage({
+  searchParams
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
   if (!(await isAdminSession())) {
     return (
       <div className="py-8">
@@ -31,6 +36,7 @@ export default async function AdminPage() {
       initialProjects={listAdminProjects(db)}
       initialFolders={listDiscoveredFolders(db)}
       initialStatus={getSyncStatus(db, hubConfigFromEnv())}
+      initialTab={parseAdminTab((await searchParams).tab)}
     />
   );
 }

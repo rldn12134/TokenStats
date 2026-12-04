@@ -2,10 +2,10 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { api } from './api';
-import type { AdminProject } from './ProjectGroupManager';
+import type { AdminProject } from './adminTabs';
 import {
   BANNER_SECTIONS,
   BANNER_SECTION_LABELS,
@@ -82,9 +82,9 @@ export function BannerBuilder({
 
   if (!projects.length) {
     return (
-      <Card>
-        <CardContent className="pt-5 text-sm text-muted-foreground">배너를 만들려면 먼저 프로젝트를 만드세요.</CardContent>
-      </Card>
+      <section data-slot="panel" className="rounded-[14px] border border-border bg-panel px-5 py-4 text-sm text-muted-foreground">
+        배너를 만들려면 먼저 프로젝트를 만드세요.
+      </section>
     );
   }
 
@@ -120,9 +120,9 @@ export function BannerBuilder({
   }
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between gap-3">
-        <CardTitle>배너 생성기</CardTitle>
+    <section data-slot="panel" className="min-w-0 rounded-[14px] border border-border bg-panel">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-[18px]">
+        <h2 className="text-[15px] font-semibold">배너 생성기</h2>
         <Select value={slug ?? undefined} onValueChange={onSelect}>
           <SelectTrigger className="w-auto min-w-40" aria-label="프로젝트 선택">
             <SelectValue placeholder="프로젝트 선택" />
@@ -135,8 +135,8 @@ export function BannerBuilder({
             ))}
           </SelectContent>
         </Select>
-      </CardHeader>
-      <CardContent>
+      </div>
+      <div className="px-5 pt-4 pb-5">
 
       {!project ? (
         <p className="text-sm text-muted-foreground">배너를 설정할 프로젝트를 선택하세요.</p>
@@ -164,7 +164,7 @@ export function BannerBuilder({
                   type="color"
                   value={config.accent}
                   onChange={(event) => update('accent', event.target.value)}
-                  className="h-9 w-full cursor-pointer rounded-md border border-input bg-transparent"
+                  className="h-9 w-full cursor-pointer rounded-md border border-input bg-panel-2"
                 />
               </Field>
               <div className="text-sm">
@@ -283,7 +283,10 @@ export function BannerBuilder({
 
           <div className="min-w-0 space-y-4">
             <div
-              className={`flex min-h-40 items-center justify-center rounded-md border border-border p-4 ${config.theme === 'light' ? 'bg-white' : 'bg-background'}`}
+              className={cn(
+                'flex min-h-40 items-center justify-center rounded-[10px] border border-border p-4',
+                config.theme === 'light' ? 'bg-white' : 'bg-background'
+              )}
             >
               {previewSrc ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -310,7 +313,7 @@ export function BannerBuilder({
                     복사
                   </Button>
                 </div>
-                <code className="block overflow-x-auto rounded-md border border-border bg-background p-2 text-xs whitespace-pre">
+                <code className="block overflow-x-auto rounded-lg border border-border bg-panel-2 p-2 text-xs whitespace-pre">
                   {snippet.value}
                 </code>
               </div>
@@ -323,7 +326,7 @@ export function BannerBuilder({
           </div>
         </div>
       )}
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }
