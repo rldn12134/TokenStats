@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { LoginForm } from '@/components/LoginForm';
-import { ProjectDetailView } from '@/components/ProjectDetailView';
+import { ProjectDetailView } from '@/components/project/ProjectDetailView';
 import { isAdminSession } from '@/server/auth/serverSession';
 import { getDb } from '@/server/db/client';
-import { getProjectDetail, getProjectGroup, todayKeyFor } from '@/server/projects/repository';
+import { getDayDetail, getProjectDetail, getProjectGroup, todayKeyFor } from '@/server/projects/repository';
+import { latestActiveDate } from '@/shared/contribution';
 import { isPeriodKey } from '@/shared/types';
 
 export const dynamic = 'force-dynamic';
@@ -44,5 +45,16 @@ export default async function ProjectPage({ params, searchParams }: Props) {
   const period = isPeriodKey(query.period) ? query.period : 'allTime';
   const todayKey = todayKeyFor();
   const detail = getProjectDetail(db, slug, period, { includeAdminFields: isAdmin, todayKey })!;
-  return <ProjectDetailView initial={detail} todayKey={todayKey} isAdmin={isAdmin} />;
+  // 처음에는 가장 최근에 활동한 날을 고른다. 활동이 없으면 오늘이다.
+  const initialDate = latestActiveDate(detail.daily) ?? todayKey;
+  const initialDay = getDayDetail(db, slug, initialDate, { includeAdminFields: isAdmin, todayKey });
+  return (
+    <ProjectDetailView
+      initial={detail}
+      initialDay={initialDay}
+      initialDate={initialDate}
+      todayKey={todayKey}
+      isAdmin={isAdmin}
+    />
+  );
 }

@@ -9,23 +9,26 @@ import {
   sessionCookie,
   verifyAdminPassword
 } from '../auth/session';
+import { deleteProjectIcon, getProjectIcon, setProjectIcon } from '../projects/icons';
 import {
   RepositoryError,
   createProjectGroup,
   deleteProjectGroup,
   getBannerDefaults,
+  getDayDetail,
   getProjectDetail,
   getProjectGroup,
   getProjectSummary,
   listDiscoveredFolders,
   listAdminProjects,
+  todayKeyFor,
   updateProjectGroup
 } from '../projects/repository';
 import { hubConfigFromEnv } from '../sync/hubClient';
 import { getGlobalWorker, getSyncStatus, syncOnceFromHub } from '../sync/hubWorker';
 import { parseBannerQuery } from '@/shared/bannerConfig';
 import { renderBannerSvg, renderMessageSvg } from '@/shared/bannerSvg';
-import { isPeriodKey, type PeriodKey } from '@/shared/types';
+import { isPeriodKey, type PeriodKey, type ProjectGroupInfo } from '@/shared/types';
 
 export function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
@@ -34,10 +37,17 @@ export function json(body: unknown, status = 200, headers: Record<string, string
   });
 }
 
+const ERROR_STATUS: Partial<Record<RepositoryError['code'], number>> = {
+  not_found: 404,
+  slug_taken: 409,
+  folder_conflict: 409,
+  image_too_large: 413,
+  unsupported_image: 415
+};
+
 function errorResponse(error: unknown): Response {
   if (error instanceof RepositoryError) {
-    const status = error.code === 'not_found' ? 404 : error.code === 'slug_taken' || error.code === 'folder_conflict' ? 409 : 400;
-    return json({ error: error.code, message: error.message, details: error.details }, status);
+    return json({ error: error.code, message: error.message, details: error.details }, ERROR_STATUS[error.code] ?? 400);
   }
   console.error('[tokenstats] 요청 처리 실패', error);
   return json({ error: 'internal_error' }, 500);
@@ -77,14 +87,51 @@ export function handleGetBannerSvg(db: Db, rawSlug: string, request: Request): R
   });
 }
 
-export function handleGetProjectDetailApi(db: Db, slug: string, request: Request): Response {
-  const url = new URL(request.url);
-  const admin = isAdminRequest(request);
+/** 프로젝트 세부 데이터의 접근 규칙: 없으면 404, 비공개인데 관리자가 아니면 403. */
+function viewableProject(db: Db, slug: string, request: Request): { group: ProjectGroupInfo; admin: boolean } | Response {
   const group = getProjectGroup(db, slug);
   if (!group) return json({ error: 'not_found' }, 404);
+  const admin = isAdminRequest(request);
   if (!group.isPublic && !admin) return json({ error: 'private' }, 403);
+  return { group, admin };
+}
+
+export function handleGetProjectDetailApi(db: Db, slug: string, request: Request): Response {
+  const url = new URL(request.url);
+  const access = viewableProject(db, slug, request);
+  if (access instanceof Response) return access;
+  const { admin } = access;
   const detail = getProjectDetail(db, slug, periodParam(url, 'allTime'), { includeAdminFields: admin });
   return json(detail);
+}
+
+export function handleGetProjectDayApi(db: Db, slug: string, date: string, request: Request): Response {
+  const access = viewableProject(db, slug, request);
+  if (access instanceof Response) return access;
+  try {
+    return json(getDayDetail(db, slug, date, { todayKey: todayKeyFor(), includeAdminFields: access.admin }));
+  } catch (error) {
+    return errorResponse(error);
+  }
+}
+
+export function handleGetProjectIcon(db: Db, slug: string, request: Request): Response {
+  const access = viewableProject(db, slug, request);
+  if (access instanceof Response) return access;
+  const { group } = access;
+  const icon = getProjectIcon(db, slug);
+  if (!icon) return json({ error: 'not_found' }, 404);
+  // 주소의 버전이 현재 이미지와 같을 때만 내용이 바뀌지 않는다고 볼 수 있다.
+  const immutable = group.isPublic && new URL(request.url).searchParams.get('v') === icon.updatedAt;
+  return new Response(new Uint8Array(icon.data), {
+    status: 200,
+    headers: {
+      'content-type': icon.mime,
+      'x-content-type-options': 'nosniff',
+      'content-security-policy': "default-src 'none'",
+      'cache-control': immutable ? 'public, max-age=31536000, immutable' : 'private, no-cache'
+    }
+  });
 }
 
 /* ------------------------------------------------------------------ */
@@ -191,6 +238,28 @@ export function handleAdminDeleteProject(db: Db, slug: string, request: Request)
   const denied = requireAdmin(request);
   if (denied) return denied;
   return deleteProjectGroup(db, slug) ? json({ ok: true }) : json({ error: 'not_found' }, 404);
+}
+
+export async function handleAdminPutProjectIcon(db: Db, slug: string, request: Request): Promise<Response> {
+  const denied = requireAdmin(request);
+  if (denied) return denied;
+  // 형식은 content-type 헤더가 아니라 파일 내용으로 판별한다.
+  const bytes = new Uint8Array(await request.arrayBuffer());
+  try {
+    return json({ project: setProjectIcon(db, slug, bytes) });
+  } catch (error) {
+    return errorResponse(error);
+  }
+}
+
+export function handleAdminDeleteProjectIcon(db: Db, slug: string, request: Request): Response {
+  const denied = requireAdmin(request);
+  if (denied) return denied;
+  try {
+    return json({ project: deleteProjectIcon(db, slug) });
+  } catch (error) {
+    return errorResponse(error);
+  }
 }
 
 export function handleAdminListFolders(db: Db, request: Request): Response {

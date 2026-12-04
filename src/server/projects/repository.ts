@@ -6,11 +6,14 @@ import { createModelAliasResolver, type ModelAliasResolver } from '@/shared/mode
 import { canonicalProjectKey, isValidSlug, slugify } from '@/shared/projectKey';
 import { getModelAliasSettings } from '../sync/modelAliasSettings';
 import {
+  OTHER_MODEL_LABEL,
   PERIOD_KEYS,
   type ClientUsage,
   type DailyPoint,
+  type DayDetail,
   type DiscoveredFolder,
   type FolderRef,
+  type ModelTrend,
   type ModelUsage,
   type PeriodKey,
   type PeriodTotals,
@@ -23,7 +26,16 @@ import {
 
 export class RepositoryError extends Error {
   constructor(
-    public code: 'invalid_name' | 'invalid_slug' | 'slug_taken' | 'folder_conflict' | 'no_folders' | 'not_found',
+    public code:
+      | 'invalid_name'
+      | 'invalid_slug'
+      | 'slug_taken'
+      | 'folder_conflict'
+      | 'no_folders'
+      | 'not_found'
+      | 'invalid_date'
+      | 'unsupported_image'
+      | 'image_too_large',
     message: string,
     public details?: unknown
   ) {
@@ -35,6 +47,8 @@ export class RepositoryError extends Error {
 export const HEATMAP_DAYS = 371;
 const MAX_TREND_DAYS = 370;
 const RECENT_SESSION_LIMIT = 20;
+/** 모델별 추이에서 따로 보여주는 모델 수. 나머지는 '기타'로 묶는다. */
+const TREND_MODEL_LIMIT = 5;
 
 interface GroupRow {
   id: number;
@@ -44,7 +58,12 @@ interface GroupRow {
   banner_config: string;
   created_at: string;
   updated_at: string;
+  icon_updated_at: string | null;
 }
+
+/** 대표 이미지의 갱신 시각까지 함께 읽는 프로젝트 조회문. */
+const GROUP_SELECT = `SELECT g.*, i.updated_at AS icon_updated_at FROM project_groups g
+  LEFT JOIN project_group_icons i ON i.group_id = g.id`;
 
 function placeholders(count: number): string {
   return new Array(count).fill('?').join(', ');
@@ -178,17 +197,18 @@ function toGroupInfo(db: Db, row: GroupRow): ProjectGroupInfo {
     folders: keys.map((key) => ({ key, label: labels.get(key) ?? key })),
     bannerConfig: parseJson<Partial<BannerConfig>>(row.banner_config, {}),
     createdAt: row.created_at,
-    updatedAt: row.updated_at
+    updatedAt: row.updated_at,
+    iconUpdatedAt: row.icon_updated_at
   };
 }
 
 function groupRow(db: Db, slug: string): GroupRow | undefined {
-  return db.prepare('SELECT * FROM project_groups WHERE slug = ?').get(slug) as GroupRow | undefined;
+  return db.prepare(`${GROUP_SELECT} WHERE g.slug = ?`).get(slug) as GroupRow | undefined;
 }
 
 export function listProjectGroups(db: Db, options: { publicOnly?: boolean } = {}): ProjectGroupInfo[] {
   const rows = db
-    .prepare(`SELECT * FROM project_groups ${options.publicOnly ? 'WHERE is_public = 1' : ''} ORDER BY name COLLATE NOCASE`)
+    .prepare(`${GROUP_SELECT} ${options.publicOnly ? 'WHERE g.is_public = 1' : ''} ORDER BY g.name COLLATE NOCASE`)
     .all() as GroupRow[];
   return rows.map((row) => toGroupInfo(db, row));
 }
@@ -506,6 +526,7 @@ function buildSummary(db: Db, group: ProjectGroupInfo, period: PeriodKey, option
     slug: group.slug,
     name: group.name,
     isPublic: group.isPublic,
+    iconUpdatedAt: group.iconUpdatedAt,
     period,
     tokens: usage.tokens,
     costUsd: usage.costUsd,
@@ -620,6 +641,48 @@ function trendRange(db: Db, folders: string[], period: PeriodKey, todayKey: stri
   return { from: shiftDateKey(todayKey, -29), to: todayKey };
 }
 
+/** 범위 합계 상위 모델과 나머지('기타')의 일별 토큰. 범위의 모든 날짜를 채운다. */
+function modelTrend(
+  db: Db,
+  folders: string[],
+  range: { from: string; to: string },
+  resolve: ModelAliasResolver | undefined
+): ModelTrend {
+  const byDate = new Map<string, Record<string, number>>();
+  const totals: Record<string, number> = {};
+  if (folders.length) {
+    const rows = db
+      .prepare(
+        `SELECT date, models FROM raw_folder_daily
+         WHERE folder_key IN (${placeholders(folders.length)}) AND date >= ? AND date <= ?`
+      )
+      .all(...folders, range.from, range.to) as { date: string; models: string }[];
+    for (const row of rows) {
+      const usage = parseJson<Record<string, number>>(row.models, {});
+      const day = byDate.get(row.date) ?? {};
+      addInto(day, usage, resolve);
+      byDate.set(row.date, day);
+      addInto(totals, usage, resolve);
+    }
+  }
+  const all = ranked(totals, 'model').map((usage) => usage.model);
+  const top = all.slice(0, TREND_MODEL_LIMIT);
+  const rest = all.slice(TREND_MODEL_LIMIT);
+  const points: ModelTrend['points'] = [];
+  for (let date = range.from; date <= range.to; date = shiftDateKey(date, 1)) {
+    const day = byDate.get(date) ?? {};
+    const values = top.map((model) => day[model] ?? 0);
+    if (rest.length) values.push(rest.reduce((sum, model) => sum + (day[model] ?? 0), 0));
+    points.push({ date, values });
+  }
+  return { models: rest.length ? [...top, OTHER_MODEL_LABEL] : top, points };
+}
+
+/** 폴더 이름과 기기 ID는 관리자에게만 보인다. */
+function hideAdminFields(sessions: SessionSummary[]): SessionSummary[] {
+  return sessions.map((session) => ({ ...session, folderLabel: '', deviceId: '' }));
+}
+
 export interface DetailOptions extends SummaryOptions {
   includeAdminFields?: boolean;
 }
@@ -651,13 +714,75 @@ export function getProjectDetail(
     periodTotals,
     tokenComponents: tokenComponents(db, folders, range),
     recentSessions: recentSessions(db, folders, range, resolve),
-    trend: summary.daily.filter((point) => point.date >= trend.from && point.date <= trend.to)
+    trend: summary.daily.filter((point) => point.date >= trend.from && point.date <= trend.to),
+    modelTrend: modelTrend(db, folders, trend, resolve)
   };
   if (options.includeAdminFields) {
     detail.folders = group.folders as FolderRef[];
   } else {
-    // 폴더 이름과 기기 ID는 관리자에게만 보인다.
-    detail.recentSessions = detail.recentSessions.map((session) => ({ ...session, folderLabel: '', deviceId: '' }));
+    detail.recentSessions = hideAdminFields(detail.recentSessions);
   }
   return detail;
+}
+
+/* ------------------------------------------------------------------ */
+/* 하루 상세                                                           */
+/* ------------------------------------------------------------------ */
+
+/** 실제로 있는 `YYYY-MM-DD` 날짜이고 활동 그래프 범위(오늘까지 HEATMAP_DAYS일) 안인지 확인한다. */
+export function isValidDayKey(date: string, todayKey: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+  const parsed = new Date(`${date}T00:00:00Z`);
+  // 2026-02-30처럼 없는 날짜는 다음 달로 넘어가므로 왕복 결과가 달라진다.
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) return false;
+  return date >= shiftDateKey(todayKey, -(HEATMAP_DAYS - 1)) && date <= todayKey;
+}
+
+function dayUsage(db: Db, folders: string[], date: string): Aggregate {
+  if (!folders.length) return aggregateRows([]);
+  const rows = db
+    .prepare(
+      `SELECT tokens, cost_usd, unpriced_tokens, clients, models FROM raw_folder_daily
+       WHERE folder_key IN (${placeholders(folders.length)}) AND date = ?`
+    )
+    .all(...folders, date) as UsageRow[];
+  return aggregateRows(rows);
+}
+
+function dayMessageCount(db: Db, folders: string[], date: string): number {
+  if (!folders.length) return 0;
+  const row = db
+    .prepare(
+      `SELECT SUM(message_count) AS total FROM raw_sessions
+       WHERE folder_key IN (${placeholders(folders.length)}) AND date = ?`
+    )
+    .get(...folders, date) as { total: number | null };
+  return row.total ?? 0;
+}
+
+export function getDayDetail(db: Db, slug: string, date: string, options: DetailOptions = {}): DayDetail | null {
+  const group = getProjectGroup(db, slug);
+  if (!group) return null;
+  const todayKey = options.todayKey ?? todayKeyFor(undefined, options.now);
+  if (!isValidDayKey(date, todayKey)) {
+    throw new RepositoryError('invalid_date', '날짜가 올바르지 않거나 범위를 벗어났습니다');
+  }
+  const folders = group.folders.map((f) => f.key);
+  const resolve = modelResolver(db);
+  const usage = dayUsage(db, folders, date);
+  const models: Record<string, number> = {};
+  addInto(models, usage.models, resolve);
+  const range: DateRange = { from: date, to: date };
+  const sessions = recentSessions(db, folders, range, resolve);
+  return {
+    date,
+    tokens: usage.tokens,
+    costUsd: usage.costUsd,
+    unpricedTokens: usage.unpricedTokens,
+    messageCount: dayMessageCount(db, folders, date),
+    tokenComponents: tokenComponents(db, folders, range),
+    models: ranked(models, 'model'),
+    clients: ranked(usage.clients, 'client'),
+    sessions: options.includeAdminFields ? sessions : hideAdminFields(sessions)
+  };
 }

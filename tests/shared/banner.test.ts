@@ -15,6 +15,7 @@ function summary(overrides: Partial<ProjectSummary> = {}): ProjectSummary {
     slug: 'demo',
     name: 'Demo <App>',
     isPublic: true,
+    iconUpdatedAt: null,
     period: 'allTime',
     tokens: 1_234_567,
     costUsd: 12.5,

@@ -1,0 +1,107 @@
+import { describe, expect, it } from 'vitest';
+import { createElement, useState } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { ProjectCard } from '@/components/home/ProjectCard';
+import { ProjectGrid, usePeriodChanged } from '@/components/home/ProjectGrid';
+import { formatCost, formatTokens } from '@/shared/formatters';
+import { shiftDateKey } from '@/shared/heatmap';
+import { modelColor } from '@/shared/modelColors';
+import type { PeriodKey, ProjectSummary } from '@/shared/types';
+
+const TODAY = '2026-12-04';
+const USED: Record<string, number> = { '2026-12-04': 300, '2026-12-01': 200, '2026-11-20': 100 };
+
+const summaryFixture: ProjectSummary = {
+  slug: 'app',
+  name: 'App',
+  isPublic: true,
+  iconUpdatedAt: null,
+  period: 'allTime',
+  tokens: 1_234_567,
+  costUsd: 12.5,
+  unpricedTokens: 0,
+  activeTimeMs: null,
+  models: [{ model: 'claude-opus-4', tokens: 10, share: 1 }],
+  clients: [],
+  daily: Array.from({ length: 371 }, (_, i) => {
+    const date = shiftDateKey(TODAY, i - 370);
+    return { date, tokens: USED[date] ?? 0, costUsd: 0 };
+  }),
+  updatedAt: null
+};
+
+function renderCard(project: ProjectSummary, index = 0, intro = true): string {
+  return renderToStaticMarkup(createElement(ProjectCard, { project, todayKey: TODAY, index, intro }));
+}
+
+describe('홈 프로젝트 카드', () => {
+  it('카드는 상세 링크, 대체 타일, 토큰, 16주 잔디, 활동일, 주요 모델을 보여준다', () => {
+    const html = renderCard(summaryFixture);
+
+    expect(html).toContain('href="/p/app"');
+    expect(html).toContain('>/app<');
+    expect(html).toContain('linear-gradient(135deg,#1a1d24,#0e1014)');
+    expect(html).toContain('width:48px');
+    expect(html).toContain(formatTokens(summaryFixture.tokens));
+    expect(html).toContain(formatCost(summaryFixture.costUsd));
+    expect(html.match(/data-level="/g)).toHaveLength(16 * 7);
+    expect(html).toContain('animate-cell-in');
+    expect(html).toContain('활동일');
+    expect(html).toContain('>3일<');
+    expect(html).toContain('claude-opus-4');
+    expect(html).toContain(`background:${modelColor('claude-opus-4')}`);
+    expect(html).not.toContain('NaN');
+  });
+
+  it('주요 모델이 없으면 대시를 보여준다', () => {
+    const html = renderCard({ ...summaryFixture, tokens: 0, costUsd: 0, models: [], daily: [] });
+
+    expect(html).toContain('>—<');
+    expect(html).toContain('>0일<');
+    expect(html).not.toContain('claude-opus-4');
+    expect(html).not.toContain('NaN');
+  });
+
+  it('카드는 240ms 동안 순서대로 40ms씩 늦게 나타나고 지연은 다섯 번째부터 늘지 않는다', () => {
+    const delayOf = (index: number) =>
+      renderCard(summaryFixture, index).match(/^<a[^>]*style="animation-delay:(\d+)ms;animation-duration:240ms"/)?.[1];
+
+    expect(renderCard(summaryFixture)).toMatch(/^<a[^>]*class="[^"]*animate-fade-up/);
+    expect([0, 1, 4, 9].map(delayOf)).toEqual(['0', '40', '160', '160']);
+  });
+
+  it('진입 연출이 끝나면 카드와 잔디에 애니메이션을 붙이지 않는다', () => {
+    const during = renderCard(summaryFixture, 2, true);
+    const after = renderCard(summaryFixture, 2, false);
+
+    expect(during).toContain('animate-fade-up');
+    expect(during).toContain('animate-cell-in');
+    expect(after).not.toContain('animate-');
+    expect(after).not.toContain('animation-');
+    expect(after.match(/data-level="/g)).toHaveLength(16 * 7);
+  });
+
+  it('카드 목록은 서버 렌더에서 진입 연출을 켠 채 받은 순서대로 그린다', () => {
+    const projects = [summaryFixture, { ...summaryFixture, slug: 'second' }];
+    const html = renderToStaticMarkup(createElement(ProjectGrid, { projects, todayKey: TODAY, period: 'allTime' }));
+
+    expect([...html.matchAll(/href="\/p\/([a-z]+)"/g)].map((match) => match[1])).toEqual(['app', 'second']);
+    expect(html.match(/animate-fade-up/g)).toHaveLength(2);
+    expect(html).toContain('animation-delay:40ms;animation-duration:240ms');
+  });
+
+  it('기간이 한 번이라도 바뀌면 처음 기간으로 돌아와도 바뀐 것으로 본다', () => {
+    // 서버 렌더는 같은 컴포넌트의 렌더 중 상태 갱신을 처리하므로, 기간이 차례로 바뀌는 상황을 재현할 수 있다.
+    function Probe({ periods }: { periods: PeriodKey[] }) {
+      const [step, setStep] = useState(0);
+      const changed = usePeriodChanged(periods[step]);
+      if (step < periods.length - 1) setStep(step + 1);
+      return createElement('span', null, `${periods[step]}/${changed}`);
+    }
+    const result = (periods: PeriodKey[]) => renderToStaticMarkup(createElement(Probe, { periods }));
+
+    expect(result(['allTime'])).toBe('<span>allTime/false</span>');
+    expect(result(['allTime', 'last30'])).toBe('<span>last30/true</span>');
+    expect(result(['allTime', 'last30', 'allTime'])).toBe('<span>allTime/true</span>');
+  });
+});
