@@ -2,6 +2,11 @@
 
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { api } from './api';
 import { formatTokens } from '@/shared/formatters';
 import { slugify } from '@/shared/projectKey';
@@ -117,19 +122,22 @@ export function ProjectGroupManager({
 
   return (
     <div className="space-y-6">
-      <section className="rounded-lg border border-edge bg-panel p-5">
-        <h2 className="mb-4 font-semibold">프로젝트</h2>
+      <Card>
+        <CardHeader>
+          <CardTitle>프로젝트</CardTitle>
+        </CardHeader>
+        <CardContent>
         {projects.length === 0 ? (
-          <p className="text-sm text-dim">아직 프로젝트가 없습니다. 아래에서 폴더를 선택해 만들어 보세요.</p>
+          <p className="text-sm text-muted-foreground">아직 프로젝트가 없습니다. 아래에서 폴더를 선택해 만들어 보세요.</p>
         ) : (
-          <ul className="divide-y divide-edge">
+          <ul className="divide-y divide-border">
             {projects.map((project) => (
               <li key={project.slug} className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <div className="min-w-0">
                   <div className="font-medium">
-                    {project.name} <span className="text-xs text-dim">/{project.slug}</span>
+                    {project.name} <span className="text-xs text-muted-foreground">/{project.slug}</span>
                   </div>
-                  <div className="mt-1 truncate text-xs text-dim">
+                  <div className="mt-1 truncate text-xs text-muted-foreground">
                     {formatTokens(project.allTimeTokens)} 토큰 · {project.folders.map((f) => f.label).join(', ')}
                   </div>
                 </div>
@@ -140,162 +148,170 @@ export function ProjectGroupManager({
                       checked={project.isPublic}
                       onChange={() => togglePublic(project)}
                       disabled={pending}
-                      className="accent-[#39d353]"
+                      className="accent-primary"
                     />
                     세부 정보 공개
                   </label>
-                  <Link href={`/p/${project.slug}`} className="rounded-md border border-edge px-2 py-1 hover:border-brand">
+                  <Button asChild variant="outline" size="sm">
+                  <Link href={`/p/${project.slug}`}>
                     보기
                   </Link>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
                     onClick={() => onOpenBanner(project.slug)}
-                    className="rounded-md border border-edge px-2 py-1 hover:border-brand"
+                    variant="outline"
+                    size="sm"
                   >
                     배너
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
                     onClick={() => startEdit(project)}
-                    className="rounded-md border border-edge px-2 py-1 hover:border-brand"
+                    variant="outline"
+                    size="sm"
                   >
                     수정
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
                     onClick={() => remove(project)}
-                    className="rounded-md border border-edge px-2 py-1 text-red-400 hover:border-red-400"
+                    variant="outline"
+                    size="sm"
+                    className="text-destructive hover:text-destructive"
                   >
                     삭제
-                  </button>
+                  </Button>
                 </div>
               </li>
             ))}
           </ul>
         )}
-      </section>
+        </CardContent>
+      </Card>
 
-      <section className="rounded-lg border border-edge bg-panel p-5">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-semibold">
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between gap-2">
+          <CardTitle>
             {editor.mode === 'create' ? '폴더로 프로젝트 만들기' : `“${editingSlug}” 수정`}
-          </h2>
+          </CardTitle>
           {editor.mode === 'edit' && (
-            <button type="button" onClick={resetEditor} className="text-sm text-dim hover:text-ink">
+            <Button type="button" onClick={resetEditor} variant="ghost" size="sm">
               수정 취소
-            </button>
+            </Button>
           )}
-        </div>
-        <p className="mb-4 text-sm text-dim">
+        </CardHeader>
+        <CardContent>
+        <p className="mb-4 text-sm text-muted-foreground">
           token-monitor는 작업 폴더 이름별로 프로젝트를 따로 집계합니다 (대소문자는 구분하지 않음). 이름을 바꿨거나 다시
           클론한 저장소처럼 같은 프로젝트에 속하는 폴더를 모두 선택하면 통계가 하나로 합쳐집니다.
         </p>
 
         <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
-          <input
+          <Input
             value={name}
             onChange={(event) => setName(event.target.value)}
             placeholder="프로젝트 이름"
             aria-label="프로젝트 이름"
-            className="rounded-md border border-edge bg-canvas px-3 py-2 text-sm"
           />
-          <input
+          <Input
             value={slug}
             onChange={(event) => setSlug(event.target.value.toLowerCase())}
             placeholder={`슬러그 (${slugify(name) || '자동'})`}
             aria-label="슬러그"
-            className="rounded-md border border-edge bg-canvas px-3 py-2 text-sm"
           />
           <label className="flex items-center gap-2 text-sm">
             <input
               type="checkbox"
               checked={isPublic}
               onChange={(event) => setIsPublic(event.target.checked)}
-              className="accent-[#39d353]"
+              className="accent-primary"
             />
             세부 정보 공개
           </label>
         </div>
 
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <input
+          <Input
             value={filter}
             onChange={(event) => setFilter(event.target.value)}
             placeholder="폴더 검색…"
-            className="min-w-0 flex-1 rounded-md border border-edge bg-canvas px-3 py-2 text-sm"
+            className="min-w-0 flex-1"
           />
-          <label className="flex items-center gap-2 text-sm text-dim">
+          <label className="flex items-center gap-2 text-sm text-muted-foreground">
             <input type="checkbox" checked={showAssigned} onChange={(event) => setShowAssigned(event.target.checked)} />
             다른 프로젝트에 속한 폴더도 표시
           </label>
         </div>
 
-        <div className="mt-3 max-h-96 overflow-y-auto rounded-md border border-edge">
-          <table className="w-full text-left text-sm">
-            <thead className="sticky top-0 bg-panel text-xs text-dim">
-              <tr>
-                <th className="w-8 px-3 py-2" />
-                <th className="px-3 py-2 font-normal">폴더</th>
-                <th className="px-3 py-2 text-right font-normal">전체 기간</th>
-                <th className="px-3 py-2 text-right font-normal">최근 30일</th>
-                <th className="px-3 py-2 font-normal">마지막 활동</th>
-                <th className="px-3 py-2 font-normal">프로젝트</th>
-              </tr>
-            </thead>
-            <tbody>
+        <div className="mt-3 max-h-96 overflow-y-auto rounded-md border border-border">
+          <Table>
+            <TableHeader className="sticky top-0 bg-card text-xs">
+              <TableRow>
+                <TableHead className="w-8" />
+                <TableHead>폴더</TableHead>
+                <TableHead className="text-right">전체 기간</TableHead>
+                <TableHead className="text-right">최근 30일</TableHead>
+                <TableHead>마지막 활동</TableHead>
+                <TableHead>프로젝트</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {visibleFolders.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="px-3 py-6 text-center text-dim">
+                <TableRow>
+                  <TableCell colSpan={6} className="py-6 text-center text-muted-foreground">
                     {folders.length === 0
                       ? '아직 발견된 폴더가 없습니다. 먼저 동기화를 실행하세요.'
                       : filter.trim()
                         ? '일치하는 폴더가 없습니다.'
                         : '모든 폴더가 이미 프로젝트에 속해 있습니다. 위의 체크박스로 표시할 수 있습니다.'}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               )}
               {visibleFolders.map((folder) => {
                 const lockedBy = folder.groupSlug && folder.groupSlug !== editingSlug ? folder.groupSlug : null;
                 return (
-                  <tr key={folder.key} className="border-t border-edge">
-                    <td className="px-3 py-2">
+                  <TableRow key={folder.key}>
+                    <TableCell>
                       <input
                         type="checkbox"
                         checked={selected.has(folder.key)}
                         disabled={Boolean(lockedBy)}
                         onChange={() => toggleFolder(folder.key)}
                         aria-label={`${folder.label} 선택`}
-                        className="accent-[#39d353]"
+                        className="accent-primary"
                       />
-                    </td>
-                    <td className="px-3 py-2">
+                    </TableCell>
+                    <TableCell>
                       {folder.label}
-                      {folder.label !== folder.key && <span className="ml-2 text-xs text-dim">{folder.key}</span>}
-                    </td>
-                    <td className="px-3 py-2 text-right">{formatTokens(folder.allTimeTokens)}</td>
-                    <td className="px-3 py-2 text-right">{formatTokens(folder.last30Tokens)}</td>
-                    <td className="px-3 py-2 text-dim">{folder.lastActiveDate ?? '—'}</td>
-                    <td className="px-3 py-2 text-dim">{folder.groupSlug ?? '—'}</td>
-                  </tr>
+                      {folder.label !== folder.key && <span className="ml-2 text-xs text-muted-foreground">{folder.key}</span>}
+                    </TableCell>
+                    <TableCell className="text-right">{formatTokens(folder.allTimeTokens)}</TableCell>
+                    <TableCell className="text-right">{formatTokens(folder.last30Tokens)}</TableCell>
+                    <TableCell className="text-muted-foreground">{folder.lastActiveDate ?? '—'}</TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {folder.groupSlug ? <Badge variant="secondary">{folder.groupSlug}</Badge> : '—'}
+                    </TableCell>
+                  </TableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
 
-        {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
+        {error && <p className="mt-3 text-sm text-destructive">{error}</p>}
         <div className="mt-4 flex items-center justify-between">
-          <span className="text-sm text-dim">폴더 {selected.size}개 선택됨</span>
-          <button
+          <span className="text-sm text-muted-foreground">폴더 {selected.size}개 선택됨</span>
+          <Button
             type="button"
             onClick={save}
             disabled={pending || selected.size === 0 || !name.trim()}
-            className="rounded-md bg-brand px-4 py-2 text-sm font-semibold text-black disabled:opacity-50"
           >
             {editor.mode === 'create' ? '프로젝트 만들기' : '변경사항 저장'}
-          </button>
+          </Button>
         </div>
-      </section>
+        </CardContent>
+      </Card>
     </div>
   );
 }

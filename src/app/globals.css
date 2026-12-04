@@ -1,12 +1,32 @@
 @import 'tailwindcss';
 
 @theme {
-  --color-canvas: #0d1117;
-  --color-panel: #161b22;
-  --color-edge: #30363d;
-  --color-ink: #e6edf3;
-  --color-dim: #8b949e;
-  --color-brand: #39d353;
+  --color-background: #070a13;
+  --color-foreground: #eef4ff;
+  --color-card: #0d1322;
+  --color-card-foreground: #eef4ff;
+  --color-popover: #101827;
+  --color-popover-foreground: #eef4ff;
+  --color-primary: #43e06f;
+  --color-primary-foreground: #031108;
+  --color-secondary: #182234;
+  --color-secondary-foreground: #dbe7ff;
+  --color-muted: #141d2d;
+  --color-muted-foreground: #94a3b8;
+  --color-accent: #17263c;
+  --color-accent-foreground: #e6f0ff;
+  --color-destructive: #fb7185;
+  --color-destructive-foreground: #fff1f2;
+  --color-border: #263246;
+  --color-input: #334155;
+  --color-ring: #43e06f;
+
+  --color-canvas: #070a13;
+  --color-panel: #0d1322;
+  --color-edge: #263246;
+  --color-ink: #eef4ff;
+  --color-dim: #94a3b8;
+  --color-brand: #43e06f;
 }
 
 html {
@@ -14,7 +34,14 @@ html {
 }
 
 body {
-  background: var(--color-canvas);
+  background:
+    radial-gradient(circle at top left, rgba(67, 224, 111, 0.12), transparent 32rem),
+    radial-gradient(circle at top right, rgba(88, 166, 255, 0.08), transparent 28rem),
+    var(--color-canvas);
   color: var(--color-ink);
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', Helvetica, Arial, sans-serif;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-brand) 35%, transparent);
 }

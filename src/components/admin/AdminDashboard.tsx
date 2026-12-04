@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useCallback, useRef, useState } from 'react';
+import { Button } from '@/components/ui/button';
 import { api } from './api';
 import { BannerBuilder } from './BannerBuilder';
 import { ProjectGroupManager, type AdminProject } from './ProjectGroupManager';
@@ -58,12 +59,12 @@ export function AdminDashboard({
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">관리자</h1>
-        <button type="button" onClick={logout} className="text-sm text-dim hover:text-ink">
+        <h1 className="text-3xl font-bold tracking-tight">관리자</h1>
+        <Button type="button" onClick={logout} variant="ghost" size="sm">
           로그아웃
-        </button>
+        </Button>
       </div>
-      {error && <p className="text-sm text-red-400">{error}</p>}
+      {error && <p className="text-sm text-destructive">{error}</p>}
       <SyncStatusPanel initial={initialStatus} onSynced={load} />
       <ProjectGroupManager projects={projects} folders={folders} onChanged={load} onOpenBanner={openBanner} />
       <div ref={bannerRef}>

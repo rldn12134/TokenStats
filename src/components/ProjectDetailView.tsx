@@ -4,6 +4,11 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityHeatmap } from './ActivityHeatmap';
 import { LocalDateTime } from './LocalDateTime';
 import { TrendChart } from './TrendChart';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import {
   CURRENCY_CODES,
   formatCost,
@@ -14,7 +19,7 @@ import {
 } from '@/shared/formatters';
 import { PERIOD_KEYS, PERIOD_LABELS, type PeriodKey, type ProjectDetail } from '@/shared/types';
 
-function Card({
+function StatCard({
   label,
   value,
   sub,
@@ -28,48 +33,50 @@ function Card({
   small?: boolean;
 }) {
   return (
-    <div className="min-w-0 rounded-lg border border-edge bg-panel p-4">
-      <div className="text-xs text-dim">{label}</div>
+    <Card className="min-w-0">
+      <CardContent className="p-4">
+      <div className="text-xs text-muted-foreground">{label}</div>
       <div
         title={value}
-        className={`mt-1 truncate font-bold ${small ? 'text-lg leading-8' : 'text-2xl'} ${accent ? 'text-brand' : ''}`}
+        className={`mt-1 truncate font-bold ${small ? 'text-lg leading-8' : 'text-2xl'} ${accent ? 'text-primary' : ''}`}
       >
         {value}
       </div>
-      {sub && <div className="mt-1 text-xs text-dim">{sub}</div>}
-    </div>
+      {sub && <div className="mt-1 text-xs text-muted-foreground">{sub}</div>}
+      </CardContent>
+    </Card>
   );
 }
 
 function Section({ title, children, right }: { title: string; children: React.ReactNode; right?: React.ReactNode }) {
   return (
-    <section className="rounded-lg border border-edge bg-panel p-5">
-      <div className="mb-4 flex items-center justify-between">
-        <h2 className="font-semibold">{title}</h2>
+    <Card className="p-0">
+      <CardHeader className="flex flex-row items-center justify-between gap-3">
+        <CardTitle>{title}</CardTitle>
         {right}
-      </div>
-      {children}
-    </section>
+      </CardHeader>
+      <CardContent>{children}</CardContent>
+    </Card>
   );
 }
 
 function Breakdown({ items }: { items: { name: string; tokens: number; share: number }[] }) {
-  if (!items.length) return <p className="text-sm text-dim">이 기간의 데이터가 없습니다.</p>;
+    if (!items.length) return <p className="text-sm text-muted-foreground">이 기간의 데이터가 없습니다.</p>;
   return (
     <ol className="space-y-3">
       {items.map((item, index) => (
         <li key={item.name}>
           <div className="flex items-baseline justify-between gap-3 text-sm">
             <span className="min-w-0 truncate">
-              <span className="mr-2 text-dim">#{index + 1}</span>
+              <span className="mr-2 text-muted-foreground">#{index + 1}</span>
               {item.name}
             </span>
-            <span className="shrink-0 text-dim">
+            <span className="shrink-0 text-muted-foreground">
               {formatTokens(item.tokens)} · {formatPercent(item.share)}
             </span>
           </div>
-          <div className="mt-1 h-1.5 rounded bg-edge/60">
-            <div className="h-1.5 rounded bg-brand" style={{ width: `${Math.max(1, item.share * 100)}%` }} />
+          <div className="mt-1 h-1.5 rounded bg-muted">
+            <div className="h-1.5 rounded bg-primary" style={{ width: `${Math.max(1, item.share * 100)}%` }} />
           </div>
         </li>
       ))}
@@ -137,60 +144,63 @@ export function ProjectDetailView({
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold">{detail.name}</h1>
-          <p className="mt-1 text-xs text-dim">
-            {detail.isPublic ? '공개' : '비공개'} 프로젝트
+          <div className="mb-2 flex items-center gap-2">
+            <Badge variant={detail.isPublic ? 'default' : 'secondary'}>{detail.isPublic ? '공개' : '비공개'}</Badge>
+            <span className="text-xs text-muted-foreground">프로젝트</span>
+          </div>
+          <h1 className="text-3xl font-bold tracking-tight">{detail.name}</h1>
+          <p className="mt-1 text-xs text-muted-foreground">
             {detail.updatedAt && (
               <>
-                {' · '}
                 <LocalDateTime value={detail.updatedAt} /> 동기화
               </>
             )}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex overflow-hidden rounded-md border border-edge text-sm">
+          <div className="flex flex-wrap gap-1 rounded-md border border-border bg-card p-1 text-sm">
             {PERIOD_KEYS.map((key) => (
-              <button
+              <Button
                 key={key}
                 type="button"
                 onClick={() => setPeriod(key)}
-                className={`px-3 py-1.5 ${period === key ? 'bg-brand font-semibold text-black' : 'hover:bg-panel'}`}
+                variant={period === key ? 'default' : 'ghost'}
+                size="sm"
               >
                 {PERIOD_LABELS[key]}
-              </button>
+              </Button>
             ))}
           </div>
-          <select
-            value={currency}
-            onChange={(event) => changeCurrency(event.target.value as CurrencyCode)}
-            className="rounded-md border border-edge bg-canvas px-2 py-1.5 text-sm"
-            aria-label="화폐"
-          >
-            {CURRENCY_CODES.map((code) => (
-              <option key={code} value={code}>
-                {code}
-              </option>
-            ))}
-          </select>
+          <Select value={currency} onValueChange={(value) => changeCurrency(value as CurrencyCode)}>
+            <SelectTrigger aria-label="화폐">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {CURRENCY_CODES.map((code) => (
+                <SelectItem key={code} value={code}>
+                  {code}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
       </div>
 
-      {error && <p className="text-sm text-red-400">{error}</p>}
+      {error && <p className="text-sm text-destructive">{error}</p>}
 
       <div className={`grid gap-4 sm:grid-cols-2 lg:grid-cols-4 ${loading ? 'opacity-60' : ''}`}>
-        <Card label="토큰" value={formatTokens(detail.tokens)} sub={formatTokens(detail.tokens, 'full')} accent />
-        <Card
+        <StatCard label="토큰" value={formatTokens(detail.tokens)} sub={formatTokens(detail.tokens, 'full')} accent />
+        <StatCard
           label="비용"
           value={formatCost(detail.costUsd, currency)}
           sub={detail.unpricedTokens > 0 ? `가격 정보 없는 토큰 ${formatTokens(detail.unpricedTokens)}` : undefined}
         />
-        <Card
+        <StatCard
           label="활성 시간"
           value={formatDuration(detail.activeTimeMs)}
           sub={detail.activeTimeMs === null ? '세션 시간 데이터 없음' : '세션 기반 추정치'}
         />
-        <Card
+        <StatCard
           label="주요 모델"
           value={topModel ? topModel.model : '—'}
           small
@@ -217,10 +227,10 @@ export function ProjectDetailView({
 
       <Section
         title="토큰 구성"
-        right={<span className="text-xs text-dim">세션 데이터 {formatTokens(components.measuredTokens)} 토큰 기준</span>}
+        right={<span className="text-xs text-muted-foreground">세션 데이터 {formatTokens(components.measuredTokens)} 토큰 기준</span>}
       >
         {componentTotal === 0 ? (
-          <p className="text-sm text-dim">이 기간의 세션 데이터가 없습니다.</p>
+          <p className="text-sm text-muted-foreground">이 기간의 세션 데이터가 없습니다.</p>
         ) : (
           <>
             <div className="flex h-3 overflow-hidden rounded">
@@ -235,18 +245,18 @@ export function ProjectDetailView({
             <dl className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-5">
               {componentRows.map((row) => (
                 <div key={row.name}>
-                  <dt className="flex items-center gap-1.5 text-dim">
+                  <dt className="flex items-center gap-1.5 text-muted-foreground">
                     <span className="inline-block h-2 w-2 rounded-sm" style={{ background: row.color }} />
                     {row.name}
                   </dt>
                   <dd className="font-semibold">
                     {formatTokens(row.tokens)}{' '}
-                    <span className="text-xs font-normal text-dim">{formatPercent(row.tokens / componentTotal)}</span>
+                    <span className="text-xs font-normal text-muted-foreground">{formatPercent(row.tokens / componentTotal)}</span>
                   </dd>
                 </div>
               ))}
               <div>
-                <dt className="text-dim">추론</dt>
+                <dt className="text-muted-foreground">추론</dt>
                 <dd className="font-semibold">{formatTokens(components.reasoningTokens)}</dd>
               </div>
             </dl>
@@ -256,38 +266,36 @@ export function ProjectDetailView({
 
       <Section title="최근 세션">
         {detail.recentSessions.length === 0 ? (
-          <p className="text-sm text-dim">이 기간에 기록된 세션이 없습니다.</p>
+          <p className="text-sm text-muted-foreground">이 기간에 기록된 세션이 없습니다.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="text-xs text-dim">
-                <tr>
-                  <th className="py-2 pr-4 font-normal">마지막 사용</th>
-                  <th className="py-2 pr-4 font-normal">클라이언트</th>
-                  <th className="py-2 pr-4 font-normal">모델</th>
-                  {isAdmin && <th className="py-2 pr-4 font-normal">폴더</th>}
-                  <th className="py-2 pr-4 text-right font-normal">메시지</th>
-                  <th className="py-2 pr-4 text-right font-normal">활성 시간</th>
-                  <th className="py-2 pr-4 text-right font-normal">토큰</th>
-                  <th className="py-2 text-right font-normal">비용</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table>
+              <TableHeader className="text-xs">
+                <TableRow>
+                  <TableHead>마지막 사용</TableHead>
+                  <TableHead>클라이언트</TableHead>
+                  <TableHead>모델</TableHead>
+                  {isAdmin && <TableHead>폴더</TableHead>}
+                  <TableHead className="text-right">메시지</TableHead>
+                  <TableHead className="text-right">활성 시간</TableHead>
+                  <TableHead className="text-right">토큰</TableHead>
+                  <TableHead className="text-right">비용</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {detail.recentSessions.map((session) => (
-                  <tr key={`${session.deviceId}:${session.client}:${session.sessionId}`} className="border-t border-edge">
-                    <td className="py-2 pr-4 whitespace-nowrap"><LocalDateTime value={session.lastUsedAt} /></td>
-                    <td className="py-2 pr-4">{session.client}</td>
-                    <td className="max-w-[14rem] truncate py-2 pr-4">{session.models[0]?.model ?? '—'}</td>
-                    {isAdmin && <td className="py-2 pr-4">{session.folderLabel}</td>}
-                    <td className="py-2 pr-4 text-right">{session.messageCount}</td>
-                    <td className="py-2 pr-4 text-right">{formatDuration(session.activeTimeMs)}</td>
-                    <td className="py-2 pr-4 text-right">{formatTokens(session.totalTokens)}</td>
-                    <td className="py-2 text-right">{formatCost(session.costUsd, currency)}</td>
-                  </tr>
+                  <TableRow key={`${session.deviceId}:${session.client}:${session.sessionId}`}>
+                    <TableCell><LocalDateTime value={session.lastUsedAt} /></TableCell>
+                    <TableCell>{session.client}</TableCell>
+                    <TableCell className="max-w-[14rem] truncate">{session.models[0]?.model ?? '—'}</TableCell>
+                    {isAdmin && <TableCell>{session.folderLabel}</TableCell>}
+                    <TableCell className="text-right">{session.messageCount}</TableCell>
+                    <TableCell className="text-right">{formatDuration(session.activeTimeMs)}</TableCell>
+                    <TableCell className="text-right">{formatTokens(session.totalTokens)}</TableCell>
+                    <TableCell className="text-right">{formatCost(session.costUsd, currency)}</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </TableBody>
+            </Table>
         )}
       </Section>
 
@@ -295,7 +303,7 @@ export function ProjectDetailView({
         <Section title="원본 폴더 (관리자 전용)">
           <ul className="flex flex-wrap gap-2 text-sm">
             {detail.folders.map((folder) => (
-              <li key={folder.key} className="rounded border border-edge px-2 py-1">
+              <li key={folder.key} className="rounded border border-border px-2 py-1">
                 {folder.label}
               </li>
             ))}
@@ -307,10 +315,10 @@ export function ProjectDetailView({
         <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
           {PERIOD_KEYS.map((key) => (
             <div key={key}>
-              <dt className="text-dim">{PERIOD_LABELS[key]}</dt>
+              <dt className="text-muted-foreground">{PERIOD_LABELS[key]}</dt>
               <dd className="font-semibold">
                 {formatTokens(detail.periodTotals[key].tokens)}{' '}
-                <span className="text-xs font-normal text-dim">{formatCost(detail.periodTotals[key].costUsd, currency)}</span>
+                <span className="text-xs font-normal text-muted-foreground">{formatCost(detail.periodTotals[key].costUsd, currency)}</span>
               </dd>
             </div>
           ))}

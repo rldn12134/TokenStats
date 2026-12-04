@@ -1,6 +1,9 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { api } from './api';
 import type { AdminProject } from './ProjectGroupManager';
 import {
@@ -22,7 +25,7 @@ import { PERIOD_KEYS, PERIOD_LABELS, type PeriodKey, type ProjectSummary } from 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block text-sm">
-      <span className="mb-1 block text-xs text-dim">{label}</span>
+      <span className="mb-1 block text-xs text-muted-foreground">{label}</span>
       {children}
     </label>
   );
@@ -33,8 +36,6 @@ const THEME_LABELS: Record<BannerConfig['theme'], string> = {
   light: '라이트',
   auto: '자동 (시스템 설정)'
 };
-
-const selectClass = 'w-full rounded-md border border-edge bg-canvas px-2 py-1.5 text-sm';
 
 export function BannerBuilder({
   projects,
@@ -81,9 +82,9 @@ export function BannerBuilder({
 
   if (!projects.length) {
     return (
-      <section className="rounded-lg border border-edge bg-panel p-5 text-sm text-dim">
-        배너를 만들려면 먼저 프로젝트를 만드세요.
-      </section>
+      <Card>
+        <CardContent className="pt-5 text-sm text-muted-foreground">배너를 만들려면 먼저 프로젝트를 만드세요.</CardContent>
+      </Card>
     );
   }
 
@@ -119,94 +120,103 @@ export function BannerBuilder({
   }
 
   return (
-    <section className="rounded-lg border border-edge bg-panel p-5">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-semibold">배너 생성기</h2>
-        <select value={slug ?? ''} onChange={(event) => onSelect(event.target.value)} className={`${selectClass} w-auto`}>
-          <option value="" disabled>
-            프로젝트 선택
-          </option>
-          {projects.map((p) => (
-            <option key={p.slug} value={p.slug}>
-              {p.name}
-            </option>
-          ))}
-        </select>
-      </div>
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between gap-3">
+        <CardTitle>배너 생성기</CardTitle>
+        <Select value={slug ?? undefined} onValueChange={onSelect}>
+          <SelectTrigger className="w-auto min-w-40" aria-label="프로젝트 선택">
+            <SelectValue placeholder="프로젝트 선택" />
+          </SelectTrigger>
+          <SelectContent>
+            {projects.map((p) => (
+              <SelectItem key={p.slug} value={p.slug}>
+                {p.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </CardHeader>
+      <CardContent>
 
       {!project ? (
-        <p className="text-sm text-dim">배너를 설정할 프로젝트를 선택하세요.</p>
+        <p className="text-sm text-muted-foreground">배너를 설정할 프로젝트를 선택하세요.</p>
       ) : (
         <div className="grid gap-6 lg:grid-cols-[18rem_1fr]">
           <div className="space-y-3">
             <div className="grid grid-cols-2 gap-3">
-              <Field label="테마">
-                <select
-                  value={config.theme}
-                  onChange={(event) => update('theme', event.target.value as BannerConfig['theme'])}
-                  className={selectClass}
-                >
+              <div className="text-sm">
+                <span className="mb-1 block text-xs text-muted-foreground">테마</span>
+                <Select value={config.theme} onValueChange={(value) => update('theme', value as BannerConfig['theme'])}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
                   {BANNER_THEMES.map((theme) => (
-                    <option key={theme} value={theme}>
+                    <SelectItem key={theme} value={theme}>
                       {THEME_LABELS[theme]}
-                    </option>
+                    </SelectItem>
                   ))}
-                </select>
-              </Field>
+                  </SelectContent>
+                </Select>
+              </div>
               <Field label="강조 색">
                 <input
                   type="color"
                   value={config.accent}
                   onChange={(event) => update('accent', event.target.value)}
-                  className="h-[34px] w-full cursor-pointer rounded-md border border-edge bg-canvas"
+                  className="h-9 w-full cursor-pointer rounded-md border border-input bg-transparent"
                 />
               </Field>
-              <Field label="기간">
-                <select
-                  value={config.period}
-                  onChange={(event) => update('period', event.target.value as PeriodKey)}
-                  className={selectClass}
-                >
+              <div className="text-sm">
+                <span className="mb-1 block text-xs text-muted-foreground">기간</span>
+                <Select value={config.period} onValueChange={(value) => update('period', value as PeriodKey)}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
                   {PERIOD_KEYS.map((key) => (
-                    <option key={key} value={key}>
+                    <SelectItem key={key} value={key}>
                       {PERIOD_LABELS[key]}
-                    </option>
+                    </SelectItem>
                   ))}
-                </select>
-              </Field>
-              <Field label="화폐">
-                <select
-                  value={config.currency}
-                  onChange={(event) => update('currency', event.target.value as CurrencyCode)}
-                  className={selectClass}
-                >
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="text-sm">
+                <span className="mb-1 block text-xs text-muted-foreground">화폐</span>
+                <Select value={config.currency} onValueChange={(value) => update('currency', value as CurrencyCode)}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
                   {CURRENCY_CODES.map((code) => (
-                    <option key={code} value={code}>
+                    <SelectItem key={code} value={code}>
                       {code}
-                    </option>
+                    </SelectItem>
                   ))}
-                </select>
-              </Field>
-              <Field label="토큰 표기">
-                <select
-                  value={config.tokenFormat}
-                  onChange={(event) => update('tokenFormat', event.target.value as NumberFormat)}
-                  className={selectClass}
-                >
-                  <option value="compact">요약 (1.2M)</option>
-                  <option value="full">전체 (1,234,567)</option>
-                </select>
-              </Field>
-              <Field label="가격 표기">
-                <select
-                  value={config.costFormat}
-                  onChange={(event) => update('costFormat', event.target.value as NumberFormat)}
-                  className={selectClass}
-                >
-                  <option value="full">전체 ($1,234.50)</option>
-                  <option value="compact">요약 ($1.2K)</option>
-                </select>
-              </Field>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="text-sm">
+                <span className="mb-1 block text-xs text-muted-foreground">토큰 표기</span>
+                <Select value={config.tokenFormat} onValueChange={(value) => update('tokenFormat', value as NumberFormat)}>
+                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="compact">요약 (1.2M)</SelectItem>
+                    <SelectItem value="full">전체 (1,234,567)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="text-sm">
+                <span className="mb-1 block text-xs text-muted-foreground">가격 표기</span>
+                <Select value={config.costFormat} onValueChange={(value) => update('costFormat', value as NumberFormat)}>
+                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="full">전체 ($1,234.50)</SelectItem>
+                    <SelectItem value="compact">요약 ($1.2K)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
               <Field label={`표시할 모델 수 (${config.maxModels})`}>
                 <input
                   type="range"
@@ -214,7 +224,7 @@ export function BannerBuilder({
                   max={MAX_MODELS_LIMIT}
                   value={config.maxModels}
                   onChange={(event) => update('maxModels', Number(event.target.value))}
-                  className="w-full accent-[#39d353]"
+                  className="w-full accent-primary"
                 />
               </Field>
               <Field label={`잔디 기간 (${config.weeks}주)`}>
@@ -224,20 +234,20 @@ export function BannerBuilder({
                   max={MAX_WEEKS}
                   value={config.weeks}
                   onChange={(event) => update('weeks', Number(event.target.value))}
-                  className="w-full accent-[#39d353]"
+                  className="w-full accent-primary"
                 />
               </Field>
             </div>
 
             <fieldset className="space-y-1.5">
-              <legend className="mb-1 text-xs text-dim">표시 항목</legend>
+              <legend className="mb-1 text-xs text-muted-foreground">표시 항목</legend>
               {BANNER_SECTIONS.map((section) => (
                 <label key={section} className="flex items-center gap-2 text-sm">
                   <input
                     type="checkbox"
                     checked={config.show[section]}
                     onChange={(event) => update('show', { ...config.show, [section]: event.target.checked })}
-                    className="accent-[#39d353]"
+                    className="accent-primary"
                   />
                   {BANNER_SECTION_LABELS[section]}
                 </label>
@@ -245,39 +255,41 @@ export function BannerBuilder({
             </fieldset>
 
             <div className="flex flex-wrap gap-2 pt-2">
-              <button
+              <Button
                 type="button"
                 onClick={saveDefaults}
-                className="rounded-md bg-brand px-3 py-1.5 text-sm font-semibold text-black"
+                size="sm"
               >
                 기본값으로 저장
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
                 onClick={() => setConfig(savedConfig)}
-                className="rounded-md border border-edge px-3 py-1.5 text-sm"
+                variant="outline"
+                size="sm"
               >
                 저장된 값으로 되돌리기
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
                 onClick={() => setConfig(DEFAULT_BANNER_CONFIG)}
-                className="rounded-md border border-edge px-3 py-1.5 text-sm"
+                variant="outline"
+                size="sm"
               >
                 초기화
-              </button>
+              </Button>
             </div>
           </div>
 
           <div className="min-w-0 space-y-4">
             <div
-              className={`flex min-h-40 items-center justify-center rounded-md border border-edge p-4 ${config.theme === 'light' ? 'bg-white' : 'bg-canvas'}`}
+              className={`flex min-h-40 items-center justify-center rounded-md border border-border p-4 ${config.theme === 'light' ? 'bg-white' : 'bg-background'}`}
             >
               {previewSrc ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={previewSrc} alt="배너 미리보기" className="max-w-full" />
               ) : (
-                <span className="text-sm text-dim">미리보기 불러오는 중…</span>
+                <span className="text-sm text-muted-foreground">미리보기 불러오는 중…</span>
               )}
             </div>
             {[
@@ -287,28 +299,31 @@ export function BannerBuilder({
             ].map((snippet) => (
               <div key={snippet.label}>
                 <div className="mb-1 flex items-center justify-between">
-                  <span className="text-xs text-dim">{snippet.label}</span>
-                  <button
+                  <span className="text-xs text-muted-foreground">{snippet.label}</span>
+                  <Button
                     type="button"
                     onClick={() => copy(snippet.value, snippet.label)}
-                    className="text-xs text-brand hover:underline"
+                    variant="link"
+                    size="sm"
+                    className="h-auto px-0 py-0 text-xs"
                   >
                     복사
-                  </button>
+                  </Button>
                 </div>
-                <code className="block overflow-x-auto rounded-md border border-edge bg-canvas p-2 text-xs whitespace-pre">
+                <code className="block overflow-x-auto rounded-md border border-border bg-background p-2 text-xs whitespace-pre">
                   {snippet.value}
                 </code>
               </div>
             ))}
-            <p className="text-xs text-dim">
+            <p className="text-xs text-muted-foreground">
               저장된 기본값과 다른 설정은 URL 파라미터로 붙습니다. 기본값으로 저장하면 임베드 URL이 짧아집니다.
               배너는 세부 정보가 비공개여도 누구나 볼 수 있습니다.
             </p>
-            {message && <p className="text-sm text-dim">{message}</p>}
+            {message && <p className="text-sm text-muted-foreground">{message}</p>}
           </div>
         </div>
       )}
-    </section>
+      </CardContent>
+    </Card>
   );
 }
