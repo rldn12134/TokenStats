@@ -168,6 +168,16 @@ export function listProjectGroups(db: Db, options: { publicOnly?: boolean } = {}
   return rows.map((row) => toGroupInfo(db, row));
 }
 
+export type AdminProjectInfo = ProjectGroupInfo & { allTimeTokens: number; allTimeCostUsd: number };
+
+/** 관리자 화면용 프로젝트 목록 (전체 기간 합계 포함). */
+export function listAdminProjects(db: Db): AdminProjectInfo[] {
+  return listProjectGroups(db).map((group) => {
+    const summary = buildSummary(db, group, 'allTime', {});
+    return { ...group, allTimeTokens: summary.tokens, allTimeCostUsd: summary.costUsd };
+  });
+}
+
 export function getProjectGroup(db: Db, slug: string): ProjectGroupInfo | null {
   const row = groupRow(db, slug);
   return row ? toGroupInfo(db, row) : null;

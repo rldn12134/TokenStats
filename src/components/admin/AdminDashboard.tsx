@@ -1,18 +1,30 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { api } from './api';
 import { BannerBuilder } from './BannerBuilder';
 import { ProjectGroupManager, type AdminProject } from './ProjectGroupManager';
 import { SyncStatusPanel } from './SyncStatusPanel';
+import type { SyncStatus } from '@/server/sync/hubWorker';
 import type { DiscoveredFolder } from '@/shared/types';
 
-export function AdminDashboard({ publicBaseUrl }: { publicBaseUrl: string | null }) {
+export function AdminDashboard({
+  publicBaseUrl,
+  initialProjects,
+  initialFolders,
+  initialStatus
+}: {
+  publicBaseUrl: string | null;
+  initialProjects: AdminProject[];
+  initialFolders: DiscoveredFolder[];
+  initialStatus: SyncStatus;
+}) {
   const router = useRouter();
-  const [projects, setProjects] = useState<AdminProject[]>([]);
-  const [folders, setFolders] = useState<DiscoveredFolder[]>([]);
-  const [bannerSlug, setBannerSlug] = useState<string | null>(null);
+  // 서버에서 받은 초기 데이터로 바로 그려서, 로딩 후 레이아웃이 밀리지 않게 한다.
+  const [projects, setProjects] = useState<AdminProject[]>(initialProjects);
+  const [folders, setFolders] = useState<DiscoveredFolder[]>(initialFolders);
+  const [bannerSlug, setBannerSlug] = useState<string | null>(initialProjects[0]?.slug ?? null);
   const [error, setError] = useState<string | null>(null);
   const bannerRef = useRef<HTMLDivElement>(null);
 
@@ -33,10 +45,6 @@ export function AdminDashboard({ publicBaseUrl }: { publicBaseUrl: string | null
     }
   }, []);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
-
   async function logout() {
     await fetch('/api/auth/logout', { method: 'POST' });
     router.refresh();
@@ -56,7 +64,7 @@ export function AdminDashboard({ publicBaseUrl }: { publicBaseUrl: string | null
         </button>
       </div>
       {error && <p className="text-sm text-red-400">{error}</p>}
-      <SyncStatusPanel onSynced={load} />
+      <SyncStatusPanel initial={initialStatus} onSynced={load} />
       <ProjectGroupManager projects={projects} folders={folders} onChanged={load} onOpenBanner={openBanner} />
       <div ref={bannerRef}>
         <BannerBuilder

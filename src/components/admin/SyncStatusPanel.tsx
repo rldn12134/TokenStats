@@ -4,8 +4,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from './api';
 import type { SyncReport, SyncStatus } from '@/server/sync/hubWorker';
 
-export function SyncStatusPanel({ onSynced }: { onSynced?: () => void }) {
-  const [status, setStatus] = useState<SyncStatus | null>(null);
+export function SyncStatusPanel({ initial, onSynced }: { initial: SyncStatus; onSynced?: () => void }) {
+  const [status, setStatus] = useState<SyncStatus | null>(initial);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -18,7 +18,6 @@ export function SyncStatusPanel({ onSynced }: { onSynced?: () => void }) {
   }, []);
 
   useEffect(() => {
-    void load();
     const timer = setInterval(load, 15_000);
     return () => clearInterval(timer);
   }, [load]);

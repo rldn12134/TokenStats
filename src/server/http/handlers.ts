@@ -18,7 +18,7 @@ import {
   getProjectGroup,
   getProjectSummary,
   listDiscoveredFolders,
-  listProjectGroups,
+  listAdminProjects,
   updateProjectGroup
 } from '../projects/repository';
 import { hubConfigFromEnv } from '../sync/hubClient';
@@ -139,11 +139,7 @@ async function readBody(request: Request): Promise<Record<string, unknown> | Res
 export function handleAdminListProjects(db: Db, request: Request): Response {
   const denied = requireAdmin(request);
   if (denied) return denied;
-  const projects = listProjectGroups(db).map((group) => {
-    const summary = getProjectSummary(db, group.slug, 'allTime')!;
-    return { ...group, allTimeTokens: summary.tokens, allTimeCostUsd: summary.costUsd };
-  });
-  return json({ projects });
+  return json({ projects: listAdminProjects(db) });
 }
 
 export async function handleAdminCreateProject(db: Db, request: Request): Promise<Response> {

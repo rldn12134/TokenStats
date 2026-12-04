@@ -2,6 +2,10 @@ import { AdminDashboard } from '@/components/admin/AdminDashboard';
 import { LoginForm } from '@/components/LoginForm';
 import { isAdminSession } from '@/server/auth/serverSession';
 import { adminPasswordConfigured } from '@/server/auth/session';
+import { getDb } from '@/server/db/client';
+import { listAdminProjects, listDiscoveredFolders } from '@/server/projects/repository';
+import { hubConfigFromEnv } from '@/server/sync/hubClient';
+import { getSyncStatus } from '@/server/sync/hubWorker';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: '관리자 · TokenStats' };
@@ -20,5 +24,13 @@ export default async function AdminPage() {
       </div>
     );
   }
-  return <AdminDashboard publicBaseUrl={process.env.PUBLIC_BASE_URL?.replace(/\/+$/, '') || null} />;
+  const db = getDb();
+  return (
+    <AdminDashboard
+      publicBaseUrl={process.env.PUBLIC_BASE_URL?.replace(/\/+$/, '') || null}
+      initialProjects={listAdminProjects(db)}
+      initialFolders={listDiscoveredFolders(db)}
+      initialStatus={getSyncStatus(db, hubConfigFromEnv())}
+    />
+  );
 }

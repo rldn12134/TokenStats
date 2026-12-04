@@ -5,9 +5,10 @@ import { useMemo, useState } from 'react';
 import { api } from './api';
 import { formatTokens } from '@/shared/formatters';
 import { slugify } from '@/shared/projectKey';
-import type { DiscoveredFolder, ProjectGroupInfo } from '@/shared/types';
+import type { AdminProjectInfo } from '@/server/projects/repository';
+import type { DiscoveredFolder } from '@/shared/types';
 
-export type AdminProject = ProjectGroupInfo & { allTimeTokens: number; allTimeCostUsd: number };
+export type AdminProject = AdminProjectInfo;
 
 type Editor = { mode: 'create' } | { mode: 'edit'; slug: string };
 
