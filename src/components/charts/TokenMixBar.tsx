@@ -1,6 +1,7 @@
 import { cn } from '@/lib/utils';
 import { formatPercent, formatTokens } from '@/shared/formatters';
 import { TOKEN_KIND_COLORS } from '@/shared/modelColors';
+import { tokenKindRows } from '@/shared/tokenKinds';
 import type { TokenComponents } from '@/shared/types';
 
 function LegendItem({ label, color, tokens, share }: { label: string; color: string; tokens: number; share?: number }) {
@@ -15,13 +16,7 @@ function LegendItem({ label, color, tokens, share }: { label: string; color: str
 
 /** 토큰 종류별 구성. 추론 토큰은 두 번 세지 않도록 막대와 비율에서 빼고 값만 보여준다. */
 export function TokenMixBar({ components, intro = false }: { components: TokenComponents; intro?: boolean }) {
-  const kinds = [
-    { kind: 'input', label: '입력', tokens: components.inputTokens },
-    { kind: 'output', label: '출력', tokens: components.outputTokens },
-    { kind: 'cacheRead', label: '캐시 읽기', tokens: components.cacheReadTokens },
-    { kind: 'cacheWrite', label: '캐시 쓰기', tokens: components.cacheWriteTokens }
-  ] as const;
-  const total = kinds.reduce((sum, row) => sum + row.tokens, 0);
+  const { rows: kinds, total } = tokenKindRows(components);
   if (total <= 0) return <p className="text-sm text-muted-foreground">이 기간의 세션 데이터가 없습니다.</p>;
 
   return (
