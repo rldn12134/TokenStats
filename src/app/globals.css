@@ -149,11 +149,96 @@ body {
     opacity 200ms linear 200ms;
 }
 
+/*
+ * 페이지 전환(View Transitions). 이전 화면이 짧게 사라진 뒤 새 화면이 살짝 올라오며 나타난다.
+ * 지원하지 않는 브라우저에서는 즉시 바뀐다.
+ */
+::view-transition-old(.page-exit) {
+  animation: 150ms cubic-bezier(0.2, 0.7, 0.2, 1) both view-fade-out;
+}
+
+::view-transition-new(.page-enter) {
+  animation: 250ms cubic-bezier(0.2, 0.7, 0.2, 1) 150ms both view-rise-in;
+}
+
+/* 홈 카드의 대표 이미지와 이름이 상세 머리말로 이어진다. */
+::view-transition-group(.morph) {
+  animation-duration: 400ms;
+  animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* 홈의 기간 전환과 관리자 탭은 같은 자리에서 교차 전환한다. */
+::view-transition-old(.fade-swap),
+::view-transition-old(.tab-swap) {
+  animation: 150ms cubic-bezier(0.2, 0.7, 0.2, 1) both view-fade-out;
+}
+
+::view-transition-new(.fade-swap),
+::view-transition-new(.tab-swap) {
+  animation: 250ms cubic-bezier(0.2, 0.7, 0.2, 1) both view-fade-in;
+}
+
+/* 머리글은 움직이지 않는다. 이전 스냅숏을 숨겨 두 머리글이 겹쳐 보이지 않게 한다. */
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 100;
+}
+
+::view-transition-old(site-header) {
+  display: none;
+}
+
+::view-transition-new(site-header) {
+  animation: none;
+}
+
+/* 전환 중에도 클릭이 페이지에 전달되게 한다. */
+::view-transition {
+  pointer-events: none;
+}
+
+@keyframes view-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes view-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes view-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,
   ::after {
     animation: none !important;
     transition: none !important;
+  }
+
+  /* 전환 의사 요소는 위 선택자에 잡히지 않으므로 시간을 0으로 만들어 즉시 바꾼다. */
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
   }
 }

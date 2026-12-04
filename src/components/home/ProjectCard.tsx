@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { ViewTransition, type ReactNode } from 'react';
 import { MiniHeatmap } from '@/components/charts/MiniHeatmap';
 import { AppLink } from '@/components/nav/AppLink';
 import { ProjectIcon } from '@/components/ProjectIcon';
@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 import { activeDayCount } from '@/shared/contribution';
 import { formatCost, formatTokens } from '@/shared/formatters';
 import { modelColor } from '@/shared/modelColors';
+import { projectIconTransitionName, projectNameTransitionName } from '@/shared/transitionNames';
 import type { ProjectSummary } from '@/shared/types';
 
 function Stat({ label, children }: { label: string; children: ReactNode }) {
@@ -43,9 +44,13 @@ export function ProjectCard({
       style={intro ? { animationDelay: `${Math.min(index, 4) * 40}ms`, animationDuration: '240ms' } : undefined}
     >
       <div className="flex items-center gap-3.5">
-        <ProjectIcon name={project.name} slug={project.slug} iconUpdatedAt={project.iconUpdatedAt} size={48} />
+        <ViewTransition name={projectIconTransitionName(project.slug)} share="morph" default="none">
+          <ProjectIcon name={project.name} slug={project.slug} iconUpdatedAt={project.iconUpdatedAt} size={48} />
+        </ViewTransition>
         <div className="min-w-0">
-          <h2 className="truncate text-base font-semibold">{project.name}</h2>
+          <ViewTransition name={projectNameTransitionName(project.slug)} share="morph" default="none">
+            <h2 className="truncate text-base font-semibold">{project.name}</h2>
+          </ViewTransition>
           <div className="truncate text-xs text-faint">/{project.slug}</div>
         </div>
       </div>

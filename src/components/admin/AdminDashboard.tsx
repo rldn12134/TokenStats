@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useCallback, useState } from 'react';
+import { startTransition, useCallback, useState, ViewTransition } from 'react';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { api } from './api';
@@ -58,7 +58,8 @@ export function AdminDashboard({
   const load = useCallback(() => refresh(), [refresh]);
 
   function changeTab(next: AdminTab) {
-    setTab(next);
+    // 전환(transition)으로 바꿔야 탭 내용이 교차 전환된다.
+    startTransition(() => setTab(next));
     window.history.replaceState(null, '', `?tab=${next}`);
   }
 
@@ -110,34 +111,38 @@ export function AdminDashboard({
             배너
           </TabsTrigger>
         </TabsList>
-        <TabsContent value="projects" forceMount className="data-[state=inactive]:hidden">
-          <ProjectListTab
-            projects={projects}
-            onChanged={load}
-            onEdit={(slug) => edit(slug)}
-            onCreate={() => edit(null)}
-            onOpenBanner={openBanner}
-          />
-        </TabsContent>
-        <TabsContent value="edit" forceMount className="data-[state=inactive]:hidden">
-          <ProjectEditorTab
-            projects={projects}
-            folders={folders}
-            editingSlug={editingSlug}
-            editRequest={editRequest}
-            onSaved={saved}
-            onCancel={cancelEdit}
-          />
-        </TabsContent>
-        <TabsContent value="banner" forceMount className="data-[state=inactive]:hidden">
-          <BannerBuilder
-            projects={projects}
-            slug={bannerSlug}
-            onSelect={setBannerSlug}
-            onSaved={load}
-            publicBaseUrl={publicBaseUrl}
-          />
-        </TabsContent>
+        <ViewTransition update="tab-swap" default="none">
+          <div>
+            <TabsContent value="projects" forceMount className="data-[state=inactive]:hidden">
+              <ProjectListTab
+                projects={projects}
+                onChanged={load}
+                onEdit={(slug) => edit(slug)}
+                onCreate={() => edit(null)}
+                onOpenBanner={openBanner}
+              />
+            </TabsContent>
+            <TabsContent value="edit" forceMount className="data-[state=inactive]:hidden">
+              <ProjectEditorTab
+                projects={projects}
+                folders={folders}
+                editingSlug={editingSlug}
+                editRequest={editRequest}
+                onSaved={saved}
+                onCancel={cancelEdit}
+              />
+            </TabsContent>
+            <TabsContent value="banner" forceMount className="data-[state=inactive]:hidden">
+              <BannerBuilder
+                projects={projects}
+                slug={bannerSlug}
+                onSelect={setBannerSlug}
+                onSaved={load}
+                publicBaseUrl={publicBaseUrl}
+              />
+            </TabsContent>
+          </div>
+        </ViewTransition>
       </Tabs>
     </div>
   );
