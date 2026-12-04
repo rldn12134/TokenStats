@@ -1,117 +1,111 @@
 # TokenStats
 
-Embeddable per-project AI token usage banners and stats pages, powered by a
-[token-monitor](https://github.com/Javis603/token-monitor) Hub.
+[token-monitor](https://github.com/Javis603/token-monitor) Hub 데이터를 바탕으로, 프로젝트별 AI 토큰
+사용량을 임베드용 배너와 통계 페이지로 보여주는 서비스입니다.
 
-token-monitor collects usage from every device into a Hub. TokenStats reads that Hub,
-stores per-folder history in SQLite, lets you **merge folders into projects**, and
-serves a customisable **SVG banner** plus an optional **detail page** per project.
+token-monitor는 여러 기기의 사용량을 Hub 한 곳에 모읍니다. TokenStats는 그 Hub에서 데이터를 가져와
+폴더별 기록을 SQLite에 쌓고, **여러 폴더를 하나의 프로젝트로 묶어** 프로젝트마다 커스텀 가능한
+**SVG 배너**와 (선택적으로 공개하는) **세부 정보 페이지**를 제공합니다.
 
 ```md
-[![TokenStats token usage](https://stats.example.com/embed/tokenstats.svg)](https://stats.example.com/p/tokenstats)
+[![TokenStats 토큰 사용량](https://stats.example.com/embed/tokenstats.svg)](https://stats.example.com/p/tokenstats)
 ```
 
-## Features
+## 주요 기능
 
-- **Project grouping** – token-monitor tracks each working folder separately
-  (case-insensitively, so `App` and `app` are already one folder). In `/admin`
-  you can merge differently named folders (`my-app`, `my-app-old`, …) into one
-  project. Grouping applies retroactively to all stored history. A folder can
-  belong to only one project.
-- **Banner** (`/embed/<slug>.svg`) – total tokens, cost, active time, models used,
-  model ranking, tokens per model and a GitHub-style activity graph. Every part
-  can be shown or hidden. Banners are always embeddable, even for private projects.
-- **Detail page** (`/p/<slug>`) – period tabs, currency selector, activity graph,
-  daily trend, model/client breakdown, token components (input/output/cache)
-  and recent sessions. Pages are **private by default**: only the admin can
-  view them until you mark the project public. Source folder names are only
-  shown to the admin.
-- **Admin** (`/admin`) – password login, Hub sync status and "Sync now",
-  project management, and a live banner builder that copies Markdown/HTML.
+- **프로젝트 묶기** – token-monitor는 작업 폴더 이름별로 프로젝트를 따로 집계합니다 (대소문자는 구분하지
+  않으므로 `App`과 `app`은 이미 같은 폴더입니다). `/admin`에서 이름이 다른 폴더(`my-app`, `my-app-old` 등)를
+  하나의 프로젝트로 묶을 수 있고, 묶기 전 과거 기록까지 함께 합산됩니다. 한 폴더는 한 프로젝트에만 속할 수 있습니다.
+- **배너** (`/embed/<slug>.svg`) – 총 토큰, 비용, 활성 시간, 사용 모델, 모델 순위, 모델별 토큰,
+  GitHub 잔디 형태의 활동 그래프를 보여줍니다. 각 항목은 표시/숨김을 설정할 수 있습니다.
+  배너는 프로젝트가 비공개여도 항상 임베드할 수 있습니다.
+- **세부 정보 페이지** (`/p/<slug>`) – 기간 탭, 화폐 선택, 활동 그래프, 일별 추이, 모델·클라이언트별 사용량,
+  토큰 구성(입력/출력/캐시), 최근 세션을 보여줍니다. 기본은 **비공개**이며, 공개로 설정한 프로젝트만
+  인증하지 않은 사용자도 볼 수 있습니다. 원본 폴더 이름은 관리자에게만 보입니다.
+- **관리자** (`/admin`) – 비밀번호 로그인, Hub 동기화 상태와 "지금 동기화", 프로젝트 관리,
+  Markdown/HTML 코드를 복사할 수 있는 실시간 배너 생성기.
 
-## Quick start
+## 빠른 시작
 
 ```bash
-cp .env.example .env.local   # then edit it
+cp .env.example .env.local   # 값을 채워 주세요
 npm install
 npm run build
 npm start                    # http://localhost:3000
 ```
 
-Or with Docker:
+Docker로 실행할 수도 있습니다.
 
 ```bash
 ADMIN_PASSWORD=change-me HUB_URL=http://hub-host:17321 HUB_SECRET=... docker compose up -d
 ```
 
-Then open `/admin`, sign in, wait for the first sync (or press **Sync now**),
-select the folders that belong together and create a project.
+그다음 `/admin`에 로그인하고, 첫 동기화가 끝나면(또는 **지금 동기화**를 누르면) 같은 프로젝트에 속하는
+폴더를 선택해 프로젝트를 만드세요.
 
-### Configuration
+### 환경 변수
 
-| Variable | Default | Description |
+| 변수 | 기본값 | 설명 |
 | --- | --- | --- |
-| `HUB_URL` | – | token-monitor Hub base URL, e.g. `http://127.0.0.1:17321`. Sync is off when unset. |
-| `HUB_SECRET` | – | The Hub's `TOKEN_MONITOR_SECRET`, sent as a Bearer token. |
-| `HUB_POLL_INTERVAL_MS` | `60000` | Poll interval. TokenStats also listens to the Hub's live stream. |
-| `ADMIN_PASSWORD` | – | Password for `/admin`. The admin area is disabled when unset. |
-| `SESSION_SECRET` | derived | Secret for signing admin cookies. Changing the password logs everyone out. |
-| `DATABASE_PATH` | `./data/tokenstats.db` | SQLite file. |
-| `STATS_TIMEZONE` | system | Time zone for "today", "last 30 days" and the activity graph. |
-| `PUBLIC_BASE_URL` | request origin | Base URL used in generated embed snippets. |
+| `HUB_URL` | – | token-monitor Hub 주소 (예: `http://127.0.0.1:17321`). 비워 두면 동기화하지 않습니다. |
+| `HUB_SECRET` | – | Hub의 `TOKEN_MONITOR_SECRET`. Bearer 토큰으로 전송됩니다. |
+| `HUB_POLL_INTERVAL_MS` | `60000` | 주기적으로 Hub를 확인하는 간격. Hub의 실시간 스트림도 함께 사용합니다. |
+| `ADMIN_PASSWORD` | – | `/admin` 비밀번호. 비워 두면 관리자 기능을 쓸 수 없습니다. |
+| `SESSION_SECRET` | 자동 생성 | 관리자 쿠키 서명용 시크릿. 비워 두면 비밀번호에서 만들어지므로, 비밀번호를 바꾸면 모두 로그아웃됩니다. |
+| `DATABASE_PATH` | `./data/tokenstats.db` | SQLite 파일 경로. |
+| `STATS_TIMEZONE` | 시스템 시간대 | "오늘", "최근 30일", 활동 그래프의 기준 시간대. |
+| `PUBLIC_BASE_URL` | 요청 주소 | 임베드 코드에 들어갈 기본 주소. |
 
-## Banner options
+## 배너 옵션
 
-Each project stores default banner settings (set them in the builder and press
-**Save as default**). Any of them can be overridden per embed via the query string:
+프로젝트마다 배너 기본값을 저장할 수 있습니다 (배너 생성기에서 설정 후 **기본값으로 저장**).
+저장된 값은 임베드마다 URL 쿼리로 덮어쓸 수 있습니다.
 
-| Parameter | Values | Default |
+| 파라미터 | 값 | 기본값 |
 | --- | --- | --- |
-| `theme` | `dark`, `light`, `auto` (follows the viewer's color scheme) | `dark` |
-| `accent` | hex color without `#`, e.g. `ff7a00` | `39d353` |
+| `theme` | `dark`, `light`, `auto` (보는 사람의 시스템 테마를 따름) | `dark` |
+| `accent` | `#` 없는 hex 색상 (예: `ff7a00`) | `39d353` |
 | `period` | `today`, `month`, `last30`, `allTime` | `allTime` |
-| `tokens` | `compact` (1.2M) or `full` (1,234,567) | `compact` |
-| `cost` | `compact` ($1.2K) or `full` ($1,234.50) | `full` |
+| `tokens` | `compact` (1.2M) 또는 `full` (1,234,567) | `compact` |
+| `cost` | `compact` ($1.2K) 또는 `full` ($1,234.50) | `full` |
 | `currency` | `USD AUD BRL CAD CHF CNY EUR GBP HKD INR JPY KRW SGD TWD` | `USD` |
 | `maxModels` | 1–10 | `3` |
-| `weeks` | 4–53 weeks in the activity graph | `26` |
-| `show` / `hide` | comma list of `tokens,cost,activeTime,models,modelRank,modelTokens,graph` | all shown |
+| `weeks` | 활동 그래프 기간 4–53주 | `26` |
+| `show` / `hide` | `tokens,cost,activeTime,models,modelRank,modelTokens,graph` 중 쉼표로 구분 | 모두 표시 |
 
-Example: `/embed/tokenstats.svg?theme=auto&currency=KRW&hide=cost,modelTokens`
+예시: `/embed/tokenstats.svg?theme=auto&currency=KRW&hide=cost,modelTokens`
 
-Currency conversion uses the same fixed rates as token-monitor.
+화폐 환산에는 token-monitor와 같은 고정 환율을 사용합니다.
 
-## How data is collected
+## 데이터 수집 방식
 
-On every sync TokenStats reads, per device:
+동기화할 때마다 기기별로 다음을 가져옵니다.
 
-1. `GET /api/stats` – today / this month / all-time totals per folder, and today's sessions.
-2. `GET /api/fixed-ranges?daily=1` – the last 31 days per folder and session (only when the revision changed).
-3. `GET /api/all-time-projects` – paged all-time folder totals, when the device publishes them.
+1. `GET /api/stats` – 폴더별 오늘 / 이번 달 / 전체 기간 합계와 오늘의 세션.
+2. `GET /api/fixed-ranges?daily=1` – 폴더·세션별 최근 31일 데이터 (리비전이 바뀐 경우에만).
+3. `GET /api/all-time-projects` – 기기가 게시한 경우, 페이지로 나뉜 전체 기간 폴더 합계.
 
-Daily rows are kept, so history keeps growing beyond the Hub's 31-day window
-while TokenStats is running. The activity graph and "last 30 days" are built from
-these rows; today, this month and all time use the Hub's own totals.
+일별 데이터는 계속 보관되므로, TokenStats가 실행되는 동안 Hub의 31일 범위를 넘어 기록이 쌓입니다.
+활동 그래프와 "최근 30일"은 이 일별 데이터로, 오늘 / 이번 달 / 전체 기간은 Hub의 합계로 계산합니다.
 
-**Active time** is estimated per session: token-monitor's measured generation time
-when available, otherwise the session's time span capped at 15 minutes per message.
-It is hidden when no session data exists.
+**활성 시간**은 세션마다 추정합니다. token-monitor가 측정한 생성 시간이 있으면 그 값을 쓰고, 없으면 세션
+길이를 메시지당 최대 15분으로 제한해 계산합니다. 세션 데이터가 없으면 표시하지 않습니다.
 
-## Development
+## 개발
 
 ```bash
-npm run dev      # Next.js dev server (syncs from HUB_URL as well)
+npm run dev      # Next.js 개발 서버 (HUB_URL에서 동기화도 함께 실행)
 npm test         # Vitest
-npm run lint     # TypeScript type check
+npm run lint     # TypeScript 타입 검사
 ```
 
-Code layout:
+코드 구성:
 
-- `src/shared` – formatters, banner config and SVG renderer (used by the server and the builder preview)
-- `src/server/sync` – Hub client, ingestion and the background sync worker (started from `src/instrumentation.ts`)
-- `src/server/projects` – project groups and aggregation queries
-- `src/server/http` – route handlers; `src/app` – Next.js pages and API routes
+- `src/shared` – 포맷터, 배너 설정, SVG 렌더러 (서버와 배너 생성기 미리보기에서 함께 사용)
+- `src/server/sync` – Hub 클라이언트, 데이터 수집, 백그라운드 동기화 워커 (`src/instrumentation.ts`에서 시작)
+- `src/server/projects` – 프로젝트 그룹과 집계 쿼리
+- `src/server/http` – 라우트 핸들러, `src/app` – Next.js 페이지와 API 라우트
 
-## License
+## 라이선스
 
 MIT

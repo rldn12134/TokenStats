@@ -2,7 +2,7 @@
   "name": "tokenstats",
   "version": "0.1.0",
   "private": true,
-  "description": "Embeddable project token usage banners and stats pages powered by a token-monitor Hub",
+  "description": "token-monitor Hub 기반 프로젝트별 토큰 사용량 배너와 통계 페이지",
   "license": "MIT",
   "scripts": {
     "dev": "next dev",
