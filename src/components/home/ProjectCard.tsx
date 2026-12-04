@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { MiniHeatmap } from '@/components/charts/MiniHeatmap';
 import { ProjectIcon } from '@/components/ProjectIcon';
+import { cn } from '@/lib/utils';
 import { activeDayCount } from '@/shared/contribution';
 import { formatCost, formatTokens } from '@/shared/formatters';
 import { modelColor } from '@/shared/modelColors';
@@ -17,15 +18,29 @@ function Stat({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /** 홈의 프로젝트 카드. 카드 전체가 상세 페이지 링크다. */
-export function ProjectCard({ project, todayKey, index }: { project: ProjectSummary; todayKey: string; index: number }) {
+export function ProjectCard({
+  project,
+  todayKey,
+  index,
+  intro
+}: {
+  project: ProjectSummary;
+  todayKey: string;
+  index: number;
+  intro: boolean;
+}) {
   const topModel = project.models[0]?.model;
 
   return (
     <Link
       href={`/p/${project.slug}`}
       data-slot="project-card"
-      className="flex h-full animate-fade-up flex-col rounded-[14px] border border-border bg-panel p-5 outline-none transition-[translate,border-color] duration-150 hover:-translate-y-0.5 hover:border-line-strong focus-visible:ring-[3px] focus-visible:ring-ring/50"
-      style={{ animationDelay: `${Math.min(index, 4) * 40}ms` }}
+      className={cn(
+        'flex h-full flex-col rounded-[14px] border border-border bg-panel p-5 outline-none transition-[translate,border-color] duration-150 hover:-translate-y-0.5 hover:border-line-strong focus-visible:ring-[3px] focus-visible:ring-ring/50',
+        intro && 'animate-fade-up'
+      )}
+      // 마지막 카드(지연 160ms)까지 0.4초 안에 나타나도록 길이를 줄인다.
+      style={intro ? { animationDelay: `${Math.min(index, 4) * 40}ms`, animationDuration: '240ms' } : undefined}
     >
       <div className="flex items-center gap-3.5">
         <ProjectIcon name={project.name} slug={project.slug} iconUpdatedAt={project.iconUpdatedAt} size={48} />
@@ -41,7 +56,7 @@ export function ProjectCard({ project, todayKey, index }: { project: ProjectSumm
           <span className="ml-1.5 text-sm font-medium tracking-normal text-muted-foreground">토큰</span>
         </div>
         <div className="ml-auto max-w-full overflow-hidden">
-          <MiniHeatmap daily={project.daily} todayKey={todayKey} weeks={16} intro />
+          <MiniHeatmap daily={project.daily} todayKey={todayKey} weeks={16} intro={intro} />
         </div>
       </div>
       <div className="mt-4 grid grid-cols-[1fr_1fr_1.4fr] gap-3 border-t border-border pt-3.5">
