@@ -3,8 +3,13 @@ import { createElement, type FunctionComponent } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ContributionGraph } from '@/components/charts/ContributionGraph';
 import { MiniHeatmap } from '@/components/charts/MiniHeatmap';
+import { ModelStackChart } from '@/components/charts/ModelStackChart';
+import { RankingList } from '@/components/charts/RankingList';
+import { TokenMixBar } from '@/components/charts/TokenMixBar';
+import { formatPercent } from '@/shared/formatters';
 import { buildHeatmapGrid, shiftDateKey } from '@/shared/heatmap';
-import type { DailyPoint } from '@/shared/types';
+import { modelColor, TOKEN_KIND_COLORS } from '@/shared/modelColors';
+import type { DailyPoint, ModelTrend, TokenComponents } from '@/shared/types';
 
 const TODAY = '2026-12-04';
 
@@ -128,5 +133,157 @@ describe('MiniHeatmap', () => {
 
     expect(html.match(/data-level="0"/g)).toHaveLength(16 * 7);
     expect(html).not.toMatch(/NaN|Infinity|undefined/);
+  });
+});
+
+/** 2026-11-01부터 `days`일 동안 날마다 같은 값을 가진 모델별 추이. */
+function trendOf(models: string[], values: number[], days = 30): ModelTrend {
+  return {
+    models,
+    points: Array.from({ length: days }, (_, index) => ({ date: shiftDateKey('2026-11-01', index), values }))
+  };
+}
+
+describe('ModelStackChart', () => {
+  const trend = trendOf(['a', 'b', '기타'], [300, 200, 100]);
+
+  it('누적 차트는 모델마다 층 하나를 그리고 범례를 붙인다', () => {
+    const html = render(ModelStackChart, { trend });
+
+    expect(html.match(/data-model=/g)).toHaveLength(3);
+    for (const model of trend.models) {
+      expect(html).toMatch(new RegExp(`<path data-model="${model}"[^>]* fill="${modelColor(model)}" fill-opacity="0.85"`));
+    }
+    expect(html).toContain('viewBox="0 0 1000 240"');
+    expect(html).toContain('preserveAspectRatio="none"');
+    expect(html.match(/stroke-width="1.5"/g)).toHaveLength(3);
+    expect(html).toContain('>기타<');
+    expect(html).not.toMatch(/NaN|Infinity|undefined/);
+    expect(html).not.toContain('role="tooltip"');
+  });
+
+  it('누적 차트는 y축 눈금 4개와 x축 날짜 라벨 5개를 둔다', () => {
+    const html = render(ModelStackChart, { trend, height: 300 });
+
+    expect(html).toContain('viewBox="0 0 1000 300"');
+    expect([...html.matchAll(/data-tick="y"[^>]*>([^<]*)</g)].map((m) => m[1])).toEqual(['0', '200', '400', '600']);
+    expect([...html.matchAll(/data-tick="x"[^>]*>([^<]*)</g)].map((m) => m[1])).toEqual([
+      '2026.11.01',
+      '2026.11.08',
+      '2026.11.16',
+      '2026.11.23',
+      '2026.11.30'
+    ]);
+  });
+
+  it('누적 차트는 점이 하나뿐이어도 폭 전체에 그린다', () => {
+    const html = render(ModelStackChart, { trend: trendOf(['a'], [100], 1) });
+
+    expect(html).toMatch(/<path data-model="a" d="M0,[\d.]+L1000,[\d.]+L1000,[\d.]+L0,[\d.]+Z"/);
+    expect(html.match(/data-tick="x"/g)).toHaveLength(1);
+    expect(html).not.toMatch(/NaN|Infinity|undefined/);
+  });
+
+  it('누적 차트는 진입 연출 중에만 왼쪽부터 드러난다', () => {
+    expect(render(ModelStackChart, { trend, intro: true })).toContain('animate-reveal-x');
+    expect(render(ModelStackChart, { trend })).not.toContain('animate-reveal-x');
+  });
+
+  it('누적 차트는 데이터가 없으면 빈 상태 문구를 보여준다', () => {
+    for (const empty of [trendOf([], []), trendOf(['a', 'b'], [0, 0]), trendOf(['a'], [100], 0)]) {
+      const html = render(ModelStackChart, { trend: empty });
+
+      expect(html).toContain('이 기간의 모델 데이터가 없습니다.');
+      expect(html).not.toContain('<svg');
+      expect(html).not.toMatch(/NaN|Infinity|undefined/);
+    }
+  });
+});
+
+const noTokens: TokenComponents = {
+  inputTokens: 0,
+  outputTokens: 0,
+  cacheReadTokens: 0,
+  cacheWriteTokens: 0,
+  reasoningTokens: 0,
+  measuredTokens: 0
+};
+
+describe('TokenMixBar', () => {
+  const components: TokenComponents = {
+    inputTokens: 100,
+    outputTokens: 100,
+    cacheReadTokens: 200,
+    cacheWriteTokens: 0,
+    reasoningTokens: 50,
+    measuredTokens: 400
+  };
+
+  it('토큰 구성은 4가지만 비율에 넣고 추론은 값만 보여준다', () => {
+    const html = render(TokenMixBar, { components });
+
+    expect(html.match(/data-kind="/g)).toHaveLength(4);
+    for (const kind of ['input', 'output', 'cacheRead', 'cacheWrite'] as const) {
+      expect(html).toMatch(new RegExp(`data-kind="${kind}"[^>]*background:${TOKEN_KIND_COLORS[kind]}`));
+    }
+    expect(html).toContain(formatPercent(0.25));
+    expect(html).toContain(formatPercent(0.5));
+    for (const label of ['입력', '출력', '캐시 읽기', '캐시 쓰기', '추론']) expect(html).toContain(label);
+    expect(html).toContain('>50<');
+    expect(html).not.toContain(formatPercent(50 / 400));
+    expect(html).not.toMatch(/NaN|Infinity|undefined/);
+  });
+
+  it('토큰 구성은 진입 연출 중에만 막대가 자라난다', () => {
+    expect(render(TokenMixBar, { components, intro: true })).toContain('animate-grow-x');
+    expect(render(TokenMixBar, { components })).not.toContain('animate-grow-x');
+  });
+
+  it('토큰 구성은 세션 데이터가 없으면 빈 상태 문구다', () => {
+    for (const empty of [noTokens, { ...noTokens, reasoningTokens: 50 }]) {
+      const html = render(TokenMixBar, { components: empty });
+
+      expect(html).toContain('이 기간의 세션 데이터가 없습니다.');
+      expect(html).not.toContain('data-kind=');
+      expect(html).not.toMatch(/NaN|Infinity|undefined/);
+    }
+  });
+});
+
+describe('RankingList', () => {
+  const items = [
+    { name: 'alpha', tokens: 3000, share: 0.75, color: '#ff7a45' },
+    { name: 'beta', tokens: 1000, share: 0.25 }
+  ];
+
+  it('순위 목록은 번호와 비율을 보여주고 비면 안내 문구를 보여준다', () => {
+    const html = render(RankingList, { items, emptyText: '데이터 없음' });
+
+    expect([...html.matchAll(/data-rank="(\d+)"/g)].map((m) => m[1])).toEqual(['1', '2']);
+    for (const text of ['alpha', 'beta', '3K', '1K', '75%', '25%']) expect(html).toContain(`>${text}<`);
+    expect(html).not.toContain('데이터 없음');
+
+    const empty = render(RankingList, { items: [], emptyText: '데이터 없음' });
+    expect(empty).toContain('데이터 없음');
+    expect(empty).not.toContain('<ol');
+  });
+
+  it('순위 목록의 막대는 1위를 가득 채우고 색이 없으면 강조색을 쓴다', () => {
+    const html = render(RankingList, { items, emptyText: '' });
+
+    expect(html).toContain('width:100%;background:#ff7a45');
+    expect(html).toMatch(/width:33\.3+\d*%;background:var\(--color-primary\)/);
+  });
+
+  it('순위 목록은 토큰이 모두 0이어도 NaN 없이 빈 막대를 그린다', () => {
+    const html = render(RankingList, { items: [{ name: 'alpha', tokens: 0, share: 0 }], emptyText: '' });
+
+    expect(html).toContain('width:0%');
+    expect(html).not.toMatch(/NaN|Infinity|undefined/);
+  });
+
+  it('순위 목록은 진입 연출 중에만 막대가 자라난다', () => {
+    expect(render(RankingList, { items, emptyText: '', intro: true }).match(/animate-grow-x/g)).toHaveLength(2);
+    expect(render(RankingList, { items, emptyText: '' })).not.toContain('animate-grow-x');
   });
 });
