@@ -110,6 +110,8 @@ export interface ProjectDetail extends ProjectSummary {
   recentSessions: SessionSummary[];
   /** 선택한 기간의 일별 데이터. 추이 차트에 사용. */
   trend: DailyPoint[];
+  /** `trend`와 같은 날짜 범위의 모델별 일별 추이. 누적 차트에 사용. */
+  modelTrend: ModelTrend;
   /** 관리자에게만 포함됨. */
   folders?: FolderRef[];
 }
