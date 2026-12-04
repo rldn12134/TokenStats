@@ -123,9 +123,11 @@ function modelsSection(summary: ProjectSummary, config: BannerConfig): Section |
 function graphSection(summary: ProjectSummary, config: BannerConfig, todayKey: string): Section | null {
   if (!config.show.graph) return null;
   const gap = 2;
-  const cell = Math.min(12, Math.floor((INNER + gap) / config.weeks) - gap);
+  // Fill the banner width; cap the cell size for short ranges and center the grid.
+  const cell = Math.min(15, Math.floor(((INNER + gap) / config.weeks - gap) * 10) / 10);
   const grid = buildHeatmapGrid(summary.daily, todayKey, config.weeks);
   const step = cell + gap;
+  const left = PAD + Math.max(0, Math.round((INNER - (config.weeks * step - gap)) / 2));
   return {
     height: 20 + 14 + step * 7,
     render: (top) => {
@@ -135,12 +137,12 @@ function graphSection(summary: ProjectSummary, config: BannerConfig, todayKey: s
         `<text x="${PAD + INNER}" y="${top + 11}" font-size="11" text-anchor="end" class="muted">${grid.activeDays} active days</text>`;
       const gridTop = top + 20 + 14;
       for (const month of grid.months) {
-        out += `<text x="${PAD + month.week * step}" y="${gridTop - 4}" font-size="9" class="muted">${month.label}</text>`;
+        out += `<text x="${(left + month.week * step).toFixed(1)}" y="${gridTop - 4}" font-size="9" class="muted">${month.label}</text>`;
       }
       grid.weeks.forEach((week, w) => {
         week.forEach((day, d) => {
           if (day.future) return;
-          out += `<rect x="${PAD + w * step}" y="${gridTop + d * step}" width="${cell}" height="${cell}" rx="2" class="c${day.level}"/>`;
+          out += `<rect x="${(left + w * step).toFixed(1)}" y="${(gridTop + d * step).toFixed(1)}" width="${cell}" height="${cell}" rx="2" class="c${day.level}"/>`;
         });
       });
       return `${out}</g>`;
