@@ -1,6 +1,22 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import localFont from 'next/font/local';
+import { SiteHeader } from '@/components/SiteHeader';
 import './globals.css';
+
+// 빌드 중 네트워크 요청이 없도록 npm 패키지의 글꼴 파일을 직접 불러온다.
+const figtree = localFont({
+  src: '../../node_modules/@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2',
+  variable: '--font-figtree',
+  weight: '300 900',
+  display: 'swap'
+});
+
+const pretendard = localFont({
+  src: '../../node_modules/pretendard/dist/web/variable/woff2/PretendardVariable.woff2',
+  variable: '--font-pretendard',
+  weight: '45 920',
+  display: 'swap'
+});
 
 export const metadata: Metadata = {
   title: 'TokenStats',
@@ -9,20 +25,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ko">
+    <html lang="ko" className={`${figtree.variable} ${pretendard.variable}`}>
       <body className="min-h-screen antialiased">
-        <header className="border-b border-border/80 bg-background/70 backdrop-blur">
-          <nav className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
-            <Link href="/" className="flex items-center gap-2 font-semibold">
-              <span className="inline-block h-3 w-3 rounded-sm bg-primary shadow-[0_0_18px_rgba(67,224,111,0.75)]" />
-              TokenStats
-            </Link>
-            <Link href="/admin" className="text-sm text-muted-foreground transition-colors hover:text-foreground">
-              관리자
-            </Link>
-          </nav>
-        </header>
-        <main className="mx-auto max-w-5xl px-4 py-8">{children}</main>
+        <SiteHeader />
+        <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
       </body>
     </html>
   );
