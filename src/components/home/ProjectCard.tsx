@@ -1,6 +1,6 @@
-import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { MiniHeatmap } from '@/components/charts/MiniHeatmap';
+import { AppLink } from '@/components/nav/AppLink';
 import { ProjectIcon } from '@/components/ProjectIcon';
 import { cn } from '@/lib/utils';
 import { activeDayCount } from '@/shared/contribution';
@@ -33,7 +33,7 @@ export function ProjectCard({
 
   // 진입 연출은 마지막 카드(지연 160ms)까지 0.4초 안에 끝나도록 길이를 줄인다.
   return (
-    <Link
+    <AppLink
       href={`/p/${project.slug}`}
       data-slot="project-card"
       className={cn(
@@ -73,6 +73,6 @@ export function ProjectCard({
           )}
         </Stat>
       </div>
-    </Link>
+    </AppLink>
   );
 }

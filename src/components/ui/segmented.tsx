@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { AppLink } from '@/components/nav/AppLink';
 import { cn } from '@/lib/utils';
 
 const itemClassName =
@@ -40,9 +40,9 @@ function SegmentedControl<T extends string>({
         };
 
         return option.href !== undefined ? (
-          <Link key={option.value} href={option.href} aria-current={selected ? 'true' : undefined} {...shared}>
+          <AppLink key={option.value} href={option.href} aria-current={selected ? 'true' : undefined} {...shared}>
             {option.label}
-          </Link>
+          </AppLink>
         ) : (
           <button key={option.value} type="button" aria-pressed={selected} {...shared}>
             {option.label}
