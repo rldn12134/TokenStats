@@ -28,6 +28,15 @@ describe('페이지 전환', () => {
     expect(css).toMatch(/prefers-reduced-motion: reduce\)[\s\S]*::view-transition-group\(\*\)[\s\S]*animation-duration: 0s/);
   });
 
+  it('가림막은 동작 줄이기에서 숨는다', () => {
+    const css = readFileSync('src/app/globals.css', 'utf8');
+    expect(css).toMatch(/prefers-reduced-motion: reduce\)[\s\S]*\[data-slot='reveal-mask'\][\s\S]*display: none/);
+    expect(css).toMatch(/@keyframes reveal-mask \{[\s\S]*translateX\(calc\(100% \+ 48px\)\)/);
+    expect(css).toContain('--animate-reveal-mask: reveal-mask 900ms cubic-bezier(0.2, 0.7, 0.2, 1) both;');
+    expect(css).not.toMatch(/@keyframes (cell-in|reveal-x)/);
+    expect(css).not.toMatch(/cell-in|reveal-x/);
+  });
+
   it('페이지 전환 감싸기는 내용을 그대로 렌더링한다', () => {
     expect(renderToStaticMarkup(createElement(PageTransition, null, createElement('p', null, '내용')))).toContain('<p>내용</p>');
   });

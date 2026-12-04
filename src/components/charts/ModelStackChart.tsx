@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type MouseEvent } from 'react';
+import { RevealMask } from '@/components/motion/RevealMask';
 import { cn } from '@/lib/utils';
 import { buildStackLayers, stackMax } from '@/shared/chartMath';
 import { formatDayTitle, formatTokens } from '@/shared/formatters';
@@ -128,7 +129,7 @@ export function ModelStackChart({
               preserveAspectRatio="none"
               width="100%"
               height={height}
-              className={cn('absolute inset-0 block', intro && 'animate-reveal-x')}
+              className="absolute inset-0 block"
               aria-hidden="true"
             >
               {layers.map((layer) => {
@@ -148,6 +149,8 @@ export function ModelStackChart({
                 );
               })}
             </svg>
+            {/* 맨 아래 선은 그래프 상자 밖으로 1px쯤 나가므로 그만큼 더 덮는다. */}
+            {intro && <RevealMask durationMs={1100} className="-bottom-px" />}
             {active !== null && renderTooltip(active)}
           </div>
           <div className="relative mt-1.5 h-4">

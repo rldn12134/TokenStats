@@ -45,7 +45,7 @@ describe('홈 프로젝트 카드', () => {
     expect(html).toContain(formatTokens(summaryFixture.tokens));
     expect(html).toContain(formatCost(summaryFixture.costUsd));
     expect(html.match(/data-level="/g)).toHaveLength(16 * 7);
-    expect(html).toContain('animate-cell-in');
+    expect(html).toContain('data-slot="reveal-mask"');
     expect(html).toContain('활동일');
     expect(html).toContain('>3일<');
     expect(html).toContain('claude-opus-4');
@@ -75,7 +75,8 @@ describe('홈 프로젝트 카드', () => {
     const after = renderCard(summaryFixture, 2, false);
 
     expect(during).toContain('animate-fade-up');
-    expect(during).toContain('animate-cell-in');
+    expect(during).toContain('data-slot="reveal-mask"');
+    expect(after).not.toContain('reveal-mask');
     expect(after).not.toContain('animate-');
     expect(after).not.toContain('animation-');
     expect(after.match(/data-level="/g)).toHaveLength(16 * 7);

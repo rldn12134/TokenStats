@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
-import { cn } from '@/lib/utils';
+import { RevealMask } from '@/components/motion/RevealMask';
 import { buildContributionGrid, CONTRIBUTION_COLORS, type ContributionCell } from '@/shared/contribution';
 import { formatDayTitle, formatTokens } from '@/shared/formatters';
 import type { DailyPoint } from '@/shared/types';
@@ -26,8 +26,6 @@ const PAD = 12;
 const MAX_HEIGHT = 70;
 const U = { x: 0.92, y: 0.2 };
 const V = { x: -0.42, y: 0.36 };
-
-const INTRO_WAVE_MS = 600;
 
 /** `#rrggbb` 색을 비율만큼 어둡게 한다. 3D 옆면에 쓴다. */
 function shade(hex: string, factor: number): string {
@@ -78,15 +76,10 @@ function cellProps(
 interface GraphProps {
   grid: ReturnType<typeof buildContributionGrid>;
   selectedDate: string | null;
-  intro: boolean;
   propsFor: (cell: ContributionCell) => CellProps;
 }
 
-function introDelay(intro: boolean, week: number, weekCount: number) {
-  return intro ? { animationDelay: `${(week / weekCount) * INTRO_WAVE_MS}ms` } : undefined;
-}
-
-function FlatGraph({ grid, selectedDate, intro, propsFor }: GraphProps) {
+function FlatGraph({ grid, selectedDate, propsFor }: GraphProps) {
   const weekCount = grid.weeks.length;
   // 마지막 주에서 달이 바뀌어도 라벨이 잘리지 않게 폭을 넓힌다.
   const width = Math.max(
@@ -131,11 +124,7 @@ function FlatGraph({ grid, selectedDate, intro, propsFor }: GraphProps) {
               fill={CONTRIBUTION_COLORS[cell.level]}
               stroke={selected ? '#fff' : undefined}
               strokeWidth={selected ? 1.6 : undefined}
-              className={cn(
-                'cursor-pointer outline-none focus-visible:stroke-primary-bright focus-visible:stroke-2',
-                intro && 'animate-cell-in'
-              )}
-              style={introDelay(intro, w, weekCount)}
+              className="cursor-pointer outline-none focus-visible:stroke-primary-bright focus-visible:stroke-2"
             />
           );
         })
@@ -144,7 +133,7 @@ function FlatGraph({ grid, selectedDate, intro, propsFor }: GraphProps) {
   );
 }
 
-function SkylineGraph({ grid, selectedDate, intro, propsFor }: GraphProps) {
+function SkylineGraph({ grid, selectedDate, propsFor }: GraphProps) {
   const weekCount = grid.weeks.length;
   const originX = PAD - 7 * SIZE * V.x;
   const originY = PAD + MAX_HEIGHT;
@@ -182,11 +171,7 @@ function SkylineGraph({ grid, selectedDate, intro, propsFor }: GraphProps) {
             <g
               key={cell.date}
               {...propsFor(cell)}
-              className={cn(
-                'cursor-pointer outline-none [&:focus-visible>polygon:last-child]:stroke-primary-bright [&:focus-visible>polygon:last-child]:stroke-2',
-                intro && 'animate-cell-in'
-              )}
-              style={introDelay(intro, w, weekCount)}
+              className="cursor-pointer outline-none [&:focus-visible>polygon:last-child]:stroke-primary-bright [&:focus-visible>polygon:last-child]:stroke-2"
             >
               <polygon
                 points={face(point(left, front, lift), point(right, front, lift), point(right, front, 0), point(left, front, 0))}
@@ -215,9 +200,6 @@ function SkylineGraph({ grid, selectedDate, intro, propsFor }: GraphProps) {
           strokeWidth={1}
           pointerEvents="none"
           aria-hidden="true"
-          // 진입 연출 중에는 선택 칸과 같은 시점에 나타난다.
-          className={intro ? 'animate-fade-in' : undefined}
-          style={introDelay(intro, selectedWeek, weekCount)}
         />
       )}
     </svg>
@@ -275,12 +257,16 @@ export function ContributionGraph({
     <div data-slot="contribution-graph" className="relative">
       {/* 좁은 화면에서는 가로로 스크롤한다. 스크롤하면 툴팁 위치가 어긋나므로 닫는다. */}
       <div ref={scrollRef} className="overflow-x-auto p-0.5" onScroll={hideTooltip}>
-        <Graph
-          grid={grid}
-          selectedDate={selectedDate}
-          intro={intro}
-          propsFor={(cell) => cellProps(cell, cell.date === selectedDate, onSelectDate, showTooltip, hideTooltip)}
-        />
+        {/* 좁은 화면에서 SVG가 넘치면 같이 넓어져야 가림막이 그래프 전체를 덮는다. */}
+        <div className="relative min-w-min">
+          <Graph
+            grid={grid}
+            selectedDate={selectedDate}
+            propsFor={(cell) => cellProps(cell, cell.date === selectedDate, onSelectDate, showTooltip, hideTooltip)}
+          />
+          {/* 마지막 줄과 열의 선택 테두리는 SVG 밖으로 조금 나가므로 여백(p-0.5)까지 덮는다. */}
+          {intro && <RevealMask durationMs={900} className="-inset-0.5" />}
+        </div>
       </div>
       {/* 2D/3D를 바꾸면 칸의 mouseleave가 오지 않으므로 이전 모드의 툴팁은 그리지 않는다. */}
       {hover && hover.mode === mode && (
