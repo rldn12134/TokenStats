@@ -1,0 +1,36 @@
+import { shiftDateKey } from './heatmap';
+import type { DailyPoint } from './types';
+
+/** 잔디 색. 인덱스가 단계이며 0은 사용 없음. */
+export const CONTRIBUTION_COLORS: readonly string[] = [
+  '#12151b',
+  '#0c2650',
+  '#11408f',
+  '#1a62d4',
+  '#3b8bff',
+  '#9cc8ff'
+];
+
+export function contributionLevel(tokens: number, max: number): 0 | 1 | 2 | 3 | 4 | 5 {
+  if (tokens <= 0 || max <= 0) return 0;
+  const ratio = tokens / max;
+  if (ratio > 0.8) return 5;
+  if (ratio > 0.6) return 4;
+  if (ratio > 0.4) return 3;
+  if (ratio > 0.2) return 2;
+  return 1;
+}
+
+/** 오늘을 포함한 최근 365일 중 토큰을 사용한 날의 수. */
+export function activeDayCount(daily: DailyPoint[], todayKey: string): number {
+  const from = shiftDateKey(todayKey, -364);
+  return daily.filter((point) => point.date >= from && point.date <= todayKey && point.tokens > 0).length;
+}
+
+export function latestActiveDate(daily: DailyPoint[]): string | null {
+  let latest: string | null = null;
+  for (const point of daily) {
+    if (point.tokens > 0 && (latest === null || point.date > latest)) latest = point.date;
+  }
+  return latest;
+}
