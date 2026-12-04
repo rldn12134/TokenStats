@@ -58,6 +58,8 @@ export interface ProjectSummary {
   slug: string;
   name: string;
   isPublic: boolean;
+  /** 대표 이미지를 바꾼 시각. 이미지가 없으면 null. */
+  iconUpdatedAt: string | null;
   period: PeriodKey;
   tokens: number;
   costUsd: number;
@@ -68,6 +70,28 @@ export interface ProjectSummary {
   /** 오늘까지의 일별 합계(오래된 순). 활동 그래프에 사용. */
   daily: DailyPoint[];
   updatedAt: string | null;
+}
+
+/** 상위 모델에 들지 못한 모델들을 묶는 이름. */
+export const OTHER_MODEL_LABEL = '기타';
+
+export interface ModelTrend {
+  /** 누적 차트에 아래부터 쌓는 순서. */
+  models: string[];
+  /** `values`는 `models`와 같은 순서의 토큰 수. */
+  points: { date: string; values: number[] }[];
+}
+
+export interface DayDetail {
+  date: string;
+  tokens: number;
+  costUsd: number;
+  unpricedTokens: number;
+  messageCount: number;
+  tokenComponents: TokenComponents;
+  models: ModelUsage[];
+  clients: ClientUsage[];
+  sessions: SessionSummary[];
 }
 
 export interface FolderRef {
@@ -86,6 +110,8 @@ export interface ProjectDetail extends ProjectSummary {
   recentSessions: SessionSummary[];
   /** 선택한 기간의 일별 데이터. 추이 차트에 사용. */
   trend: DailyPoint[];
+  /** `trend`와 같은 날짜 범위의 모델별 일별 추이. 누적 차트에 사용. */
+  modelTrend: ModelTrend;
   /** 관리자에게만 포함됨. */
   folders?: FolderRef[];
 }
@@ -108,4 +134,6 @@ export interface ProjectGroupInfo {
   bannerConfig: Partial<import('./bannerConfig').BannerConfig>;
   createdAt: string;
   updatedAt: string;
+  /** 대표 이미지를 바꾼 시각. 이미지가 없으면 null. */
+  iconUpdatedAt: string | null;
 }

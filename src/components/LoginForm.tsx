@@ -2,6 +2,9 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 
 const MESSAGES: Record<string, string> = {
   invalid_password: '비밀번호가 올바르지 않습니다.',
@@ -38,27 +41,28 @@ export function LoginForm({ title = '관리자 로그인', hint }: { title?: str
   }
 
   return (
-    <form onSubmit={submit} className="mx-auto max-w-sm space-y-4 rounded-lg border border-edge bg-panel p-6">
-      <h1 className="text-lg font-semibold">{title}</h1>
-      {hint && <p className="text-sm text-dim">{hint}</p>}
-      <input
-        type="password"
-        autoComplete="current-password"
-        value={password}
-        onChange={(event) => setPassword(event.target.value)}
-        placeholder="비밀번호"
-        aria-label="비밀번호"
-        className="w-full rounded-md border border-edge bg-canvas px-3 py-2 outline-none focus:border-brand"
-        required
-      />
-      {error && <p className="text-sm text-red-400">{error}</p>}
-      <button
-        type="submit"
-        disabled={pending}
-        className="w-full rounded-md bg-brand px-3 py-2 font-semibold text-black disabled:opacity-60"
-      >
-        {pending ? '로그인 중…' : '로그인'}
-      </button>
+    <form onSubmit={submit} className="mx-auto max-w-sm">
+      <Card>
+        <CardHeader>
+          <CardTitle>{title}</CardTitle>
+          {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <Input
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            placeholder="비밀번호"
+            aria-label="비밀번호"
+            required
+          />
+          {error && <p className="text-sm text-destructive">{error}</p>}
+          <Button type="submit" disabled={pending} className="w-full">
+            {pending ? '로그인 중…' : '로그인'}
+          </Button>
+        </CardContent>
+      </Card>
     </form>
   );
 }
