@@ -7,6 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { api } from './api';
 import { parseAdminTab, type AdminProject, type AdminTab } from './adminTabs';
 import { BannerBuilder } from './BannerBuilder';
+import { refreshEditingSlug } from './editorForm';
 import { ProjectEditorTab } from './ProjectEditorTab';
 import { ProjectListTab } from './ProjectListTab';
 import { SyncStatusBar } from './SyncStatusBar';
@@ -32,10 +33,12 @@ export function AdminDashboard({
   const [folders, setFolders] = useState<DiscoveredFolder[]>(initialFolders);
   const [tab, setTab] = useState<AdminTab>(initialTab);
   const [editingSlug, setEditingSlug] = useState<string | null>(null);
+  const [editRequest, setEditRequest] = useState(0);
   const [bannerSlug, setBannerSlug] = useState<string | null>(initialProjects[0]?.slug ?? null);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
+  // `saved`가 있으면 방금 저장한 프로젝트를 아직 편집 중일 때만 새 슬러그로 옮긴다.
+  const refresh = useCallback(async (saved?: { from: string | null; to: string }) => {
     try {
       const [projectData, folderData] = await Promise.all([
         api<{ projects: AdminProject[] }>('/api/admin/projects'),
@@ -46,12 +49,13 @@ export function AdminDashboard({
       setFolders(folderData.folders);
       setBannerSlug((current) => (exists(current) ? current : (projectData.projects[0]?.slug ?? null)));
       // 수정 중이던 프로젝트가 사라지면 새 프로젝트 편집으로 돌린다.
-      setEditingSlug((current) => (exists(current) ? current : null));
+      setEditingSlug((current) => refreshEditingSlug(current, exists, saved));
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     }
   }, []);
+  const load = useCallback(() => refresh(), [refresh]);
 
   function changeTab(next: AdminTab) {
     setTab(next);
@@ -65,6 +69,7 @@ export function AdminDashboard({
 
   function edit(slug: string | null) {
     setEditingSlug(slug);
+    setEditRequest((n) => n + 1);
     changeTab('edit');
   }
 
@@ -73,9 +78,8 @@ export function AdminDashboard({
     changeTab('banner');
   }
 
-  async function saved(slug: string) {
-    await load();
-    setEditingSlug(slug);
+  function saved(slug: string, previousSlug: string | null) {
+    return refresh({ from: previousSlug, to: slug });
   }
 
   function cancelEdit() {
@@ -120,6 +124,7 @@ export function AdminDashboard({
             projects={projects}
             folders={folders}
             editingSlug={editingSlug}
+            editRequest={editRequest}
             onSaved={saved}
             onCancel={cancelEdit}
           />
