@@ -48,8 +48,9 @@ export function ProjectCard({
           <ProjectIcon name={project.name} slug={project.slug} iconUpdatedAt={project.iconUpdatedAt} size={48} />
         </ViewTransition>
         <div className="min-w-0">
+          {/* 두 화면의 이름 상자가 글자 너비에 맞아야 이어지는 동안 찌그러지지 않는다. */}
           <ViewTransition name={projectNameTransitionName(project.slug)} share="morph" default="none">
-            <h2 className="truncate text-base font-semibold">{project.name}</h2>
+            <h2 className="w-fit max-w-full truncate text-base font-semibold">{project.name}</h2>
           </ViewTransition>
           <div className="truncate text-xs text-faint">/{project.slug}</div>
         </div>

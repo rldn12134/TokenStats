@@ -180,6 +180,32 @@ body {
   animation: none;
 }
 
+/*
+ * 관리자 탭 목록도 머리글처럼 고정한다. 이전 스냅숏에 남은 옛 밑줄이 새 밑줄과 둘로 보이지 않게 하고,
+ * 밑줄 이동은 새 화면의 CSS 전환으로 보인다.
+ */
+::view-transition-group(admin-tabs) {
+  animation: none;
+}
+
+::view-transition-old(admin-tabs) {
+  display: none;
+}
+
+::view-transition-new(admin-tabs) {
+  animation: none;
+}
+
+/* 관리자 화면에 들어오거나 나갈 때(한쪽 화면에만 있을 때)는 페이지 전환과 같은 시간으로 함께 사라지고 나타난다. */
+::view-transition-old(admin-tabs):only-child {
+  display: block;
+  animation: 150ms cubic-bezier(0.2, 0.7, 0.2, 1) both view-fade-out;
+}
+
+::view-transition-new(admin-tabs):only-child {
+  animation: 250ms cubic-bezier(0.2, 0.7, 0.2, 1) 150ms both view-rise-in;
+}
+
 /* 전환 중에도 클릭이 페이지에 전달되게 한다. */
 ::view-transition {
   pointer-events: none;

@@ -42,8 +42,9 @@ export function ProjectHero({
           <ProjectIcon name={detail.name} slug={detail.slug} iconUpdatedAt={detail.iconUpdatedAt} size={52} />
         </ViewTransition>
         <div className="min-w-0">
+          {/* 두 화면의 이름 상자가 글자 너비에 맞아야 이어지는 동안 찌그러지지 않는다. */}
           <ViewTransition name={projectNameTransitionName(detail.slug)} share="morph" default="none">
-            <h1 className="truncate text-[26px] leading-[1.2] font-bold tracking-[-0.02em]">{detail.name}</h1>
+            <h1 className="w-fit max-w-full truncate text-[26px] leading-[1.2] font-bold tracking-[-0.02em]">{detail.name}</h1>
           </ViewTransition>
           <div className="mt-1 flex flex-wrap items-center gap-3 text-[12.5px] text-muted-foreground">
             <Badge

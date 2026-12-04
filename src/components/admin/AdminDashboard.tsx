@@ -102,7 +102,8 @@ export function AdminDashboard({
       {error && <p className="text-sm text-destructive">{error}</p>}
       <SyncStatusBar initial={initialStatus} onSynced={load} />
       <Tabs value={tab} onValueChange={(value) => changeTab(parseAdminTab(value))} className="pt-2">
-        <TabsList className="gap-4">
+        {/* 따로 이름을 줘 교차 전환 스냅숏에서 빼야 이전 밑줄이 겹쳐 보이지 않는다. */}
+        <TabsList className="gap-4" style={{ viewTransitionName: 'admin-tabs' }}>
           <TabsTrigger value="projects" className="px-1">
             프로젝트
             <span className="text-xs text-faint tabular-nums">{projects.length}</span>
