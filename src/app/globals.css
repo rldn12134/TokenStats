@@ -161,8 +161,12 @@ body {
   animation: 250ms cubic-bezier(0.2, 0.7, 0.2, 1) 150ms both view-rise-in;
 }
 
-/* 홈 카드의 대표 이미지와 이름이 상세 머리말로 이어진다. */
+/*
+ * 홈 카드의 대표 이미지와 이름이 상세 머리말로 이어진다.
+ * 새 화면·목록의 그룹이 뒤에 붙어 위에 그려지므로, 가려지지 않게 한 단계 올린다(머리글의 100보다는 아래).
+ */
 ::view-transition-group(.morph) {
+  z-index: 1;
   animation-duration: 400ms;
   animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
 }

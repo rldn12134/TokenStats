@@ -84,8 +84,11 @@ export function AdminDashboard({
   }
 
   function cancelEdit() {
-    setEditingSlug(null);
-    changeTab('projects');
+    // 폼 비우기도 같은 전환에 넣어, 이전 화면에는 비우기 전의 폼이 남게 한다.
+    startTransition(() => {
+      setEditingSlug(null);
+      changeTab('projects');
+    });
   }
 
   return (
