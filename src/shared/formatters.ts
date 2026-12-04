@@ -103,3 +103,11 @@ export function formatPercent(share: number): string {
   if (pct > 0 && pct < 0.1) return '<0.1%';
   return `${stripTrailingZeros(pct.toFixed(1))}%`;
 }
+
+const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+
+/** '2026-12-01' -> "12월 1일 화요일". 날짜 키는 UTC 기준으로 해석한다. */
+export function formatDayTitle(date: string): string {
+  const day = new Date(`${date}T00:00:00Z`);
+  return `${day.getUTCMonth() + 1}월 ${day.getUTCDate()}일 ${WEEKDAYS[day.getUTCDay()]}요일`;
+}

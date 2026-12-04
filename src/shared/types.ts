@@ -70,6 +70,28 @@ export interface ProjectSummary {
   updatedAt: string | null;
 }
 
+/** 상위 모델에 들지 못한 모델들을 묶는 이름. */
+export const OTHER_MODEL_LABEL = '기타';
+
+export interface ModelTrend {
+  /** 누적 차트에 아래부터 쌓는 순서. */
+  models: string[];
+  /** `values`는 `models`와 같은 순서의 토큰 수. */
+  points: { date: string; values: number[] }[];
+}
+
+export interface DayDetail {
+  date: string;
+  tokens: number;
+  costUsd: number;
+  unpricedTokens: number;
+  messageCount: number;
+  tokenComponents: TokenComponents;
+  models: ModelUsage[];
+  clients: ClientUsage[];
+  sessions: SessionSummary[];
+}
+
 export interface FolderRef {
   key: string;
   label: string;
