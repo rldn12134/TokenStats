@@ -1,0 +1,189 @@
+import { describe, expect, it } from 'vitest';
+import { createElement, type FunctionComponent } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { DayBreakdownPanel } from '@/components/project/DayBreakdownPanel';
+import { ProjectHero } from '@/components/project/ProjectHero';
+import { activeDayCount } from '@/shared/contribution';
+import { formatTokens } from '@/shared/formatters';
+import { shiftDateKey } from '@/shared/heatmap';
+import type { DailyPoint, DayDetail, ProjectDetail, SessionSummary } from '@/shared/types';
+
+const TODAY = '2026-12-04';
+
+function render<P extends object>(component: FunctionComponent<P>, props: P): string {
+  return renderToStaticMarkup(createElement(component, props));
+}
+
+function session(overrides: Partial<SessionSummary>): SessionSummary {
+  return {
+    deviceId: 'd1',
+    client: 'claude',
+    sessionId: 's1',
+    folderLabel: 'app',
+    totalTokens: 600,
+    costUsd: 0.6,
+    messageCount: 5,
+    activeTimeMs: 600_000,
+    startedAt: '2026-12-01T01:00:00.000Z',
+    lastUsedAt: '2026-12-01T02:00:00.000Z',
+    models: [{ model: 'claude-opus-4', tokens: 600, share: 1 }],
+    ...overrides
+  };
+}
+
+/** Task 5 테스트와 같은 값의 하루 상세 */
+const day: DayDetail = {
+  date: '2026-12-01',
+  tokens: 1000,
+  costUsd: 1,
+  unpricedTokens: 100,
+  messageCount: 8,
+  tokenComponents: {
+    inputTokens: 400,
+    outputTokens: 300,
+    cacheReadTokens: 250,
+    cacheWriteTokens: 50,
+    reasoningTokens: 30,
+    measuredTokens: 1000
+  },
+  models: [
+    { model: 'claude-opus-4', tokens: 600, share: 0.6 },
+    { model: 'gpt-5', tokens: 400, share: 0.4 }
+  ],
+  clients: [
+    { client: 'claude', tokens: 600, share: 0.6 },
+    { client: 'codex', tokens: 400, share: 0.4 }
+  ],
+  sessions: [
+    session({}),
+    session({
+      deviceId: 'd2',
+      client: 'codex',
+      sessionId: 's2',
+      totalTokens: 400,
+      costUsd: 0.4,
+      messageCount: 3,
+      models: [{ model: 'gpt-5', tokens: 400, share: 1 }]
+    })
+  ]
+};
+
+const dayProps = { day, date: '2026-12-01', loading: false, currency: 'USD' as const, isAdmin: false };
+
+function dailyWith(usage: Record<string, number>): DailyPoint[] {
+  const points: DailyPoint[] = [];
+  for (let date = '2025-11-29'; date <= TODAY; date = shiftDateKey(date, 1)) {
+    points.push({ date, tokens: usage[date] ?? 0, costUsd: 0 });
+  }
+  return points;
+}
+
+function detailWith(overrides: Partial<ProjectDetail>): ProjectDetail {
+  const zero = { tokens: 0, costUsd: 0 };
+  return {
+    slug: 'app',
+    name: 'App',
+    isPublic: true,
+    iconUpdatedAt: null,
+    period: 'allTime',
+    tokens: 0,
+    costUsd: 0,
+    unpricedTokens: 0,
+    activeTimeMs: null,
+    models: [],
+    clients: [],
+    daily: dailyWith({}),
+    updatedAt: null,
+    periodTotals: { today: zero, month: zero, last30: zero, allTime: zero },
+    tokenComponents: {
+      inputTokens: 0,
+      outputTokens: 0,
+      cacheReadTokens: 0,
+      cacheWriteTokens: 0,
+      reasoningTokens: 0,
+      measuredTokens: 0
+    },
+    recentSessions: [],
+    trend: [],
+    modelTrend: { models: [], points: [] },
+    ...overrides
+  };
+}
+
+describe('프로젝트 상세', () => {
+  it('하루 상세는 날짜 제목, 합계, 토큰 종류, 모델, 세션을 보여준다', () => {
+    const html = render(DayBreakdownPanel, dayProps);
+
+    expect(html).toContain('12월 1일 화요일');
+    expect(html).toContain(formatTokens(1000));
+    expect(html).toContain('캐시 읽기');
+    expect(html).toContain('claude-opus-4');
+    expect(html).toContain('메시지');
+    expect(html).toContain('클라이언트');
+    expect(html).toContain('codex');
+    expect(html).not.toContain('이 날은 기록된 사용량이 없습니다');
+    expect(html).not.toContain('NaN');
+  });
+
+  it('기록 없는 날은 안내 문구를 보여준다', () => {
+    const empty = render(DayBreakdownPanel, { ...dayProps, day: null, date: '2026-11-20' });
+    expect(empty).toContain('11월 20일 금요일');
+    expect(empty).toContain('이 날은 기록된 사용량이 없습니다');
+
+    const zero = render(DayBreakdownPanel, {
+      ...dayProps,
+      date: '2026-11-20',
+      day: {
+        ...day,
+        date: '2026-11-20',
+        tokens: 0,
+        costUsd: 0,
+        unpricedTokens: 0,
+        messageCount: 0,
+        tokenComponents: { ...day.tokenComponents, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, reasoningTokens: 0, measuredTokens: 0 },
+        models: [],
+        clients: [],
+        sessions: []
+      }
+    });
+    expect(zero).toContain('이 날은 기록된 사용량이 없습니다');
+    expect(zero).not.toContain('NaN');
+  });
+
+  it('관리자가 아니면 세션 표에 폴더 열이 없다', () => {
+    expect(render(DayBreakdownPanel, dayProps)).not.toContain('폴더');
+    expect(render(DayBreakdownPanel, { ...dayProps, isAdmin: true })).toContain('폴더');
+  });
+
+  it('머리말은 활동일과 대표 이미지 대체 타일을 보여준다', () => {
+    const detail = detailWith({
+      tokens: 1_234_567,
+      costUsd: 12.5,
+      unpricedTokens: 100,
+      daily: dailyWith({ '2026-12-01': 500, '2026-11-02': 300, '2025-11-29': 900 })
+    });
+    const count = activeDayCount(detail.daily, TODAY);
+    expect(count).toBe(2);
+
+    const html = render(ProjectHero, { detail, todayKey: TODAY, currency: 'USD', intro: false });
+
+    expect(html).toContain('App');
+    expect(html).toContain('공개');
+    expect(html).toContain('>A<');
+    expect(html).toContain('활동일');
+    expect(html).toContain(`>${count}<`);
+    expect(html).toContain('최근 1년');
+    expect(html).toContain(formatTokens(1_234_567, 'full'));
+    expect(html).toContain('가격 정보 없는 토큰');
+    expect(html).toContain('세션 시간 데이터 없음');
+    expect(html).not.toContain('NaN');
+  });
+
+  it('사용량이 없는 프로젝트의 머리말에 NaN이 없다', () => {
+    const html = render(ProjectHero, { detail: detailWith({ isPublic: false }), todayKey: TODAY, currency: 'KRW', intro: true });
+
+    expect(html).toContain('비공개');
+    expect(html).not.toContain('NaN');
+    expect(html).not.toContain('가격 정보 없는 토큰');
+  });
+});
