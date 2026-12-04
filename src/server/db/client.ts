@@ -88,6 +88,13 @@ CREATE TABLE IF NOT EXISTS sync_state (
   value TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS project_group_icons (
+  group_id INTEGER PRIMARY KEY REFERENCES project_groups(id) ON DELETE CASCADE,
+  mime TEXT NOT NULL,
+  data BLOB NOT NULL,
+  updated_at TEXT NOT NULL
+);
 `;
 
 export function createDb(file: string = ':memory:'): Db {

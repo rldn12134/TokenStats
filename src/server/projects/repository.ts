@@ -23,7 +23,16 @@ import {
 
 export class RepositoryError extends Error {
   constructor(
-    public code: 'invalid_name' | 'invalid_slug' | 'slug_taken' | 'folder_conflict' | 'no_folders' | 'not_found',
+    public code:
+      | 'invalid_name'
+      | 'invalid_slug'
+      | 'slug_taken'
+      | 'folder_conflict'
+      | 'no_folders'
+      | 'not_found'
+      | 'invalid_date'
+      | 'unsupported_image'
+      | 'image_too_large',
     message: string,
     public details?: unknown
   ) {
@@ -44,7 +53,12 @@ interface GroupRow {
   banner_config: string;
   created_at: string;
   updated_at: string;
+  icon_updated_at: string | null;
 }
+
+/** 대표 이미지의 갱신 시각까지 함께 읽는 프로젝트 조회문. */
+const GROUP_SELECT = `SELECT g.*, i.updated_at AS icon_updated_at FROM project_groups g
+  LEFT JOIN project_group_icons i ON i.group_id = g.id`;
 
 function placeholders(count: number): string {
   return new Array(count).fill('?').join(', ');
@@ -178,17 +192,18 @@ function toGroupInfo(db: Db, row: GroupRow): ProjectGroupInfo {
     folders: keys.map((key) => ({ key, label: labels.get(key) ?? key })),
     bannerConfig: parseJson<Partial<BannerConfig>>(row.banner_config, {}),
     createdAt: row.created_at,
-    updatedAt: row.updated_at
+    updatedAt: row.updated_at,
+    iconUpdatedAt: row.icon_updated_at
   };
 }
 
 function groupRow(db: Db, slug: string): GroupRow | undefined {
-  return db.prepare('SELECT * FROM project_groups WHERE slug = ?').get(slug) as GroupRow | undefined;
+  return db.prepare(`${GROUP_SELECT} WHERE g.slug = ?`).get(slug) as GroupRow | undefined;
 }
 
 export function listProjectGroups(db: Db, options: { publicOnly?: boolean } = {}): ProjectGroupInfo[] {
   const rows = db
-    .prepare(`SELECT * FROM project_groups ${options.publicOnly ? 'WHERE is_public = 1' : ''} ORDER BY name COLLATE NOCASE`)
+    .prepare(`${GROUP_SELECT} ${options.publicOnly ? 'WHERE g.is_public = 1' : ''} ORDER BY g.name COLLATE NOCASE`)
     .all() as GroupRow[];
   return rows.map((row) => toGroupInfo(db, row));
 }
@@ -506,6 +521,7 @@ function buildSummary(db: Db, group: ProjectGroupInfo, period: PeriodKey, option
     slug: group.slug,
     name: group.name,
     isPublic: group.isPublic,
+    iconUpdatedAt: group.iconUpdatedAt,
     period,
     tokens: usage.tokens,
     costUsd: usage.costUsd,
