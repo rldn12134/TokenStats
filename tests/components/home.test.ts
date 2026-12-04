@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { createElement } from 'react';
+import { createElement, useState } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ProjectCard } from '@/components/home/ProjectCard';
-import { ProjectGrid } from '@/components/home/ProjectGrid';
+import { ProjectGrid, usePeriodChanged } from '@/components/home/ProjectGrid';
 import { formatCost, formatTokens } from '@/shared/formatters';
 import { shiftDateKey } from '@/shared/heatmap';
 import { modelColor } from '@/shared/modelColors';
-import type { ProjectSummary } from '@/shared/types';
+import type { PeriodKey, ProjectSummary } from '@/shared/types';
 
 const TODAY = '2026-12-04';
 const USED: Record<string, number> = { '2026-12-04': 300, '2026-12-01': 200, '2026-11-20': 100 };
@@ -83,10 +83,25 @@ describe('홈 프로젝트 카드', () => {
 
   it('카드 목록은 서버 렌더에서 진입 연출을 켠 채 받은 순서대로 그린다', () => {
     const projects = [summaryFixture, { ...summaryFixture, slug: 'second' }];
-    const html = renderToStaticMarkup(createElement(ProjectGrid, { projects, todayKey: TODAY }));
+    const html = renderToStaticMarkup(createElement(ProjectGrid, { projects, todayKey: TODAY, period: 'allTime' }));
 
     expect([...html.matchAll(/href="\/p\/([a-z]+)"/g)].map((match) => match[1])).toEqual(['app', 'second']);
     expect(html.match(/animate-fade-up/g)).toHaveLength(2);
     expect(html).toContain('animation-delay:40ms;animation-duration:240ms');
+  });
+
+  it('기간이 한 번이라도 바뀌면 처음 기간으로 돌아와도 바뀐 것으로 본다', () => {
+    // 서버 렌더는 같은 컴포넌트의 렌더 중 상태 갱신을 처리하므로, 기간이 차례로 바뀌는 상황을 재현할 수 있다.
+    function Probe({ periods }: { periods: PeriodKey[] }) {
+      const [step, setStep] = useState(0);
+      const changed = usePeriodChanged(periods[step]);
+      if (step < periods.length - 1) setStep(step + 1);
+      return createElement('span', null, `${periods[step]}/${changed}`);
+    }
+    const result = (periods: PeriodKey[]) => renderToStaticMarkup(createElement(Probe, { periods }));
+
+    expect(result(['allTime'])).toBe('<span>allTime/false</span>');
+    expect(result(['allTime', 'last30'])).toBe('<span>last30/true</span>');
+    expect(result(['allTime', 'last30', 'allTime'])).toBe('<span>allTime/true</span>');
   });
 });

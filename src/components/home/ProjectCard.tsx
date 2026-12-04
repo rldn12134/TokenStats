@@ -31,6 +31,7 @@ export function ProjectCard({
 }) {
   const topModel = project.models[0]?.model;
 
+  // 진입 연출은 마지막 카드(지연 160ms)까지 0.4초 안에 끝나도록 길이를 줄인다.
   return (
     <Link
       href={`/p/${project.slug}`}
@@ -39,7 +40,6 @@ export function ProjectCard({
         'flex h-full flex-col rounded-[14px] border border-border bg-panel p-5 outline-none transition-[translate,border-color] duration-150 hover:-translate-y-0.5 hover:border-line-strong focus-visible:ring-[3px] focus-visible:ring-ring/50',
         intro && 'animate-fade-up'
       )}
-      // 마지막 카드(지연 160ms)까지 0.4초 안에 나타나도록 길이를 줄인다.
       style={intro ? { animationDelay: `${Math.min(index, 4) * 40}ms`, animationDuration: '240ms' } : undefined}
     >
       <div className="flex items-center gap-3.5">
