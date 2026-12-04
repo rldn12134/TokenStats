@@ -265,7 +265,8 @@ export function ContributionGraph({
             propsFor={(cell) => cellProps(cell, cell.date === selectedDate, onSelectDate, showTooltip, hideTooltip)}
           />
           {/* 마지막 줄과 열의 선택 테두리는 SVG 밖으로 조금 나가므로 여백(p-0.5)까지 덮는다. */}
-          {intro && <RevealMask durationMs={900} className="-inset-0.5" />}
+          {/* 지연은 페이지 전환에서 새 화면이 나타나기 시작하는 시점(150ms)에 맞춘다. */}
+          {intro && <RevealMask durationMs={900} delayMs={150} className="-inset-0.5" />}
         </div>
       </div>
       {/* 2D/3D를 바꾸면 칸의 mouseleave가 오지 않으므로 이전 모드의 툴팁은 그리지 않는다. */}

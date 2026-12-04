@@ -35,6 +35,12 @@ function renderCard(project: ProjectSummary, index = 0, intro = true): string {
 }
 
 describe('홈 프로젝트 카드', () => {
+  it('이름 상자는 글자 너비에 맞춰 상세 머리말로 찌그러지지 않고 이어진다', () => {
+    const classes = renderCard(summaryFixture).match(/<h2 class="([^"]*)"/)?.[1].split(' ');
+
+    for (const name of ['w-fit', 'max-w-full', 'truncate']) expect(classes).toContain(name);
+  });
+
   it('카드는 상세 링크, 대체 타일, 토큰, 16주 잔디, 활동일, 주요 모델을 보여준다', () => {
     const html = renderCard(summaryFixture);
 

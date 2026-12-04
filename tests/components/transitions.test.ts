@@ -28,9 +28,24 @@ describe('페이지 전환', () => {
     expect(css).toMatch(/prefers-reduced-motion: reduce\)[\s\S]*::view-transition-group\(\*\)[\s\S]*animation-duration: 0s/);
   });
 
+  it('관리자 탭 목록은 머리글처럼 고정해 이전 밑줄이 겹쳐 보이지 않는다', () => {
+    const css = readFileSync('src/app/globals.css', 'utf8');
+    expect(css).toMatch(/::view-transition-group\(admin-tabs\) \{\s*animation: none;/);
+    expect(css).toMatch(/::view-transition-old\(admin-tabs\) \{\s*display: none;/);
+    expect(css).toMatch(/::view-transition-new\(admin-tabs\) \{\s*animation: none;/);
+    const dashboard = readFileSync('src/components/admin/AdminDashboard.tsx', 'utf8');
+    expect(dashboard).toMatch(/<TabsList [^>]*viewTransitionName: 'admin-tabs'/);
+  });
+
+  it('관리자 화면에 들어오고 나갈 때 탭 목록은 화면의 나머지와 함께 사라지고 나타난다', () => {
+    const css = readFileSync('src/app/globals.css', 'utf8');
+    expect(css).toMatch(/::view-transition-old\(admin-tabs\):only-child \{\s*display: block;\s*animation: 150ms [^;]*view-fade-out;/);
+    expect(css).toMatch(/::view-transition-new\(admin-tabs\):only-child \{\s*animation: 250ms [^;]*150ms both view-rise-in;/);
+  });
+
   it('가림막은 동작 줄이기에서 숨는다', () => {
     const css = readFileSync('src/app/globals.css', 'utf8');
-    expect(css).toMatch(/prefers-reduced-motion: reduce\)[\s\S]*\[data-slot='reveal-mask'\][\s\S]*display: none/);
+    expect(css).toMatch(/prefers-reduced-motion: reduce\)[\s\S]*\[data-slot='reveal-mask'\]\s*\{\s*display:\s*none/);
     expect(css).toMatch(/@keyframes reveal-mask \{[\s\S]*translateX\(calc\(100% \+ 48px\)\)/);
     expect(css).toContain('--animate-reveal-mask: reveal-mask 900ms cubic-bezier(0.2, 0.7, 0.2, 1) both;');
     expect(css).not.toMatch(/@keyframes (cell-in|reveal-x)/);

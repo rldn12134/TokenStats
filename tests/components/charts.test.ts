@@ -117,11 +117,11 @@ describe('ContributionGraph', () => {
       const on = render(ContributionGraph, { ...props, intro: true });
 
       expect(on.match(/data-slot="reveal-mask"/g)).toHaveLength(1);
-      expect(on).toContain('animation-duration:900ms');
+      // 상세에서는 새 화면이 나타나기 시작하는 150ms 뒤부터 걷는다.
+      expect(on).toContain('animation-duration:900ms;animation-delay:150ms');
       // 칸과 선택 테두리에는 따로 애니메이션을 붙이지 않는다.
       expect(on).not.toContain('animate-cell-in');
       expect(on).not.toContain('animate-fade-in');
-      expect(on).not.toContain('animation-delay:' + (52 / 53) * 600);
       expect(render(ContributionGraph, { ...props, intro: false })).not.toContain('reveal-mask');
     }
   });
@@ -166,7 +166,7 @@ describe('MiniHeatmap', () => {
     const html = render(MiniHeatmap, { daily, todayKey: TODAY, intro: true });
 
     expect(html.match(/data-slot="reveal-mask"/g)).toHaveLength(1);
-    expect(html).toContain('animation-duration:520ms');
+    expect(html).toContain('animation-duration:520ms;animation-delay:0ms');
     expect(html.match(/animate-/g)).toHaveLength(1);
     expect(html.match(/data-level="/g)).toHaveLength(16 * 7);
   });
@@ -242,7 +242,8 @@ describe('ModelStackChart', () => {
     const on = render(ModelStackChart, { trend, intro: true });
 
     expect(on.match(/data-slot="reveal-mask"/g)).toHaveLength(1);
-    expect(on).toContain('animation-duration:1100ms');
+    // 지연 150ms와 합쳐도 진입 구간(1200ms)이 끝나기 전에 다 걷힌다.
+    expect(on).toContain('animation-duration:1000ms;animation-delay:150ms');
     expect(on).not.toContain('animate-reveal-x');
     expect(render(ModelStackChart, { trend })).not.toContain('reveal-mask');
   });

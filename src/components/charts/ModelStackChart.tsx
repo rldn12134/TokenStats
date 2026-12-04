@@ -150,7 +150,8 @@ export function ModelStackChart({
               })}
             </svg>
             {/* 맨 아래 선은 그래프 상자 밖으로 1px쯤 나가므로 그만큼 더 덮는다. */}
-            {intro && <RevealMask durationMs={1100} className="-bottom-px" />}
+            {/* 새 화면이 나타나는 150ms 뒤에 시작해, 진입 구간(INTRO_MS)이 끝나기 전에 다 걷힌다. */}
+            {intro && <RevealMask durationMs={1000} delayMs={150} className="-bottom-px" />}
             {active !== null && renderTooltip(active)}
           </div>
           <div className="relative mt-1.5 h-4">

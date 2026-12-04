@@ -178,6 +178,13 @@ describe('프로젝트 상세', () => {
     expect(render(DayBreakdownPanel, { ...dayProps, isAdmin: true })).toContain('폴더');
   });
 
+  it('머리말 이름 상자는 아래 날짜 줄이 아니라 글자 너비에 맞춘다', () => {
+    const html = render(ProjectHero, { detail: detailWith({}), todayKey: TODAY, currency: 'USD', intro: false });
+    const classes = html.match(/<h1 class="([^"]*)"/)?.[1].split(' ');
+
+    for (const name of ['w-fit', 'max-w-full', 'truncate']) expect(classes).toContain(name);
+  });
+
   it('머리말은 활동일과 대표 이미지 대체 타일을 보여준다', () => {
     const detail = detailWith({
       tokens: 1_234_567,
