@@ -66,11 +66,37 @@ describe('ContributionGraph', () => {
     const html = render(ContributionGraph, { daily, todayKey: TODAY, mode: '3d', selectedDate: '2026-12-01' });
 
     expect(html.match(/<g data-date="/g)).toHaveLength(pastCells);
-    expect(html.match(/<polygon /g)).toHaveLength(pastCells * 3);
+    const groups = [...html.matchAll(/<g data-date="[^"]+"[^>]*>(.*?)<\/g>/g)];
+    expect(groups.every((group) => group[1].match(/<polygon /g)?.length === 3)).toBe(true);
+    // 칸의 면 세 개에 더해 선택 칸의 윗면 테두리를 하나 덧그린다.
+    expect(html.match(/<polygon /g)).toHaveLength(pastCells * 3 + 1);
     expect(html.match(/aria-pressed="true"/g)).toHaveLength(1);
-    expect(html.match(/stroke="#fff"/g)).toHaveLength(1);
     expect(html).toContain('data-date="2026-12-01" data-level="5"');
     expect(html).not.toContain('data-date="2026-12-05"');
+  });
+
+  it('3D 잔디는 선택 칸의 테두리를 모든 막대 뒤에 다시 그려 앞 막대에 가려지지 않게 한다', () => {
+    const props = { daily, todayKey: TODAY, mode: '3d' as const };
+    const html = render(ContributionGraph, { ...props, selectedDate: '2026-12-01' });
+    const afterBars = html.slice(html.lastIndexOf('</g>') + '</g>'.length);
+    const overlay = afterBars.match(/<polygon [^>]*>/)?.[0] ?? '';
+    const group = html.match(/<g data-date="2026-12-01"[^>]*>(.*?)<\/g>/)?.[1] ?? '';
+    const top = [...group.matchAll(/points="([^"]+)"/g)].at(-1)?.[1];
+
+    expect(overlay).toContain(`points="${top}"`);
+    expect(overlay).toContain('fill="none"');
+    expect(overlay).toContain('stroke="#fff"');
+    expect(overlay).toContain('pointer-events="none"');
+
+    const none = render(ContributionGraph, { ...props, selectedDate: null });
+    expect(none.slice(none.lastIndexOf('</g>'))).not.toContain('<polygon');
+    expect(none).not.toContain('stroke="#fff"');
+  });
+
+  it('2D 잔디는 마지막 줄과 열의 선택 테두리가 잘리지 않게 SVG 밖까지 그린다', () => {
+    const html = render(ContributionGraph, { daily, todayKey: TODAY, mode: '2d', selectedDate: TODAY });
+
+    expect(html).toMatch(/<svg [^>]*class="[^"]*overflow-visible/);
   });
 
   it('3D 잔디의 높이는 토큰에 비례해 커진다', () => {

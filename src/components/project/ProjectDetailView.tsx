@@ -24,6 +24,11 @@ function isAbortError(error: unknown): boolean {
   return error instanceof DOMException && error.name === 'AbortError';
 }
 
+/** 화면에 보여줄 오류 문구. 오류 객체를 그대로 문자열로 바꾸면 영어 접두어가 붙는다. */
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : '알 수 없는 오류가 발생했습니다';
+}
+
 /** 요청을 보내 JSON으로 받는다. 실패하면 상태 코드를 담은 오류를 던진다. */
 async function fetchJson<T>(url: string, signal: AbortSignal): Promise<T> {
   const response = await fetch(url, { signal });
@@ -80,7 +85,7 @@ export function ProjectDetailView({
         if (!controller.signal.aborted) setDetail(next);
       })
       .catch((err: unknown) => {
-        if (!controller.signal.aborted && !isAbortError(err)) setError(String(err));
+        if (!controller.signal.aborted && !isAbortError(err)) setError(errorMessage(err));
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
@@ -100,7 +105,7 @@ export function ProjectDetailView({
         if (!controller.signal.aborted) setDay(next);
       })
       .catch((err: unknown) => {
-        if (!controller.signal.aborted && !isAbortError(err)) setDayError(String(err));
+        if (!controller.signal.aborted && !isAbortError(err)) setDayError(errorMessage(err));
       })
       .finally(() => {
         if (!controller.signal.aborted) setDayLoading(false);

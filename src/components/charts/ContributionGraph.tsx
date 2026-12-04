@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { cn } from '@/lib/utils';
 import { buildContributionGrid, CONTRIBUTION_COLORS, type ContributionCell } from '@/shared/contribution';
 import { formatDayTitle, formatTokens } from '@/shared/formatters';
@@ -97,7 +97,8 @@ function FlatGraph({ grid, selectedDate, intro, propsFor }: GraphProps) {
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}
-      className="block w-full"
+      // 마지막 줄과 열의 선택·포커스 테두리가 SVG 경계에서 잘리지 않게 한다.
+      className="block w-full overflow-visible"
       style={{ minWidth: width }}
       role="group"
       aria-label="일별 토큰 사용량"
@@ -152,6 +153,15 @@ function SkylineGraph({ grid, selectedDate, intro, propsFor }: GraphProps) {
   const point = (u: number, v: number, lift: number) =>
     `${(originX + (u * U.x + v * V.x) * SIZE).toFixed(1)},${(originY + (u * U.y + v * V.y) * SIZE - lift).toFixed(1)}`;
   const face = (...points: string[]) => points.join(' ');
+  /** 칸 하나의 막대 높이, 바닥 범위, 윗면 꼭짓점. */
+  const bar = (cell: ContributionCell, w: number, d: number) => {
+    const lift = cell.tokens > 0 ? 3 + Math.pow(cell.tokens / grid.maxTokens, 0.65) * MAX_HEIGHT : 0.8;
+    const [left, right, back, front] = [w + 0.1, w + 0.9, d + 0.1, d + 0.9];
+    const top = face(point(left, back, lift), point(right, back, lift), point(right, front, lift), point(left, front, lift));
+    return { lift, left, right, back, front, top };
+  };
+  const selectedWeek = grid.weeks.findIndex((week) => week.some((cell) => !cell.future && cell.date === selectedDate));
+  const selectedDay = selectedWeek < 0 ? -1 : grid.weeks[selectedWeek].findIndex((cell) => cell.date === selectedDate);
   return (
     <svg
       viewBox={`0 0 ${width.toFixed(0)} ${height.toFixed(0)}`}
@@ -166,8 +176,7 @@ function SkylineGraph({ grid, selectedDate, intro, propsFor }: GraphProps) {
           const cell = week[d];
           if (cell.future) return null;
           const selected = cell.date === selectedDate;
-          const lift = cell.tokens > 0 ? 3 + Math.pow(cell.tokens / grid.maxTokens, 0.65) * MAX_HEIGHT : 0.8;
-          const [left, right, back, front] = [w + 0.1, w + 0.9, d + 0.1, d + 0.9];
+          const { lift, left, right, back, front, top } = bar(cell, w, d);
           const color = CONTRIBUTION_COLORS[cell.level];
           return (
             <g
@@ -188,7 +197,7 @@ function SkylineGraph({ grid, selectedDate, intro, propsFor }: GraphProps) {
                 fill={shade(color, 0.75)}
               />
               <polygon
-                points={face(point(left, back, lift), point(right, back, lift), point(right, front, lift), point(left, front, lift))}
+                points={top}
                 fill={color}
                 stroke={selected ? '#fff' : undefined}
                 strokeWidth={selected ? 1 : undefined}
@@ -196,6 +205,20 @@ function SkylineGraph({ grid, selectedDate, intro, propsFor }: GraphProps) {
             </g>
           );
         })
+      )}
+      {/* 선택 칸의 테두리가 앞쪽 막대에 가려지지 않게 모든 막대 위에 다시 그린다. */}
+      {selectedWeek >= 0 && (
+        <polygon
+          points={bar(grid.weeks[selectedWeek][selectedDay], selectedWeek, selectedDay).top}
+          fill="none"
+          stroke="#fff"
+          strokeWidth={1}
+          pointerEvents="none"
+          aria-hidden="true"
+          // 진입 연출 중에는 선택 칸과 같은 시점에 나타난다.
+          className={intro ? 'animate-fade-in' : undefined}
+          style={introDelay(intro, selectedWeek, weekCount)}
+        />
       )}
     </svg>
   );
@@ -222,6 +245,14 @@ export function ContributionGraph({
   const [hover, setHover] = useState<Hover | null>(null);
   const grid = buildContributionGrid(daily, todayKey, weeks);
   const hideTooltip = () => setHover(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  // 좁은 화면에서도 최근 날짜(선택된 날)가 먼저 보이도록 처음에 오른쪽 끝으로 스크롤한다.
+  // 넘치지 않는 화면에서는 아무 일도 일어나지 않는다.
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (el) el.scrollLeft = el.scrollWidth;
+  }, []);
 
   const showTooltip = (cell: ContributionCell, event: MouseEvent<SVGElement>) => {
     const box = event.currentTarget.closest('[data-slot="contribution-graph"]')?.getBoundingClientRect();
@@ -243,7 +274,7 @@ export function ContributionGraph({
   return (
     <div data-slot="contribution-graph" className="relative">
       {/* 좁은 화면에서는 가로로 스크롤한다. 스크롤하면 툴팁 위치가 어긋나므로 닫는다. */}
-      <div className="overflow-x-auto p-0.5" onScroll={hideTooltip}>
+      <div ref={scrollRef} className="overflow-x-auto p-0.5" onScroll={hideTooltip}>
         <Graph
           grid={grid}
           selectedDate={selectedDate}

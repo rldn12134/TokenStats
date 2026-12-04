@@ -21,9 +21,22 @@ function SubLabel({ children }: { children: ReactNode }) {
   return <div className="mt-4 mb-2 text-xs text-muted-foreground">{children}</div>;
 }
 
-function CellBox({ label, children, color }: { label: string; children: ReactNode; color?: string }) {
+function CellBox({
+  label,
+  children,
+  color,
+  className
+}: {
+  label: string;
+  children: ReactNode;
+  color?: string;
+  className?: string;
+}) {
   return (
-    <div className="min-w-0 bg-panel px-3 py-2.5" style={color ? { boxShadow: `inset 2px 0 0 ${color}` } : undefined}>
+    <div
+      className={cn('min-w-0 bg-panel px-3 py-2.5', className)}
+      style={color ? { boxShadow: `inset 2px 0 0 ${color}` } : undefined}
+    >
       <div className="text-xs text-muted-foreground">{label}</div>
       {children}
     </div>
@@ -62,7 +75,8 @@ function DayContent({ day, currency, isAdmin }: { day: DayDetail; currency: Curr
             {kindTotal > 0 && <div className="text-xs tabular-nums text-faint">{formatPercent(row.tokens / kindTotal)}</div>}
           </CellBox>
         ))}
-        <CellBox label="추론" color={TOKEN_KIND_COLORS.reasoning}>
+        {/* 좁은 화면의 2열 배치에서 빈 칸이 남지 않게 마지막 칸은 두 열을 차지한다. */}
+        <CellBox label="추론" color={TOKEN_KIND_COLORS.reasoning} className="col-span-2 sm:col-span-1">
           <div className="truncate text-[15px] font-bold tabular-nums">{formatTokens(components.reasoningTokens)}</div>
         </CellBox>
       </div>
