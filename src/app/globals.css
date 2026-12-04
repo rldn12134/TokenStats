@@ -36,8 +36,7 @@
   --color-primary-bright: #6aa6ff;
 
   --animate-fade-up: fade-up 300ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  --animate-cell-in: cell-in 380ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  --animate-reveal-x: reveal-x 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-reveal-mask: reveal-mask 900ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
   --animate-grow-x: grow-x 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
   --animate-fade-in: fade-in 250ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 
@@ -52,23 +51,13 @@
     }
   }
 
-  @keyframes cell-in {
+  /* 가림막이 가장자리 그라데이션(48px)까지 완전히 빠져나간다. */
+  @keyframes reveal-mask {
     from {
-      opacity: 0;
-      transform: scale(0.3);
+      transform: translateX(0);
     }
     to {
-      opacity: 1;
-      transform: none;
-    }
-  }
-
-  @keyframes reveal-x {
-    from {
-      clip-path: inset(0 100% 0 0);
-    }
-    to {
-      clip-path: inset(0);
+      transform: translateX(calc(100% + 48px));
     }
   }
 
@@ -92,11 +81,6 @@
 }
 
 /* SVG 요소도 자기 상자를 기준으로 커지도록 변형 기준점을 정한다. */
-@utility animate-cell-in {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
 @utility animate-grow-x {
   transform-box: fill-box;
   transform-origin: left;
@@ -236,6 +220,11 @@ body {
   ::after {
     animation: none !important;
     transition: none !important;
+  }
+
+  /* 애니메이션이 꺼지면 가림막이 내용을 덮은 채 남으므로 숨긴다. */
+  [data-slot='reveal-mask'] {
+    display: none;
   }
 
   /* 전환 의사 요소는 위 선택자에 잡히지 않으므로 시간을 0으로 만들어 즉시 바꾼다. */
