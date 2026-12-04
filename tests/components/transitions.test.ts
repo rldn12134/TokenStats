@@ -19,11 +19,12 @@ describe('페이지 전환', () => {
       '::view-transition-new(.page-enter)',
       '::view-transition-group(.morph)',
       '::view-transition-new(.tab-swap)',
-      '::view-transition-group(site-header)',
-      'pointer-events: none'
+      '::view-transition-group(site-header)'
     ])
       expect(css).toContain(s);
     expect(css).toMatch(/::view-transition \{\s*pointer-events: none;/);
+    // 이어짐 그룹이 나중에 붙는 새 화면·목록 그룹에 가려지지 않아야 한다. 머리글(100)보다는 아래다.
+    expect(css).toMatch(/::view-transition-group\(\.morph\) \{[^}]*z-index: 1;/);
     expect(css).toMatch(/prefers-reduced-motion: reduce\)[\s\S]*::view-transition-group\(\*\)[\s\S]*animation-duration: 0s/);
   });
 
