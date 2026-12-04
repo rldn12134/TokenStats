@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ProjectCard } from '@/components/home/ProjectCard';
+import { ProjectGrid } from '@/components/home/ProjectGrid';
 import { Card, CardContent } from '@/components/ui/card';
 import { SegmentedControl } from '@/components/ui/segmented';
 import { getDb } from '@/server/db/client';
@@ -38,13 +38,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           </CardContent>
         </Card>
       ) : (
-        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {projects.map((project, index) => (
-            <li key={project.slug} className="min-w-0">
-              <ProjectCard project={project} todayKey={todayKey} index={index} />
-            </li>
-          ))}
-        </ul>
+        <ProjectGrid projects={projects} todayKey={todayKey} />
       )}
     </div>
   );

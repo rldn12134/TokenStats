@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ProjectCard } from '@/components/home/ProjectCard';
+import { ProjectGrid } from '@/components/home/ProjectGrid';
 import { formatCost, formatTokens } from '@/shared/formatters';
 import { shiftDateKey } from '@/shared/heatmap';
 import { modelColor } from '@/shared/modelColors';
@@ -29,8 +30,8 @@ const summaryFixture: ProjectSummary = {
   updatedAt: null
 };
 
-function renderCard(project: ProjectSummary, index = 0): string {
-  return renderToStaticMarkup(createElement(ProjectCard, { project, todayKey: TODAY, index }));
+function renderCard(project: ProjectSummary, index = 0, intro = true): string {
+  return renderToStaticMarkup(createElement(ProjectCard, { project, todayKey: TODAY, index, intro }));
 }
 
 describe('홈 프로젝트 카드', () => {
@@ -61,10 +62,31 @@ describe('홈 프로젝트 카드', () => {
     expect(html).not.toContain('NaN');
   });
 
-  it('카드는 순서대로 40ms씩 늦게 나타나고 지연은 다섯 번째부터 늘지 않는다', () => {
-    const delayOf = (index: number) => renderCard(summaryFixture, index).match(/^<a[^>]*style="animation-delay:(\d+)ms"/)?.[1];
+  it('카드는 240ms 동안 순서대로 40ms씩 늦게 나타나고 지연은 다섯 번째부터 늘지 않는다', () => {
+    const delayOf = (index: number) =>
+      renderCard(summaryFixture, index).match(/^<a[^>]*style="animation-delay:(\d+)ms;animation-duration:240ms"/)?.[1];
 
     expect(renderCard(summaryFixture)).toMatch(/^<a[^>]*class="[^"]*animate-fade-up/);
     expect([0, 1, 4, 9].map(delayOf)).toEqual(['0', '40', '160', '160']);
+  });
+
+  it('진입 연출이 끝나면 카드와 잔디에 애니메이션을 붙이지 않는다', () => {
+    const during = renderCard(summaryFixture, 2, true);
+    const after = renderCard(summaryFixture, 2, false);
+
+    expect(during).toContain('animate-fade-up');
+    expect(during).toContain('animate-cell-in');
+    expect(after).not.toContain('animate-');
+    expect(after).not.toContain('animation-');
+    expect(after.match(/data-level="/g)).toHaveLength(16 * 7);
+  });
+
+  it('카드 목록은 서버 렌더에서 진입 연출을 켠 채 받은 순서대로 그린다', () => {
+    const projects = [summaryFixture, { ...summaryFixture, slug: 'second' }];
+    const html = renderToStaticMarkup(createElement(ProjectGrid, { projects, todayKey: TODAY }));
+
+    expect([...html.matchAll(/href="\/p\/([a-z]+)"/g)].map((match) => match[1])).toEqual(['app', 'second']);
+    expect(html.match(/animate-fade-up/g)).toHaveLength(2);
+    expect(html).toContain('animation-delay:40ms;animation-duration:240ms');
   });
 });
