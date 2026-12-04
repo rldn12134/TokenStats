@@ -6,7 +6,7 @@ export interface CurrencyInfo {
   digits: number;
 }
 
-/** Same static rates token-monitor ships with (USD based). */
+/** token-monitor와 같은 고정 환율 (USD 기준). */
 export const CURRENCIES = {
   USD: { symbol: '$', rate: 1, digits: 2 },
   AUD: { symbol: 'A$', rate: 1.44, digits: 2 },
@@ -84,18 +84,18 @@ export function formatCost(usd: number, currency: CurrencyCode = 'USD', format: 
   return `${info.symbol}${formatFullNumber(amount, info.digits)}`;
 }
 
-/** 0 -> "0m", 59_000 -> "<1m", 5_400_000 -> "1h 30m", 90_000_000 -> "25h" */
+/** 0 -> "0분", 59_000 -> "1분 미만", 5_400_000 -> "1시간 30분", 90_000_000 -> "25시간" */
 export function formatDuration(ms: number | null | undefined): string {
   if (ms === null || ms === undefined || !Number.isFinite(ms)) return '—';
   const value = Math.max(0, ms);
-  if (value === 0) return '0m';
+  if (value === 0) return '0분';
   const totalMinutes = Math.floor(value / 60_000);
-  if (totalMinutes < 1) return '<1m';
+  if (totalMinutes < 1) return '1분 미만';
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
-  if (hours === 0) return `${minutes}m`;
-  if (hours >= 100 || minutes === 0) return `${formatFullNumber(hours)}h`;
-  return `${hours}h ${minutes}m`;
+  if (hours === 0) return `${minutes}분`;
+  if (hours >= 100 || minutes === 0) return `${formatFullNumber(hours)}시간`;
+  return `${hours}시간 ${minutes}분`;
 }
 
 export function formatPercent(share: number): string {

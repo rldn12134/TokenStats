@@ -1,6 +1,6 @@
 /**
- * Mirrors token-monitor's canonicalProjectKey so folder keys line up with the
- * keys the Hub uses in `periods.*.projects`.
+ * token-monitor의 canonicalProjectKey와 동일하게 동작해, Hub의 `periods.*.projects`
+ * 키와 폴더 키가 일치하도록 한다.
  */
 export function canonicalProjectKey(value: unknown): string {
   return String(value ?? '')
@@ -10,7 +10,7 @@ export function canonicalProjectKey(value: unknown): string {
     .normalize('NFC');
 }
 
-/** Mirrors token-monitor's deterministicProjectLabel. */
+/** token-monitor의 deterministicProjectLabel과 동일. */
 export function deterministicProjectLabel(a: unknown, b: unknown): string {
   const left = String(a ?? '').trim();
   const right = String(b ?? '').trim();

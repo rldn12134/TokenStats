@@ -34,14 +34,14 @@ function summary(overrides: Partial<ProjectSummary> = {}): ProjectSummary {
   };
 }
 
-describe('banner config', () => {
-  it('normalizes accents', () => {
+describe('배너 설정', () => {
+  it('강조 색을 정규화한다', () => {
     expect(normalizeAccent('FF6600')).toBe('#ff6600');
     expect(normalizeAccent('#f60')).toBe('#ff6600');
     expect(normalizeAccent('red')).toBeNull();
   });
 
-  it('parses query overrides on top of a base config', () => {
+  it('기본 설정 위에 쿼리 값을 덮어쓴다', () => {
     const base = normalizeBannerConfig({ currency: 'KRW', show: { graph: false } });
     const config = parseBannerQuery(
       new URLSearchParams('theme=light&accent=0af&period=last30&tokens=full&cost=compact&maxModels=99&show=graph&hide=cost,modelRank,bogus'),
@@ -59,12 +59,12 @@ describe('banner config', () => {
     expect(config.show.modelRank).toBe(false);
   });
 
-  it('ignores invalid values', () => {
+  it('잘못된 값은 무시한다', () => {
     const config = parseBannerQuery(new URLSearchParams('theme=neon&period=year&currency=XYZ&weeks=abc'));
     expect(config).toEqual(DEFAULT_BANNER_CONFIG);
   });
 
-  it('round-trips through a minimal query string', () => {
+  it('최소 쿼리 문자열로 변환했다가 그대로 복원된다', () => {
     const config = normalizeBannerConfig({ accent: '#ff0000', currency: 'EUR', show: { graph: false } });
     const query = bannerConfigToQuery(config);
     expect(query).toBe('accent=ff0000&currency=EUR&hide=graph');
@@ -73,14 +73,14 @@ describe('banner config', () => {
 });
 
 describe('renderBannerSvg', () => {
-  it('escapes XML in user supplied text', () => {
+  it('사용자 입력 문자열을 XML 이스케이프한다', () => {
     const svg = renderBannerSvg(summary(), DEFAULT_BANNER_CONFIG);
     expect(svg).toContain('Demo &lt;App&gt;');
     expect(svg).not.toContain('Demo <App>');
     expect(escapeXml(`a&b"'`)).toBe('a&amp;b&quot;&apos;');
   });
 
-  it('renders all sections by default', () => {
+  it('기본값으로 모든 항목을 표시한다', () => {
     const svg = renderBannerSvg(summary(), DEFAULT_BANNER_CONFIG);
     expect(svg).toContain('data-testid="activity-heatmap"');
     expect(svg).toContain('data-testid="active-time-stat"');
@@ -88,9 +88,12 @@ describe('renderBannerSvg', () => {
     expect(svg).toContain('$12.50');
     expect(svg).toContain('claude-sonnet-4');
     expect(svg).toContain('>#1<');
+    expect(svg).toContain('>토큰<');
+    expect(svg).toContain('>1시간 30분<');
+    expect(svg).toContain('활동 2일');
   });
 
-  it('hides sections that are turned off', () => {
+  it('꺼 둔 항목은 숨긴다', () => {
     const config = parseBannerQuery(new URLSearchParams('hide=graph,activeTime,cost,modelRank,modelTokens'));
     const svg = renderBannerSvg(summary(), config);
     expect(svg).not.toContain('activity-heatmap');
@@ -100,18 +103,18 @@ describe('renderBannerSvg', () => {
     expect(svg).not.toContain('1M ·');
   });
 
-  it('omits active time when no data exists', () => {
+  it('데이터가 없으면 활성 시간을 표시하지 않는다', () => {
     const svg = renderBannerSvg(summary({ activeTimeMs: null }), DEFAULT_BANNER_CONFIG);
     expect(svg).not.toContain('active-time-stat');
   });
 
-  it('limits the number of models', () => {
+  it('표시할 모델 수를 제한한다', () => {
     const svg = renderBannerSvg(summary(), normalizeBannerConfig({ maxModels: 1 }));
     expect(svg).toContain('claude-sonnet-4');
     expect(svg).not.toContain('gpt-5');
   });
 
-  it('uses the selected currency and full token format', () => {
+  it('선택한 화폐와 전체 토큰 표기를 사용한다', () => {
     const svg = renderBannerSvg(summary(), normalizeBannerConfig({ currency: 'KRW', tokenFormat: 'full' }));
     expect(svg).toContain('₩17,250');
     expect(svg).toContain('1,234,567');
@@ -119,7 +122,7 @@ describe('renderBannerSvg', () => {
 });
 
 describe('buildHeatmapGrid', () => {
-  it('ends on today and assigns levels', () => {
+  it('오늘로 끝나고 단계별 색 수준을 매긴다', () => {
     const grid = buildHeatmapGrid(summary().daily, '2026-12-04', 4);
     expect(grid.weeks).toHaveLength(4);
     const cells = grid.weeks.flat();

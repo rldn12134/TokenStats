@@ -7,21 +7,21 @@ export interface HeatmapCell {
   tokens: number;
   costUsd: number;
   level: 0 | 1 | 2 | 3 | 4;
-  /** Day after `todayKey`: rendered as an empty slot. */
+  /** `todayKey` 이후의 날. 빈 칸으로 표시한다. */
   future: boolean;
 }
 
 export interface HeatmapGrid {
-  /** columns (weeks) of 7 cells, Sunday first */
+  /** 주 단위 열(7칸, 일요일부터) */
   weeks: HeatmapCell[][];
   maxTokens: number;
   totalTokens: number;
   activeDays: number;
-  /** Month label positions: week index -> label */
+  /** 월 라벨 위치: 주 인덱스 -> 라벨 */
   months: { week: number; label: string }[];
 }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTHS = ['1월', '2월', '3월', '4월', '5월', '6월', '7월', '8월', '9월', '10월', '11월', '12월'];
 
 export function shiftDateKey(key: string, days: number): string {
   return new Date(Date.parse(`${key}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);

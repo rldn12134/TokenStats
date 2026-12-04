@@ -5,13 +5,13 @@ export const BANNER_SECTIONS = ['tokens', 'cost', 'activeTime', 'models', 'model
 export type BannerSection = (typeof BANNER_SECTIONS)[number];
 
 export const BANNER_SECTION_LABELS: Record<BannerSection, string> = {
-  tokens: 'Total tokens',
-  cost: 'Cost',
-  activeTime: 'Active time',
-  models: 'Models used',
-  modelRank: 'Model ranking',
-  modelTokens: 'Tokens per model',
-  graph: 'Activity graph'
+  tokens: '총 토큰',
+  cost: '비용',
+  activeTime: '활성 시간',
+  models: '사용 모델',
+  modelRank: '모델 순위',
+  modelTokens: '모델별 토큰',
+  graph: '활동 그래프 (잔디)'
 };
 
 export const BANNER_THEMES = ['dark', 'light', 'auto'] as const;
@@ -80,8 +80,8 @@ function clampInt(value: unknown, min: number, max: number): number | null {
 }
 
 /**
- * Merge untrusted partial config (e.g. stored JSON or a request body) onto a
- * base config. Unknown or invalid values are ignored.
+ * 신뢰할 수 없는 부분 설정(저장된 JSON, 요청 본문 등)을 기본 설정 위에 합친다.
+ * 알 수 없거나 잘못된 값은 무시한다.
  */
 export function normalizeBannerConfig(input: unknown, base: BannerConfig = DEFAULT_BANNER_CONFIG): BannerConfig {
   const source = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>;
@@ -115,7 +115,7 @@ function sectionList(value: string | null): BannerSection[] {
 }
 
 /**
- * Apply URL query overrides:
+ * URL 쿼리로 설정을 덮어쓴다:
  * `theme, accent, period, tokens (compact|full), cost (compact|full),
  * currency, maxModels, weeks, show=a,b, hide=a,b`.
  */
@@ -139,7 +139,7 @@ export function parseBannerQuery(
   return config;
 }
 
-/** Build the smallest query string that turns `base` into `config`. */
+/** `base`를 `config`로 만드는 가장 짧은 쿼리 문자열을 만든다. */
 export function bannerConfigToQuery(config: BannerConfig, base: BannerConfig = DEFAULT_BANNER_CONFIG): string {
   const params = new URLSearchParams();
   if (config.theme !== base.theme) params.set('theme', config.theme);

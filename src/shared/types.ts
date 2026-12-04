@@ -2,10 +2,10 @@ export const PERIOD_KEYS = ['today', 'month', 'last30', 'allTime'] as const;
 export type PeriodKey = (typeof PERIOD_KEYS)[number];
 
 export const PERIOD_LABELS: Record<PeriodKey, string> = {
-  today: 'Today',
-  month: 'This month',
-  last30: 'Last 30 days',
-  allTime: 'All time'
+  today: '오늘',
+  month: '이번 달',
+  last30: '최근 30일',
+  allTime: '전체 기간'
 };
 
 export function isPeriodKey(value: unknown): value is PeriodKey {
@@ -36,7 +36,7 @@ export interface TokenComponents {
   cacheReadTokens: number;
   cacheWriteTokens: number;
   reasoningTokens: number;
-  /** Total tokens of the sessions these components were measured from. */
+  /** 구성 비율을 계산한 세션들의 총 토큰 수. */
   measuredTokens: number;
 }
 
@@ -65,7 +65,7 @@ export interface ProjectSummary {
   activeTimeMs: number | null;
   models: ModelUsage[];
   clients: ClientUsage[];
-  /** Daily totals ending today (oldest first), used for the activity graph. */
+  /** 오늘까지의 일별 합계(오래된 순). 활동 그래프에 사용. */
   daily: DailyPoint[];
   updatedAt: string | null;
 }
@@ -84,9 +84,9 @@ export interface ProjectDetail extends ProjectSummary {
   periodTotals: Record<PeriodKey, PeriodTotals>;
   tokenComponents: TokenComponents;
   recentSessions: SessionSummary[];
-  /** Daily points for the selected period, used for the trend chart. */
+  /** 선택한 기간의 일별 데이터. 추이 차트에 사용. */
   trend: DailyPoint[];
-  /** Only present for admins. */
+  /** 관리자에게만 포함됨. */
   folders?: FolderRef[];
 }
 

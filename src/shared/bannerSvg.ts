@@ -6,7 +6,8 @@ import { PERIOD_LABELS, type ProjectSummary } from './types';
 export const BANNER_WIDTH = 520;
 const PAD = 20;
 const INNER = BANNER_WIDTH - PAD * 2;
-const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif";
+const FONT =
+  "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', Helvetica, Arial, sans-serif";
 
 const THEMES = {
   dark: { bg: '#0d1117', border: '#30363d', text: '#e6edf3', muted: '#8b949e', empty: '#161b22', track: '#21262d' },
@@ -60,13 +61,13 @@ interface Section {
 function statsSection(summary: ProjectSummary, config: BannerConfig): Section | null {
   const stats: { label: string; value: string; testId?: string; accent?: boolean }[] = [];
   if (config.show.tokens) {
-    stats.push({ label: 'Tokens', value: formatTokens(summary.tokens, config.tokenFormat), accent: true });
+    stats.push({ label: '토큰', value: formatTokens(summary.tokens, config.tokenFormat), accent: true });
   }
   if (config.show.cost) {
-    stats.push({ label: 'Cost', value: formatCost(summary.costUsd, config.currency, config.costFormat) });
+    stats.push({ label: '비용', value: formatCost(summary.costUsd, config.currency, config.costFormat) });
   }
   if (config.show.activeTime && summary.activeTimeMs !== null) {
-    stats.push({ label: 'Active time', value: formatDuration(summary.activeTimeMs), testId: 'active-time-stat' });
+    stats.push({ label: '활성 시간', value: formatDuration(summary.activeTimeMs), testId: 'active-time-stat' });
   }
   if (!stats.length) return null;
   const column = INNER / stats.length;
@@ -96,7 +97,7 @@ function modelsSection(summary: ProjectSummary, config: BannerConfig): Section |
   return {
     height: 20 + models.length * rowHeight,
     render: (top) => {
-      let out = `<text x="${PAD}" y="${top + 11}" font-size="11" class="muted">Models</text>`;
+      let out = `<text x="${PAD}" y="${top + 11}" font-size="11" class="muted">사용 모델</text>`;
       models.forEach((model, i) => {
         const y = top + 20 + i * rowHeight;
         const values = config.show.modelTokens
@@ -123,7 +124,7 @@ function modelsSection(summary: ProjectSummary, config: BannerConfig): Section |
 function graphSection(summary: ProjectSummary, config: BannerConfig, todayKey: string): Section | null {
   if (!config.show.graph) return null;
   const gap = 2;
-  // Fill the banner width; cap the cell size for short ranges and center the grid.
+  // 배너 너비를 채우되, 기간이 짧으면 칸 크기를 제한하고 가운데 정렬한다.
   const cell = Math.min(15, Math.floor(((INNER + gap) / config.weeks - gap) * 10) / 10);
   const grid = buildHeatmapGrid(summary.daily, todayKey, config.weeks);
   const step = cell + gap;
@@ -133,8 +134,8 @@ function graphSection(summary: ProjectSummary, config: BannerConfig, todayKey: s
     render: (top) => {
       let out =
         `<g data-testid="activity-heatmap">` +
-        `<text x="${PAD}" y="${top + 11}" font-size="11" class="muted">Activity</text>` +
-        `<text x="${PAD + INNER}" y="${top + 11}" font-size="11" text-anchor="end" class="muted">${grid.activeDays} active days</text>`;
+        `<text x="${PAD}" y="${top + 11}" font-size="11" class="muted">활동</text>` +
+        `<text x="${PAD + INNER}" y="${top + 11}" font-size="11" text-anchor="end" class="muted">활동 ${grid.activeDays}일</text>`;
       const gridTop = top + 20 + 14;
       for (const month of grid.months) {
         out += `<text x="${(left + month.week * step).toFixed(1)}" y="${gridTop - 4}" font-size="9" class="muted">${month.label}</text>`;
@@ -151,7 +152,7 @@ function graphSection(summary: ProjectSummary, config: BannerConfig, todayKey: s
 }
 
 export interface RenderBannerOptions {
-  /** Date the activity graph ends on. Defaults to the last daily point or today (UTC). */
+  /** 활동 그래프의 마지막 날짜. 기본값은 일별 데이터의 마지막 날 또는 오늘(UTC). */
   todayKey?: string;
 }
 
@@ -174,7 +175,7 @@ export function renderBannerSvg(summary: ProjectSummary, config: BannerConfig, o
     y += section.height;
   }
   const height = y + PAD;
-  const title = `${summary.name} — ${formatTokens(summary.tokens, config.tokenFormat)} tokens (${PERIOD_LABELS[summary.period]})`;
+  const title = `${summary.name} — ${formatTokens(summary.tokens, config.tokenFormat)} 토큰 (${PERIOD_LABELS[summary.period]})`;
 
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${BANNER_WIDTH}" height="${height}" viewBox="0 0 ${BANNER_WIDTH} ${height}" class="tsb" role="img" aria-label="${escapeXml(title)}">` +
