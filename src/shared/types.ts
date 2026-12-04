@@ -58,6 +58,8 @@ export interface ProjectSummary {
   slug: string;
   name: string;
   isPublic: boolean;
+  /** 대표 이미지를 바꾼 시각. 이미지가 없으면 null. */
+  iconUpdatedAt: string | null;
   period: PeriodKey;
   tokens: number;
   costUsd: number;
@@ -130,4 +132,6 @@ export interface ProjectGroupInfo {
   bannerConfig: Partial<import('./bannerConfig').BannerConfig>;
   createdAt: string;
   updatedAt: string;
+  /** 대표 이미지를 바꾼 시각. 이미지가 없으면 null. */
+  iconUpdatedAt: string | null;
 }
