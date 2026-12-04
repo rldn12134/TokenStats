@@ -1,22 +1,35 @@
 import Link from 'next/link';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { ProjectCard } from '@/components/home/ProjectCard';
+import { Card, CardContent } from '@/components/ui/card';
+import { SegmentedControl } from '@/components/ui/segmented';
 import { getDb } from '@/server/db/client';
-import { getProjectSummary, listProjectGroups } from '@/server/projects/repository';
-import { formatCost, formatTokens } from '@/shared/formatters';
+import { getProjectSummary, listProjectGroups, todayKeyFor } from '@/server/projects/repository';
+import { PERIOD_LABELS } from '@/shared/types';
 
 export const dynamic = 'force-dynamic';
 
-export default function HomePage() {
+const HOME_PERIODS = (['last30', 'allTime'] as const).map((value) => ({
+  value,
+  label: PERIOD_LABELS[value],
+  href: `/?period=${value}`
+}));
+
+export default async function HomePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const period = (await searchParams).period === 'last30' ? 'last30' : 'allTime';
   const db = getDb();
-  const projects = listProjectGroups(db, { publicOnly: true }).map((group) => getProjectSummary(db, group.slug, 'allTime')!);
+  const todayKey = todayKeyFor();
+  const projects = listProjectGroups(db, { publicOnly: true })
+    .map((group) => getProjectSummary(db, group.slug, period, { todayKey })!)
+    .sort((a, b) => b.tokens - a.tokens);
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-2">
-        <Badge variant="secondary">토큰 관측</Badge>
-        <h1 className="text-3xl font-bold tracking-tight">프로젝트</h1>
-        <p className="text-sm text-muted-foreground">token-monitor로 수집한 프로젝트별 AI 토큰 사용량입니다.</p>
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold tracking-[-0.03em]">프로젝트</h1>
+          <p className="mt-1 text-sm text-muted-foreground">token-monitor로 모은 프로젝트별 AI 토큰 사용량</p>
+        </div>
+        <SegmentedControl aria-label="기간" value={period} options={HOME_PERIODS} />
       </div>
       {projects.length === 0 ? (
         <Card>
@@ -25,37 +38,10 @@ export default function HomePage() {
           </CardContent>
         </Card>
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2">
-          {projects.map((project) => (
-            <li key={project.slug}>
-              <Link
-                href={`/p/${project.slug}`}
-                className="block rounded-xl outline-none transition focus-visible:ring-3 focus-visible:ring-ring/50"
-              >
-                <Card className="h-full transition-colors hover:border-primary/70 hover:bg-card/90">
-                  <CardHeader>
-                    <CardTitle>{project.name}</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="grid grid-cols-2 gap-4 text-sm">
-                      <div>
-                        <div className="text-muted-foreground">토큰</div>
-                        <div className="text-xl font-bold text-primary">{formatTokens(project.tokens)}</div>
-                      </div>
-                      <div>
-                        <div className="text-muted-foreground">비용</div>
-                        <div className="text-xl font-bold">{formatCost(project.costUsd)}</div>
-                      </div>
-                      {project.models[0] && (
-                        <div className="col-span-2 min-w-0">
-                          <div className="text-muted-foreground">주요 모델</div>
-                          <div className="truncate text-base font-semibold">{project.models[0].model}</div>
-                        </div>
-                      )}
-                    </div>
-                  </CardContent>
-                </Card>
-              </Link>
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {projects.map((project, index) => (
+            <li key={project.slug} className="min-w-0">
+              <ProjectCard project={project} todayKey={todayKey} index={index} />
             </li>
           ))}
         </ul>
