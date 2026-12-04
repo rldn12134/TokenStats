@@ -5,7 +5,10 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { SegmentedControl } from '@/components/ui/segmented';
 import { Select, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 describe('UI 기본 컴포넌트', () => {
   it('버튼 변형, 데이터 슬롯, 비활성 상태, 사용자 클래스를 렌더링한다', () => {
@@ -53,5 +56,21 @@ describe('UI 기본 컴포넌트', () => {
 
     expect(html).toContain('data-slot="select-trigger"');
     expect(html).toContain('기간');
+  });
+
+  it('탭, 스위치, 세그먼트 컨트롤을 데이터 슬롯과 상태로 렌더링한다', () => {
+    const tabs = renderToStaticMarkup(createElement(Tabs, { value: 'a' },
+      createElement(TabsList, null, createElement(TabsTrigger, { value: 'a' }, '프로젝트'))));
+    expect(tabs).toContain('data-slot="tabs-trigger"');
+    expect(tabs).toContain('aria-selected="true"');
+    const sw = renderToStaticMarkup(createElement(Switch, { checked: true, 'aria-label': '공개' }));
+    expect(sw).toContain('role="switch"');
+    expect(sw).toContain('aria-checked="true"');
+    const seg = renderToStaticMarkup(createElement(SegmentedControl, {
+      value: 'b', 'aria-label': '기간',
+      options: [{ value: 'a', label: '오늘' }, { value: 'b', label: '전체 기간', href: '/?period=allTime' }]
+    }));
+    expect(seg).toContain('href="/?period=allTime"');
+    expect(seg.match(/data-state="on"/g)).toHaveLength(1);
   });
 });

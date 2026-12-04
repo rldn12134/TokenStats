@@ -1,47 +1,128 @@
 @import 'tailwindcss';
 
 @theme {
-  --color-background: #070a13;
-  --color-foreground: #eef4ff;
-  --color-card: #0d1322;
-  --color-card-foreground: #eef4ff;
-  --color-popover: #101827;
-  --color-popover-foreground: #eef4ff;
-  --color-primary: #43e06f;
-  --color-primary-foreground: #031108;
-  --color-secondary: #182234;
-  --color-secondary-foreground: #dbe7ff;
-  --color-muted: #141d2d;
-  --color-muted-foreground: #94a3b8;
-  --color-accent: #17263c;
-  --color-accent-foreground: #e6f0ff;
+  --font-sans: var(--font-figtree), var(--font-pretendard), sans-serif;
+
+  --color-background: #000000;
+  --color-foreground: #f4f6f9;
+  --color-card: #08090b;
+  --color-card-foreground: #f4f6f9;
+  --color-popover: #0e1014;
+  --color-popover-foreground: #f4f6f9;
+  --color-primary: #2f7bff;
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #0e1014;
+  --color-secondary-foreground: #f4f6f9;
+  --color-muted: #0e1014;
+  --color-muted-foreground: #8d939e;
+  --color-accent: #1b1e24;
+  --color-accent-foreground: #f4f6f9;
   --color-destructive: #fb7185;
   --color-destructive-foreground: #fff1f2;
-  --color-border: #263246;
-  --color-input: #334155;
-  --color-ring: #43e06f;
+  --color-border: #1b1e24;
+  --color-input: #272b33;
+  --color-ring: #2f7bff;
 
-  --color-canvas: #070a13;
-  --color-panel: #0d1322;
-  --color-edge: #263246;
-  --color-ink: #eef4ff;
-  --color-dim: #94a3b8;
-  --color-brand: #43e06f;
+  --color-canvas: #000000;
+  --color-panel: #08090b;
+  --color-panel-2: #0e1014;
+  --color-edge: #1b1e24;
+  --color-line-strong: #272b33;
+  --color-ink: #f4f6f9;
+  --color-dim: #8d939e;
+  --color-brand: #2f7bff;
+  --color-primary-soft: rgba(47, 123, 255, 0.14);
+  --color-primary-bright: #6aa6ff;
+
+  --animate-fade-up: fade-up 300ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-cell-in: cell-in 380ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-reveal-x: reveal-x 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-grow-x: grow-x 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-fade-in: fade-in 250ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes cell-in {
+    from {
+      opacity: 0;
+      transform: scale(0.3);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes reveal-x {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+
+  @keyframes grow-x {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: none;
+    }
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+
+/* SVG 요소도 자기 상자를 기준으로 커지도록 변형 기준점을 정한다. */
+@utility animate-cell-in {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@utility animate-grow-x {
+  transform-box: fill-box;
+  transform-origin: left;
 }
 
 html {
   color-scheme: dark;
+  background: var(--color-canvas);
 }
 
 body {
-  background:
-    radial-gradient(circle at top left, rgba(67, 224, 111, 0.12), transparent 32rem),
-    radial-gradient(circle at top right, rgba(88, 166, 255, 0.08), transparent 28rem),
-    var(--color-canvas);
+  /* 화면 위쪽의 파란 빛 번짐. 좁은 화면에서도 상자 끝에서 잘리지 않도록 너비에 하한을 둔다. */
+  background: radial-gradient(ellipse at top, rgba(47, 123, 255, 0.16), transparent 40rem) top center / max(100%, 80rem) 48rem
+    no-repeat;
   color: var(--color-ink);
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', Helvetica, Arial, sans-serif;
+  font-family: var(--font-sans);
 }
 
 ::selection {
   background: color-mix(in srgb, var(--color-brand) 35%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }
