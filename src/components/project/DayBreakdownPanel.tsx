@@ -1,0 +1,158 @@
+'use client';
+
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { RankingList } from '@/components/charts/RankingList';
+import { cn } from '@/lib/utils';
+import {
+  formatCost,
+  formatDayTitle,
+  formatFullNumber,
+  formatPercent,
+  formatTokens,
+  type CurrencyCode
+} from '@/shared/formatters';
+import { modelColor, TOKEN_KIND_COLORS } from '@/shared/modelColors';
+import type { DayDetail } from '@/shared/types';
+import { SessionTable } from './SessionTable';
+
+function SubLabel({ children }: { children: ReactNode }) {
+  return <div className="mt-4 mb-2 text-xs text-muted-foreground">{children}</div>;
+}
+
+function CellBox({ label, children, color }: { label: string; children: ReactNode; color?: string }) {
+  return (
+    <div className="min-w-0 bg-panel px-3 py-2.5" style={color ? { boxShadow: `inset 2px 0 0 ${color}` } : undefined}>
+      <div className="text-xs text-muted-foreground">{label}</div>
+      {children}
+    </div>
+  );
+}
+
+function DayContent({ day, currency, isAdmin }: { day: DayDetail; currency: CurrencyCode; isAdmin: boolean }) {
+  const components = day.tokenComponents;
+  // 비율은 토큰 구성 막대와 같은 규칙이다. 추론은 출력에 포함될 수 있어 값만 보여준다.
+  const kinds = [
+    { kind: 'input', label: '입력', tokens: components.inputTokens },
+    { kind: 'output', label: '출력', tokens: components.outputTokens },
+    { kind: 'cacheRead', label: '캐시 읽기', tokens: components.cacheReadTokens },
+    { kind: 'cacheWrite', label: '캐시 쓰기', tokens: components.cacheWriteTokens }
+  ] as const;
+  const kindTotal = kinds.reduce((sum, row) => sum + row.tokens, 0);
+
+  return (
+    <>
+      <div className="grid grid-cols-3 gap-px overflow-hidden rounded-[10px] border border-border bg-border">
+        <CellBox label="총 토큰">
+          <div className="truncate text-lg font-bold tabular-nums" title={formatTokens(day.tokens, 'full')}>
+            {formatTokens(day.tokens)}
+          </div>
+        </CellBox>
+        <CellBox label="비용">
+          <div className="truncate text-lg font-bold tabular-nums">{formatCost(day.costUsd, currency)}</div>
+          {day.unpricedTokens > 0 && (
+            <div className="truncate text-xs text-faint">가격 정보 없는 토큰 {formatTokens(day.unpricedTokens)}</div>
+          )}
+        </CellBox>
+        <CellBox label="메시지">
+          <div className="truncate text-lg font-bold tabular-nums">{formatFullNumber(day.messageCount)}</div>
+        </CellBox>
+      </div>
+
+      <SubLabel>토큰 종류</SubLabel>
+      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-[10px] border border-border bg-border sm:grid-cols-5">
+        {kinds.map((row) => (
+          <CellBox key={row.kind} label={row.label} color={TOKEN_KIND_COLORS[row.kind]}>
+            <div className="truncate text-[15px] font-bold tabular-nums">{formatTokens(row.tokens)}</div>
+            {kindTotal > 0 && <div className="text-xs tabular-nums text-faint">{formatPercent(row.tokens / kindTotal)}</div>}
+          </CellBox>
+        ))}
+        <CellBox label="추론" color={TOKEN_KIND_COLORS.reasoning}>
+          <div className="truncate text-[15px] font-bold tabular-nums">{formatTokens(components.reasoningTokens)}</div>
+        </CellBox>
+      </div>
+
+      <div className="grid gap-x-8 md:grid-cols-2">
+        <div className="min-w-0">
+          <SubLabel>모델</SubLabel>
+          <RankingList
+            items={day.models.map((m) => ({ name: m.model, tokens: m.tokens, share: m.share, color: modelColor(m.model) }))}
+            emptyText="이 날의 모델 데이터가 없습니다."
+          />
+        </div>
+        <div className="min-w-0">
+          <SubLabel>클라이언트</SubLabel>
+          <RankingList
+            items={day.clients.map((c) => ({ name: c.client, tokens: c.tokens, share: c.share }))}
+            emptyText="이 날의 클라이언트 데이터가 없습니다."
+          />
+        </div>
+      </div>
+
+      <SubLabel>세션</SubLabel>
+      <SessionTable sessions={day.sessions} currency={currency} isAdmin={isAdmin} emptyText="이 날에 기록된 세션이 없습니다." />
+    </>
+  );
+}
+
+/** 잔디에서 고른 날의 상세. 높이는 부드럽게 바뀌고 내용은 교차 전환된다. */
+export function DayBreakdownPanel({
+  day,
+  date,
+  loading,
+  currency,
+  isAdmin
+}: {
+  day: DayDetail | null;
+  date: string;
+  loading: boolean;
+  currency: CurrencyCode;
+  isAdmin: boolean;
+}) {
+  const innerRef = useRef<HTMLDivElement>(null);
+  // 측정 전(서버 렌더 포함)에는 높이를 정하지 않아 내용 높이를 그대로 따른다.
+  const [height, setHeight] = useState<number | null>(null);
+
+  useEffect(() => {
+    const inner = innerRef.current;
+    if (!inner || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => setHeight(inner.offsetHeight));
+    observer.observe(inner);
+    return () => observer.disconnect();
+  }, []);
+
+  // 새 날짜를 불러오는 동안에는 이전 날의 제목과 내용을 함께 유지해 서로 어긋나지 않게 한다.
+  const stale = day !== null && day.date !== date;
+  const shownDate = stale && loading ? day.date : date;
+  const shown = stale && !loading ? null : day;
+  const empty = shown === null || (shown.tokens === 0 && shown.sessions.length === 0);
+
+  return (
+    <section
+      data-slot="panel"
+      aria-busy={loading}
+      className={cn('min-w-0 rounded-[14px] border border-border bg-panel transition-opacity', loading && 'opacity-60')}
+    >
+      <div
+        className="overflow-hidden"
+        style={{ height: height ?? undefined, transition: 'height 300ms cubic-bezier(0.2, 0.7, 0.2, 1)' }}
+      >
+        <div ref={innerRef} className="px-5 pt-[18px] pb-5">
+          <div key={shownDate} className="animate-fade-in">
+            <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <div className="text-xs text-muted-foreground">선택한 날</div>
+                <h2 className="text-[17px] font-bold">{formatDayTitle(shownDate)}</h2>
+              </div>
+              <span className="text-xs text-muted-foreground">잔디에서 다른 날짜를 누르면 바뀝니다</span>
+            </div>
+            {empty ? (
+              <p className="py-6 text-center text-sm text-muted-foreground">이 날은 기록된 사용량이 없습니다</p>
+            ) : (
+              <DayContent day={shown} currency={currency} isAdmin={isAdmin} />
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
