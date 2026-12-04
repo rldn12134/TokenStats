@@ -119,6 +119,36 @@ body {
   background: color-mix(in srgb, var(--color-brand) 35%, transparent);
 }
 
+/*
+ * 머리글 맨 아래의 이동 진행 막대. 움직이는 것은 transform과 opacity뿐이다.
+ * 동작 줄이기에서는 아래의 전역 규칙이 전환을 꺼서 움직임 없이 나타났다 사라진다.
+ */
+[data-slot='navigation-progress'] {
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: var(--color-primary);
+  box-shadow: 0 0 8px rgba(47, 123, 255, 0.6);
+  pointer-events: none;
+  opacity: 0;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+[data-slot='navigation-progress'][data-state='loading'] {
+  opacity: 1;
+  transform: scaleX(0.85);
+  transition: transform 8s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+[data-slot='navigation-progress'][data-state='done'] {
+  opacity: 0;
+  transform: scaleX(1);
+  transition:
+    transform 200ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    opacity 200ms linear 200ms;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,
