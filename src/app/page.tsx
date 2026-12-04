@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { getDb } from '@/server/db/client';
 import { getProjectSummary, listProjectGroups } from '@/server/projects/repository';
 import { formatCost, formatTokens } from '@/shared/formatters';
@@ -11,39 +13,48 @@ export default function HomePage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">프로젝트</h1>
-        <p className="mt-1 text-sm text-dim">token-monitor로 수집한 프로젝트별 AI 토큰 사용량입니다.</p>
+      <div className="space-y-2">
+        <Badge variant="secondary">토큰 관측</Badge>
+        <h1 className="text-3xl font-bold tracking-tight">프로젝트</h1>
+        <p className="text-sm text-muted-foreground">token-monitor로 수집한 프로젝트별 AI 토큰 사용량입니다.</p>
       </div>
       {projects.length === 0 ? (
-        <p className="rounded-lg border border-edge bg-panel p-6 text-sm text-dim">
+        <Card>
+          <CardContent className="pt-5 text-sm text-muted-foreground">
           아직 공개된 프로젝트가 없습니다. <Link href="/admin" className="underline">관리자 페이지</Link>에서 프로젝트를 만들어 보세요.
-        </p>
+          </CardContent>
+        </Card>
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2">
           {projects.map((project) => (
             <li key={project.slug}>
               <Link
                 href={`/p/${project.slug}`}
-                className="block rounded-lg border border-edge bg-panel p-5 transition hover:border-brand"
+                className="block rounded-xl outline-none transition focus-visible:ring-3 focus-visible:ring-ring/50"
               >
-                <div className="font-semibold">{project.name}</div>
-                <div className="mt-3 flex gap-6 text-sm">
-                  <div>
-                    <div className="text-dim">토큰</div>
-                    <div className="text-lg font-bold text-brand">{formatTokens(project.tokens)}</div>
-                  </div>
-                  <div>
-                    <div className="text-dim">비용</div>
-                    <div className="text-lg font-bold">{formatCost(project.costUsd)}</div>
-                  </div>
-                  {project.models[0] && (
-                    <div className="min-w-0">
-                      <div className="text-dim">주요 모델</div>
-                      <div className="truncate text-lg font-bold">{project.models[0].model}</div>
+                <Card className="h-full transition-colors hover:border-primary/70 hover:bg-card/90">
+                  <CardHeader>
+                    <CardTitle>{project.name}</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid grid-cols-2 gap-4 text-sm">
+                      <div>
+                        <div className="text-muted-foreground">토큰</div>
+                        <div className="text-xl font-bold text-primary">{formatTokens(project.tokens)}</div>
+                      </div>
+                      <div>
+                        <div className="text-muted-foreground">비용</div>
+                        <div className="text-xl font-bold">{formatCost(project.costUsd)}</div>
+                      </div>
+                      {project.models[0] && (
+                        <div className="col-span-2 min-w-0">
+                          <div className="text-muted-foreground">주요 모델</div>
+                          <div className="truncate text-base font-semibold">{project.models[0].model}</div>
+                        </div>
+                      )}
                     </div>
-                  )}
-                </div>
+                  </CardContent>
+                </Card>
               </Link>
             </li>
           ))}

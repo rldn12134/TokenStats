@@ -2,6 +2,9 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { LocalDateTime } from '@/components/LocalDateTime';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { api } from './api';
 import type { SyncReport, SyncStatus } from '@/server/sync/hubWorker';
 
@@ -40,11 +43,11 @@ export function SyncStatusPanel({ initial, onSynced }: { initial: SyncStatus; on
 
   const last = status?.lastSync;
   return (
-    <section className="rounded-lg border border-edge bg-panel p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between gap-3">
         <div>
-          <h2 className="font-semibold">Hub 동기화</h2>
-          <p className="mt-1 text-sm text-dim">
+          <CardTitle>Hub 동기화</CardTitle>
+          <p className="mt-1 text-sm text-muted-foreground">
             {!status
               ? '불러오는 중…'
               : !status.configured
@@ -52,42 +55,41 @@ export function SyncStatusPanel({ initial, onSynced }: { initial: SyncStatus; on
                 : `${status.hubUrl} · ${status.streamConnected ? '실시간 스트림 연결됨' : '주기적 확인 중'}`}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={syncNow}
-          disabled={pending || !status?.configured}
-          className="rounded-md border border-edge px-3 py-1.5 text-sm hover:border-brand disabled:opacity-50"
-        >
+        <Button type="button" onClick={syncNow} disabled={pending || !status?.configured} variant="outline">
           {pending ? '동기화 중…' : '지금 동기화'}
-        </button>
-      </div>
-      {last && (
-        <dl className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-          <div>
-            <dt className="text-dim">마지막 시도</dt>
-            <dd>
-              <LocalDateTime value={last.at} />
-            </dd>
-          </div>
-          <div>
-            <dt className="text-dim">결과</dt>
-            <dd className={last.ok ? 'text-brand' : 'text-red-400'}>{last.ok ? '성공' : '실패'}</dd>
-          </div>
-          <div>
-            <dt className="text-dim">기기</dt>
-            <dd>{last.devices}</dd>
-          </div>
-          <div>
-            <dt className="text-dim">마지막 성공</dt>
-            <dd>
-              <LocalDateTime value={status?.lastSuccessAt} />
-            </dd>
-          </div>
-        </dl>
-      )}
-      {(error || (last && !last.ok && last.error)) && (
-        <p className="mt-3 text-sm text-red-400">{error ?? last?.error}</p>
-      )}
-    </section>
+        </Button>
+      </CardHeader>
+      <CardContent>
+        {last && (
+          <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+            <div>
+              <dt className="text-muted-foreground">마지막 시도</dt>
+              <dd>
+                <LocalDateTime value={last.at} />
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">결과</dt>
+              <dd>
+                <Badge variant={last.ok ? 'default' : 'destructive'}>{last.ok ? '성공' : '실패'}</Badge>
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">기기</dt>
+              <dd>{last.devices}</dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">마지막 성공</dt>
+              <dd>
+                <LocalDateTime value={status?.lastSuccessAt} />
+              </dd>
+            </div>
+          </dl>
+        )}
+        {(error || (last && !last.ok && last.error)) && (
+          <p className="mt-3 text-sm text-destructive">{error ?? last?.error}</p>
+        )}
+      </CardContent>
+    </Card>
   );
 }
