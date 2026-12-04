@@ -9,38 +9,33 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Panel } from '@/components/project/Panel';
 import { api, removeIcon, uploadIcon } from './api';
 import type { AdminProject } from './adminTabs';
+import { editorRefillMode, formFor, resyncEditorForm, sameForm, type EditorForm, type EditorTarget } from './editorForm';
 import { IconField, type PendingIcon } from './IconField';
 import { formatTokens } from '@/shared/formatters';
 import { slugify } from '@/shared/projectKey';
 import type { DiscoveredFolder, ProjectGroupInfo } from '@/shared/types';
-
-type Form = { selected: Set<string>; name: string; slug: string; isPublic: boolean };
-
-function formFor(project: AdminProject | null): Form {
-  return {
-    selected: new Set(project?.folders.map((f) => f.key) ?? []),
-    name: project?.name ?? '',
-    slug: project?.slug ?? '',
-    isPublic: project?.isPublic ?? false
-  };
-}
 
 /** 폴더를 골라 프로젝트를 만들거나 고치는 탭. `editingSlug`가 null이면 새 프로젝트다. */
 export function ProjectEditorTab({
   projects,
   folders,
   editingSlug,
+  editRequest,
   onSaved,
   onCancel
 }: {
   projects: AdminProject[];
   folders: DiscoveredFolder[];
   editingSlug: string | null;
-  onSaved: (slug: string) => Promise<void> | void;
+  /** "수정"이나 "새 프로젝트"를 누를 때마다 늘어나는 값. 같은 프로젝트라도 폼을 새로 채운다. */
+  editRequest: number;
+  onSaved: (slug: string, previousSlug: string | null) => Promise<void> | void;
   onCancel: () => void;
 }) {
   const editing = editingSlug ? (projects.find((p) => p.slug === editingSlug) ?? null) : null;
-  const [form, setForm] = useState<Form>(() => formFor(editing));
+  const [form, setForm] = useState<EditorForm>(() => formFor(editing));
+  // 폼을 채울 때 쓴 프로젝트 값. 밖에서 값이 바뀌면 건드리지 않은 항목만 맞춘다.
+  const [baseline, setBaseline] = useState<EditorForm>(() => formFor(editing));
   const [icon, setIcon] = useState<PendingIcon>({ kind: 'none' });
   const [filter, setFilter] = useState('');
   const [showAssigned, setShowAssigned] = useState(false);
@@ -49,21 +44,28 @@ export function ProjectEditorTab({
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   // 폼을 마지막으로 채운 대상과, 방금 저장해서 바뀐 대상을 기억한다.
-  const [filledFor, setFilledFor] = useState<string | null>(editingSlug);
+  const [filled, setFilled] = useState<EditorTarget>({ slug: editingSlug, request: editRequest });
   const [savedSlug, setSavedSlug] = useState<string | null>(null);
 
-  // 다른 프로젝트를 고르면 폼을 그 프로젝트 값으로 다시 채운다.
-  if (filledFor !== editingSlug) {
-    setFilledFor(editingSlug);
-    setForm(formFor(editing));
-    setIcon({ kind: 'none' });
-    // 저장 결과로 대상이 바뀐 경우에는 저장 결과 문구를 남긴다.
-    if (editingSlug === null || editingSlug !== savedSlug) {
+  const latest = formFor(editing);
+  const mode = editorRefillMode(filled, { slug: editingSlug, request: editRequest }, savedSlug);
+  if (mode !== 'keep') {
+    // 다른 프로젝트를 고르거나 "수정"을 다시 누르면 그 프로젝트의 현재 값으로 다시 채운다.
+    setFilled({ slug: editingSlug, request: editRequest });
+    setForm(latest);
+    setBaseline(latest);
+    setSavedSlug(null);
+    // 직접 저장해서 대상이 바뀐 경우(생성, 슬러그 변경)에는 대기 중인 이미지와 저장 결과 문구를 남긴다.
+    if (mode === 'reset') {
+      setIcon({ kind: 'none' });
       setError(null);
       setIconError(null);
       setNotice(null);
     }
-    setSavedSlug(null);
+  } else if (!sameForm(latest, baseline)) {
+    // 목록에서 공개를 바꾸는 등 편집 중인 프로젝트 값이 바뀌었다.
+    setForm(resyncEditorForm(form, baseline, latest));
+    setBaseline(latest);
   }
 
   const { selected, name, slug, isPublic } = form;
@@ -78,7 +80,7 @@ export function ProjectEditorTab({
     });
   }, [folders, filter, showAssigned, editingSlug, selected]);
 
-  function update(patch: Partial<Form>) {
+  function update(patch: Partial<EditorForm>) {
     setForm((current) => ({ ...current, ...patch }));
   }
 
@@ -129,7 +131,7 @@ export function ProjectEditorTab({
     setSavedSlug(saved.slug);
     if (!failure) setIcon({ kind: 'none' });
     try {
-      await onSaved(saved.slug);
+      await onSaved(saved.slug, editingSlug);
     } finally {
       setPending(false);
     }

@@ -63,7 +63,8 @@ export function IconField({
 
   function remove() {
     setLocalError(null);
-    onChange(iconUpdatedAt ? { kind: 'remove' } : { kind: 'none' });
+    // 새로 고른 파일이 있으면 그 선택만 취소하고, 없으면 지금 이미지를 지우도록 표시한다.
+    onChange(pending.kind === 'file' || !iconUpdatedAt ? { kind: 'none' } : { kind: 'remove' });
   }
 
   const hasImage = pending.kind === 'file' || (pending.kind === 'none' && Boolean(iconUpdatedAt));

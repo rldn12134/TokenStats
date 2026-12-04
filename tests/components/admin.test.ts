@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { filterAdminProjects, parseAdminTab, type AdminProject } from '@/components/admin/adminTabs';
 import { SyncStatusBar } from '@/components/admin/SyncStatusBar';
 import { validateIconFile } from '@/components/admin/IconField';
+import { editorRefillMode, formFor, refreshEditingSlug, resyncEditorForm } from '@/components/admin/editorForm';
 import type { SyncStatus } from '@/server/sync/hubWorker';
 
 function project(name: string, slug: string, labels: string[]): AdminProject {
@@ -85,5 +86,52 @@ describe('대표 이미지 필드', () => {
     expect(validateIconFile({ type: 'image/webp', size: 1 })).toBeNull();
     expect(validateIconFile({ type: 'image/png', size: 524_289 })).toBe('이미지는 512KB 이하여야 합니다');
     expect(validateIconFile({ type: 'image/svg+xml', size: 10 })).toBe('PNG, JPEG, WebP 이미지만 올릴 수 있습니다');
+  });
+});
+
+describe('프로젝트 편집 폼', () => {
+  const a = { ...project('A', 'a', ['a-folder']), isPublic: true };
+
+  it('같은 프로젝트라도 "수정"을 다시 누르면 폼을 새로 채운다', () => {
+    expect(editorRefillMode({ slug: 'a', request: 1 }, { slug: 'a', request: 2 }, null)).toBe('reset');
+    expect(editorRefillMode({ slug: 'a', request: 1 }, { slug: 'a', request: 1 }, null)).toBe('keep');
+    expect(editorRefillMode({ slug: 'a', request: 1 }, { slug: 'b', request: 1 }, null)).toBe('reset');
+  });
+
+  it('직접 저장해서 대상이 바뀌면(생성, 슬러그 변경) 대기 중인 이미지와 문구를 남긴다', () => {
+    // 새 프로젝트 생성
+    expect(editorRefillMode({ slug: null, request: 1 }, { slug: 'new', request: 1 }, 'new')).toBe('afterSave');
+    // 슬러그 변경
+    expect(editorRefillMode({ slug: 'old', request: 1 }, { slug: 'renamed', request: 1 }, 'renamed')).toBe('afterSave');
+    // 저장 중 다른 프로젝트를 고르면 새로 채운다
+    expect(editorRefillMode({ slug: 'old', request: 1 }, { slug: 'other', request: 2 }, 'renamed')).toBe('reset');
+  });
+
+  it('목록에서 공개를 끄면 건드리지 않은 공개 값을 최신으로 맞추고, 고친 값은 남긴다', () => {
+    const baseline = formFor(a);
+    const latest = formFor({ ...a, isPublic: false });
+    const untouched = resyncEditorForm(formFor(a), baseline, latest);
+    expect(untouched.isPublic).toBe(false);
+
+    const edited = { ...formFor(a), name: '새 이름', selected: new Set(['a-folder', 'b-folder']) };
+    const synced = resyncEditorForm(edited, baseline, latest);
+    expect(synced.isPublic).toBe(false);
+    expect(synced.name).toBe('새 이름');
+    expect([...synced.selected]).toEqual(['a-folder', 'b-folder']);
+
+    const flipped = resyncEditorForm({ ...formFor(a), isPublic: false }, baseline, { ...latest, isPublic: true });
+    expect(flipped.isPublic).toBe(false);
+  });
+
+  it('저장 후 대상은 저장한 프로젝트일 때만 새 슬러그로 옮긴다', () => {
+    const exists = (slug: string) => ['renamed', 'b', 'new'].includes(slug);
+    expect(refreshEditingSlug('old', exists, { from: 'old', to: 'renamed' })).toBe('renamed');
+    expect(refreshEditingSlug(null, exists, { from: null, to: 'new' })).toBe('new');
+    // 저장 중 다른 "수정"을 골랐으면 그대로 둔다
+    expect(refreshEditingSlug('b', exists, { from: 'old', to: 'renamed' })).toBe('b');
+    expect(refreshEditingSlug('b', exists, { from: null, to: 'new' })).toBe('b');
+    // 사라진 프로젝트는 새 프로젝트로 돌린다
+    expect(refreshEditingSlug('gone', exists)).toBeNull();
+    expect(refreshEditingSlug('b', exists)).toBe('b');
   });
 });
