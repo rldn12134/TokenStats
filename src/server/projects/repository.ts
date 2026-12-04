@@ -6,11 +6,13 @@ import { createModelAliasResolver, type ModelAliasResolver } from '@/shared/mode
 import { canonicalProjectKey, isValidSlug, slugify } from '@/shared/projectKey';
 import { getModelAliasSettings } from '../sync/modelAliasSettings';
 import {
+  OTHER_MODEL_LABEL,
   PERIOD_KEYS,
   type ClientUsage,
   type DailyPoint,
   type DiscoveredFolder,
   type FolderRef,
+  type ModelTrend,
   type ModelUsage,
   type PeriodKey,
   type PeriodTotals,
@@ -44,6 +46,8 @@ export class RepositoryError extends Error {
 export const HEATMAP_DAYS = 371;
 const MAX_TREND_DAYS = 370;
 const RECENT_SESSION_LIMIT = 20;
+/** 모델별 추이에서 따로 보여주는 모델 수. 나머지는 '기타'로 묶는다. */
+const TREND_MODEL_LIMIT = 5;
 
 interface GroupRow {
   id: number;
@@ -636,6 +640,43 @@ function trendRange(db: Db, folders: string[], period: PeriodKey, todayKey: stri
   return { from: shiftDateKey(todayKey, -29), to: todayKey };
 }
 
+/** 범위 합계 상위 모델과 나머지('기타')의 일별 토큰. 범위의 모든 날짜를 채운다. */
+function modelTrend(
+  db: Db,
+  folders: string[],
+  range: { from: string; to: string },
+  resolve: ModelAliasResolver | undefined
+): ModelTrend {
+  const byDate = new Map<string, Record<string, number>>();
+  const totals: Record<string, number> = {};
+  if (folders.length) {
+    const rows = db
+      .prepare(
+        `SELECT date, models FROM raw_folder_daily
+         WHERE folder_key IN (${placeholders(folders.length)}) AND date >= ? AND date <= ?`
+      )
+      .all(...folders, range.from, range.to) as { date: string; models: string }[];
+    for (const row of rows) {
+      const usage = parseJson<Record<string, number>>(row.models, {});
+      const day = byDate.get(row.date) ?? {};
+      addInto(day, usage, resolve);
+      byDate.set(row.date, day);
+      addInto(totals, usage, resolve);
+    }
+  }
+  const all = ranked(totals, 'model').map((usage) => usage.model);
+  const top = all.slice(0, TREND_MODEL_LIMIT);
+  const rest = all.slice(TREND_MODEL_LIMIT);
+  const points: ModelTrend['points'] = [];
+  for (let date = range.from; date <= range.to; date = shiftDateKey(date, 1)) {
+    const day = byDate.get(date) ?? {};
+    const values = top.map((model) => day[model] ?? 0);
+    if (rest.length) values.push(rest.reduce((sum, model) => sum + (day[model] ?? 0), 0));
+    points.push({ date, values });
+  }
+  return { models: rest.length ? [...top, OTHER_MODEL_LABEL] : top, points };
+}
+
 export interface DetailOptions extends SummaryOptions {
   includeAdminFields?: boolean;
 }
@@ -667,7 +708,8 @@ export function getProjectDetail(
     periodTotals,
     tokenComponents: tokenComponents(db, folders, range),
     recentSessions: recentSessions(db, folders, range, resolve),
-    trend: summary.daily.filter((point) => point.date >= trend.from && point.date <= trend.to)
+    trend: summary.daily.filter((point) => point.date >= trend.from && point.date <= trend.to),
+    modelTrend: modelTrend(db, folders, trend, resolve)
   };
   if (options.includeAdminFields) {
     detail.folders = group.folders as FolderRef[];
