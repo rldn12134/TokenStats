@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { LocalDateTime } from '@/components/LocalDateTime';
 import { api } from './api';
 import type { SyncReport, SyncStatus } from '@/server/sync/hubWorker';
 
@@ -64,7 +65,9 @@ export function SyncStatusPanel({ initial, onSynced }: { initial: SyncStatus; on
         <dl className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
           <div>
             <dt className="text-dim">마지막 시도</dt>
-            <dd>{new Date(last.at).toLocaleString('ko-KR')}</dd>
+            <dd>
+              <LocalDateTime value={last.at} />
+            </dd>
           </div>
           <div>
             <dt className="text-dim">결과</dt>
@@ -76,7 +79,9 @@ export function SyncStatusPanel({ initial, onSynced }: { initial: SyncStatus; on
           </div>
           <div>
             <dt className="text-dim">마지막 성공</dt>
-            <dd>{status?.lastSuccessAt ? new Date(status.lastSuccessAt).toLocaleString('ko-KR') : '—'}</dd>
+            <dd>
+              <LocalDateTime value={status?.lastSuccessAt} />
+            </dd>
           </div>
         </dl>
       )}

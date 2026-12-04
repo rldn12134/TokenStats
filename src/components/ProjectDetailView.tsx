@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { ActivityHeatmap } from './ActivityHeatmap';
+import { LocalDateTime } from './LocalDateTime';
 import { TrendChart } from './TrendChart';
 import {
   CURRENCY_CODES,
@@ -76,13 +77,6 @@ function Breakdown({ items }: { items: { name: string; tokens: number; share: nu
   );
 }
 
-function formatDateTime(value: string | null): string {
-  if (!value) return '—';
-  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString('ko-KR');
-}
-
 export function ProjectDetailView({
   initial,
   todayKey,
@@ -146,7 +140,12 @@ export function ProjectDetailView({
           <h1 className="text-2xl font-bold">{detail.name}</h1>
           <p className="mt-1 text-xs text-dim">
             {detail.isPublic ? '공개' : '비공개'} 프로젝트
-            {detail.updatedAt ? ` · ${formatDateTime(detail.updatedAt)} 동기화` : ''}
+            {detail.updatedAt && (
+              <>
+                {' · '}
+                <LocalDateTime value={detail.updatedAt} /> 동기화
+              </>
+            )}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -276,7 +275,7 @@ export function ProjectDetailView({
               <tbody>
                 {detail.recentSessions.map((session) => (
                   <tr key={`${session.deviceId}:${session.client}:${session.sessionId}`} className="border-t border-edge">
-                    <td className="py-2 pr-4 whitespace-nowrap">{formatDateTime(session.lastUsedAt)}</td>
+                    <td className="py-2 pr-4 whitespace-nowrap"><LocalDateTime value={session.lastUsedAt} /></td>
                     <td className="py-2 pr-4">{session.client}</td>
                     <td className="max-w-[14rem] truncate py-2 pr-4">{session.models[0]?.model ?? '—'}</td>
                     {isAdmin && <td className="py-2 pr-4">{session.folderLabel}</td>}
