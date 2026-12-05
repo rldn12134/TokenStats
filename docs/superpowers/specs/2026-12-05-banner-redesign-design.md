@@ -104,7 +104,7 @@
 - **제공사 색**: 제공사마다 **한 색**이다. 모델 버전이나 등급(opus, sonnet, mini 등)과 상관없이 같은 제공사 모델은 모두 같은 색이다(사용자 결정).
   - Claude `#d97757`(주황), Gemini `#4f8df8`(파랑).
   - **OpenAI(GPT)는 흑백**(사용자 결정, 초록은 가독성이 떨어짐): 어두운 테마 `#d4d8de`(밝은 회색), 밝은 테마 `#3b4049`(진한 회색).
-  - 나머지(내 결정, 실제 브랜드 색에 가깝게): Grok `#9aa3ae`, DeepSeek `#4d6bfe`, Qwen `#7b61ff`, GLM `#2bb5c9`, Mistral `#f59e0b`, Meta `#1877f2`, Kimi `#a78bfa`, Cursor `#9aa3ae`, Copilot `#c084fc`. 구현자는 어두운·밝은 배경 모두에서 보이도록 미세 조정할 수 있다.
+  - 나머지(사용자가 `mockup-providers.jpg`로 확인하고 그대로 승인): Grok `#9aa3ae`, DeepSeek `#4d6bfe`, Qwen `#7b61ff`, GLM `#2bb5c9`, Mistral `#f59e0b`, Meta `#1877f2`, Kimi `#a78bfa`, Cursor `#9aa3ae`, Copilot `#c084fc`. 구현자는 어두운·밝은 배경 모두에서 보이도록 미세 조정할 수 있다.
 - **모델 색 `modelColor(name, theme = 'dark')` 변경** (`src/shared/modelColors.ts`): 사이트와 배너의 모든 모델 색(아이콘, 색 점, 순위 막대, 누적 차트 층, 범례, 툴팁)이 이 함수 하나를 쓴다.
   - 제공사가 있으면 그 제공사 색(OpenAI만 테마에 따라 다름). 사이트는 어두운 테마만 있으므로 `'dark'` 값을 쓴다.
   - 제공사가 없으면 지금처럼 이름 해시로 10색 팔레트에서 고른다(로고 없는 모델은 기존과 같음).
