@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { BANNER_ACCENTS, BANNER_ACCENT_KEYS, nearestAccent } from '@/shared/bannerAccents';
 import {
   DEFAULT_BANNER_CONFIG,
+  DEFAULT_FOOTER_TEXT,
   bannerConfigToQuery,
   normalizeAccentValue,
   normalizeBannerConfig,
+  normalizeFooterText,
   parseBannerQuery
 } from '@/shared/bannerConfig';
 import { periodPillWidth, textWidth } from '@/shared/banner/parts';
@@ -109,6 +111,28 @@ describe('배너 설정', () => {
     const query = bannerConfigToQuery(config);
     expect(query).toBe('accent=red&currency=EUR&hide=graph');
     expect(parseBannerQuery(new URLSearchParams(query))).toEqual(config);
+  });
+
+  it('하단 문구 기본값과 쿼리, 빈 값으로 제거', () => {
+    expect(DEFAULT_BANNER_CONFIG.footerText).toBe('TokenStats (Made By. rldn12134)');
+    expect(parseBannerQuery(new URLSearchParams('footer=github.com/me')).footerText).toBe('github.com/me');
+    expect(parseBannerQuery(new URLSearchParams('footer=')).footerText).toBe('');
+    expect(parseBannerQuery(new URLSearchParams('')).footerText).toBe(DEFAULT_FOOTER_TEXT);
+  });
+
+  it('하단 문구는 공백·제어 문자를 지우고 60자로 자른다', () => {
+    expect(normalizeFooterText('  a\u0007b  ')).toBe('ab');
+    expect(normalizeFooterText('가'.repeat(70))).toBe('가'.repeat(60));
+    expect(normalizeFooterText('😀'.repeat(61))).toBe('😀'.repeat(60));
+    expect(normalizeFooterText(3)).toBeNull();
+    expect(normalizeBannerConfig({ footerText: 3 }).footerText).toBe(DEFAULT_FOOTER_TEXT);
+  });
+
+  it('하단 문구도 최소 쿼리로 왕복한다', () => {
+    const cfg = { ...DEFAULT_BANNER_CONFIG, footerText: 'a, b & c' };
+    expect(parseBannerQuery(new URLSearchParams(bannerConfigToQuery(cfg))).footerText).toBe('a, b & c');
+    expect(bannerConfigToQuery({ ...DEFAULT_BANNER_CONFIG, footerText: '' })).toBe('footer=');
+    expect(bannerConfigToQuery(DEFAULT_BANNER_CONFIG)).toBe('');
   });
 });
 
