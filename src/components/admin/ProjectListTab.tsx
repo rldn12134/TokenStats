@@ -78,73 +78,76 @@ export function ProjectListTab({
 
       <section data-slot="panel" className="rounded-[14px] border border-border bg-panel px-5 pt-1.5 pb-3">
         {projects.length === 0 ? (
-          <p className="py-4 text-sm text-muted-foreground">
+          <p className="pt-3.5 pb-2 text-sm text-muted-foreground">
             아직 프로젝트가 없습니다. 프로젝트 편집 탭에서 폴더를 선택해 만들어 보세요.
           </p>
         ) : visible.length === 0 ? (
-          <p className="py-4 text-sm text-muted-foreground">일치하는 프로젝트가 없습니다.</p>
+          <p className="pt-3.5 pb-2 text-sm text-muted-foreground">일치하는 프로젝트가 없습니다.</p>
         ) : (
-          <Table>
-            <TableHeader className="text-xs">
-              <TableRow className="hover:bg-transparent">
-                <TableHead className="text-faint">프로젝트</TableHead>
-                <TableHead className="text-faint">폴더</TableHead>
-                <TableHead className="text-right text-faint">전체 토큰</TableHead>
-                <TableHead className="text-faint">세부 정보 공개</TableHead>
-                <TableHead className="text-right text-faint">관리</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {visible.map((project) => (
-                <TableRow key={project.slug}>
-                  <TableCell>
-                    <div className="flex items-center gap-3">
-                      <ProjectIcon name={project.name} slug={project.slug} iconUpdatedAt={project.iconUpdatedAt} size={32} />
-                      <div className="min-w-0">
-                        <div className="font-semibold">{project.name}</div>
-                        <div className="text-xs text-faint">/{project.slug}</div>
-                      </div>
-                    </div>
-                  </TableCell>
-                  <TableCell className="max-w-64 truncate text-muted-foreground">
-                    {project.folders.map((f) => f.label).join(', ')}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">{formatTokens(project.allTimeTokens)}</TableCell>
-                  <TableCell>
-                    <Switch
-                      checked={project.isPublic}
-                      onCheckedChange={() => togglePublic(project)}
-                      disabled={pending}
-                      aria-label={`${project.name} 세부 정보 공개`}
-                    />
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex justify-end gap-1.5">
-                      <Button asChild variant="outline" size="sm">
-                        <AppLink href={`/p/${project.slug}`}>보기</AppLink>
-                      </Button>
-                      <Button type="button" variant="outline" size="sm" onClick={() => onOpenBanner(project.slug)}>
-                        배너
-                      </Button>
-                      <Button type="button" variant="outline" size="sm" onClick={() => onEdit(project.slug)}>
-                        수정
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setDeleting(project)}
-                        disabled={pending}
-                        className="text-destructive hover:text-destructive"
-                      >
-                        삭제
-                      </Button>
-                    </div>
-                  </TableCell>
+          <div className="-mx-5">
+            {/* 표 줄은 패널 양끝까지 채우고, 첫 열과 끝 열만 패널 여백(px-5)을 둬 글자가 가장자리 여백에 맞게 한다. */}
+            <Table className="[&_tr>*:first-child]:pl-5 [&_tr>*:last-child]:pr-5">
+              <TableHeader className="text-xs">
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="text-faint">프로젝트</TableHead>
+                  <TableHead className="text-faint">폴더</TableHead>
+                  <TableHead className="text-right text-faint">전체 토큰</TableHead>
+                  <TableHead className="text-faint">세부 정보 공개</TableHead>
+                  <TableHead className="text-right text-faint">관리</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {visible.map((project) => (
+                  <TableRow key={project.slug}>
+                    <TableCell>
+                      <div className="flex items-center gap-3">
+                        <ProjectIcon name={project.name} slug={project.slug} iconUpdatedAt={project.iconUpdatedAt} size={32} />
+                        <div className="min-w-0">
+                          <div className="font-semibold">{project.name}</div>
+                          <div className="text-xs text-faint">/{project.slug}</div>
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell className="max-w-64 truncate text-muted-foreground">
+                      {project.folders.map((f) => f.label).join(', ')}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">{formatTokens(project.allTimeTokens)}</TableCell>
+                    <TableCell>
+                      <Switch
+                        checked={project.isPublic}
+                        onCheckedChange={() => togglePublic(project)}
+                        disabled={pending}
+                        aria-label={`${project.name} 세부 정보 공개`}
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex justify-end gap-1.5">
+                        <Button asChild variant="outline" size="sm">
+                          <AppLink href={`/p/${project.slug}`}>보기</AppLink>
+                        </Button>
+                        <Button type="button" variant="outline" size="sm" onClick={() => onOpenBanner(project.slug)}>
+                          배너
+                        </Button>
+                        <Button type="button" variant="outline" size="sm" onClick={() => onEdit(project.slug)}>
+                          수정
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setDeleting(project)}
+                          disabled={pending}
+                          className="text-destructive hover:text-destructive"
+                        >
+                          삭제
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         )}
       </section>
 

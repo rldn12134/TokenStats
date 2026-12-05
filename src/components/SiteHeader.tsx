@@ -12,7 +12,8 @@ export function SiteHeader() {
       className="sticky top-0 z-40 border-b border-border bg-black/55 backdrop-blur"
       style={{ viewTransitionName: 'site-header' }}
     >
-      <nav className="flex h-14 items-center gap-7 px-4 sm:px-8">
+      {/* 본문(main)과 같은 폭·여백을 써서 로고와 링크가 아래 내용의 가장자리와 맞는다. */}
+      <nav className="mx-auto flex h-14 max-w-6xl items-center gap-7 px-4">
         <AppLink
           href="/"
           className="flex items-center gap-[9px] rounded-sm text-lg font-extrabold tracking-tight outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
