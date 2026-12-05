@@ -3,6 +3,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { AccentSwatches } from '@/components/admin/AccentSwatches';
 import { BannerBuilder } from '@/components/admin/BannerBuilder';
+import { bannerPreviewPath } from '@/components/admin/bannerPreview';
 import { filterAdminProjects, parseAdminTab, type AdminProject } from '@/components/admin/adminTabs';
 import { SyncStatusBar } from '@/components/admin/SyncStatusBar';
 import { validateIconFile } from '@/components/admin/IconField';
@@ -195,5 +196,20 @@ describe('배너 생성기', () => {
     expect(checkboxDisabled(html, '모델 순위')).toBe(false);
     expect(checkboxDisabled(html, '모델별 토큰')).toBe(false);
     expect(html).not.toContain(CARD_NOTICE);
+  });
+
+  it('미리보기 주소는 쿼리 뒤에 preview 값을 붙인 상대 주소다', () => {
+    expect(bannerPreviewPath('my app', '', 5)).toBe('/embed/my%20app.svg?preview=5');
+    expect(bannerPreviewPath('app', 'layout=card', 7)).toBe('/embed/app.svg?layout=card&preview=7');
+  });
+
+  it('하단 문구 입력 칸이 있고 저장값을 보여준다', () => {
+    const html = builder({ footerText: '내 문구' });
+    const match = html.match(/하단 문구[\s\S]*?(<input[^>]*>)/);
+    expect(match).not.toBeNull();
+    const input = match![1];
+    expect(input).toMatch(/maxlength="60"/i);
+    expect(input).toContain('value="내 문구"');
+    expect(html).toContain('비우면 하단 문구를 숨깁니다');
   });
 });
