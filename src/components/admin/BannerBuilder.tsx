@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { AccentSwatches } from './AccentSwatches';
 import { api } from './api';
 import type { AdminProject } from './adminTabs';
 import {
@@ -159,14 +160,6 @@ export function BannerBuilder({
                   </SelectContent>
                 </Select>
               </div>
-              <Field label="강조 색">
-                <input
-                  type="color"
-                  value={config.accent}
-                  onChange={(event) => update('accent', event.target.value)}
-                  className="h-9 w-full cursor-pointer rounded-md border border-input bg-panel-2"
-                />
-              </Field>
               <div className="text-sm">
                 <span className="mb-1 block text-xs text-muted-foreground">기간</span>
                 <Select value={config.period} onValueChange={(value) => update('period', value as PeriodKey)}>
@@ -237,6 +230,10 @@ export function BannerBuilder({
                   className="w-full accent-primary"
                 />
               </Field>
+              <div className="col-span-2 text-sm">
+                <span className="mb-1 block text-xs text-muted-foreground">강조 색</span>
+                <AccentSwatches value={config.accent} onValueChange={(value) => update('accent', value)} />
+              </div>
             </div>
 
             <fieldset className="space-y-1.5">

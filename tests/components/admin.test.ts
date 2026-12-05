@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { AccentSwatches } from '@/components/admin/AccentSwatches';
 import { filterAdminProjects, parseAdminTab, type AdminProject } from '@/components/admin/adminTabs';
 import { SyncStatusBar } from '@/components/admin/SyncStatusBar';
 import { validateIconFile } from '@/components/admin/IconField';
@@ -77,6 +78,18 @@ describe('관리자 화면', () => {
     expect(html).toContain('3대');
     expect(html).toContain('성공');
     expect(html).not.toMatch(/<button[^>]*disabled=""[^>]*>지금 동기화/);
+  });
+});
+
+describe('배너 강조색 견본', () => {
+  it('12개의 라디오 버튼 중 고른 색만 선택 상태로 그린다', () => {
+    const html = renderToStaticMarkup(createElement(AccentSwatches, { value: 'teal', onValueChange: () => {} }));
+    expect(html).toContain('role="radiogroup"');
+    expect(html.match(/role="radio"/g)).toHaveLength(12);
+    expect(html.match(/aria-checked="true"/g)).toHaveLength(1);
+    expect(html).toMatch(/<button[^>]*aria-checked="true"[^>]*aria-label="청록"[^>]*background-color:#2dd4bf/);
+    // 탭 키로는 선택된 견본 하나에만 들어간다
+    expect(html.match(/tabindex="0"/g)).toHaveLength(1);
   });
 });
 
