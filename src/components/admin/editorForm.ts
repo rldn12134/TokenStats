@@ -1,7 +1,14 @@
+import { DEFAULT_DETAIL_VISIBILITY, DETAIL_SECTIONS, type DetailVisibility } from '@/shared/detailVisibility';
 import type { AdminProject } from './adminTabs';
 
 /** 프로젝트 편집기의 입력값. */
-export type EditorForm = { selected: Set<string>; name: string; slug: string; isPublic: boolean };
+export type EditorForm = {
+  selected: Set<string>;
+  name: string;
+  slug: string;
+  isPublic: boolean;
+  detailVisibility: DetailVisibility;
+};
 
 /** 프로젝트의 현재 값으로 폼을 채운다. null이면 빈 새 프로젝트 폼이다. */
 export function formFor(project: AdminProject | null): EditorForm {
@@ -9,7 +16,8 @@ export function formFor(project: AdminProject | null): EditorForm {
     selected: new Set(project?.folders.map((f) => f.key) ?? []),
     name: project?.name ?? '',
     slug: project?.slug ?? '',
-    isPublic: project?.isPublic ?? false
+    isPublic: project?.isPublic ?? false,
+    detailVisibility: project?.detailVisibility ?? DEFAULT_DETAIL_VISIBILITY
   };
 }
 
@@ -17,8 +25,26 @@ function sameSet(a: Set<string>, b: Set<string>): boolean {
   return a.size === b.size && [...a].every((key) => b.has(key));
 }
 
+function sameVisibility(a: DetailVisibility, b: DetailVisibility): boolean {
+  return DETAIL_SECTIONS.every((section) => a[section] === b[section]);
+}
+
 export function sameForm(a: EditorForm, b: EditorForm): boolean {
-  return a.name === b.name && a.slug === b.slug && a.isPublic === b.isPublic && sameSet(a.selected, b.selected);
+  return (
+    a.name === b.name &&
+    a.slug === b.slug &&
+    a.isPublic === b.isPublic &&
+    sameSet(a.selected, b.selected) &&
+    sameVisibility(a.detailVisibility, b.detailVisibility)
+  );
+}
+
+function resyncVisibility(form: DetailVisibility, baseline: DetailVisibility, latest: DetailVisibility): DetailVisibility {
+  const result = { ...form };
+  for (const section of DETAIL_SECTIONS) {
+    if (form[section] === baseline[section]) result[section] = latest[section];
+  }
+  return result;
 }
 
 /**
@@ -30,7 +56,8 @@ export function resyncEditorForm(form: EditorForm, baseline: EditorForm, latest:
     name: form.name === baseline.name ? latest.name : form.name,
     slug: form.slug === baseline.slug ? latest.slug : form.slug,
     isPublic: form.isPublic === baseline.isPublic ? latest.isPublic : form.isPublic,
-    selected: sameSet(form.selected, baseline.selected) ? new Set(latest.selected) : form.selected
+    selected: sameSet(form.selected, baseline.selected) ? new Set(latest.selected) : form.selected,
+    detailVisibility: resyncVisibility(form.detailVisibility, baseline.detailVisibility, latest.detailVisibility)
   };
 }
 
