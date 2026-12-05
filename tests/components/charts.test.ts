@@ -111,16 +111,32 @@ describe('ContributionGraph', () => {
     expect(rise('2026-11-30')).toBe(0);
   });
 
-  it('진입 연출 중에만 칸 애니메이션 클래스를 붙인다', () => {
+  it('진입 연출 중에만 잔디 위에 가림막을 하나 둔다', () => {
     for (const mode of ['2d', '3d'] as const) {
-      const props = { daily, todayKey: TODAY, mode, selectedDate: null };
-      const intro = render(ContributionGraph, { ...props, intro: true });
+      const props = { daily, todayKey: TODAY, mode, selectedDate: '2026-12-01' };
+      const on = render(ContributionGraph, { ...props, intro: true });
 
-      expect(intro.match(/animate-cell-in/g)).toHaveLength(pastCells);
-      expect(intro).toContain('animation-delay:0ms');
-      expect(intro).toContain(`animation-delay:${(52 / 53) * 600}ms`);
-      expect(render(ContributionGraph, props)).not.toContain('animate-cell-in');
+      expect(on.match(/data-slot="reveal-mask"/g)).toHaveLength(1);
+      // 상세에서는 새 화면이 나타나기 시작하는 150ms 뒤부터 걷는다.
+      expect(on).toContain('animation-duration:900ms;animation-delay:150ms');
+      // 칸과 선택 테두리에는 따로 애니메이션을 붙이지 않는다.
+      expect(on).not.toContain('animate-cell-in');
+      expect(on).not.toContain('animate-fade-in');
+      expect(render(ContributionGraph, { ...props, intro: false })).not.toContain('reveal-mask');
     }
+  });
+
+  it('가림막은 가로 스크롤 안쪽에서 그래프 전체 너비를 덮고 클릭을 막지 않는다', () => {
+    const html = render(ContributionGraph, { daily, todayKey: TODAY, mode: '2d', selectedDate: null, intro: true });
+
+    // 좁은 화면에서 SVG가 넘치면 감싼 요소도 같이 넓어져야 보이는 영역이 덮인다.
+    expect(html).toMatch(/class="[^"]*overflow-x-auto[^"]*"><div class="relative min-w-min"><svg /);
+    // 가림막이 밖으로 밀려나도 스크롤 너비가 늘지 않게 바깥에서 잘라낸다.
+    const mask = html.match(/<div [^>]*data-slot="reveal-mask"[^>]*>/)?.[0] ?? '';
+    for (const text of ['aria-hidden="true"', 'pointer-events-none', 'absolute', 'overflow-hidden']) {
+      expect(mask).toContain(text);
+    }
+    expect(html).toMatch(/class="[^"]*animate-reveal-mask[^"]*bg-panel/);
   });
 
   it('사용량이 전혀 없어도 NaN 없이 모든 칸을 0단계로 그린다', () => {
@@ -143,15 +159,16 @@ describe('MiniHeatmap', () => {
     expect(html.match(/data-level="5"/g)).toHaveLength(1);
     // 오늘(금요일) 뒤의 토요일은 투명 칸이다.
     expect(html.match(/background:transparent/g)).toHaveLength(1);
-    expect(html).not.toContain('animate-cell-in');
+    expect(html).not.toContain('reveal-mask');
   });
 
-  it('진입 연출 중에는 주마다 18ms씩 늦게 나타난다', () => {
+  it('진입 연출 중에는 칸 대신 가림막 한 장만 움직인다', () => {
     const html = render(MiniHeatmap, { daily, todayKey: TODAY, intro: true });
 
-    expect(html).toContain('animate-cell-in');
-    expect(html).toContain('animation-delay:0ms');
-    expect(html).toContain(`animation-delay:${15 * 18}ms`);
+    expect(html.match(/data-slot="reveal-mask"/g)).toHaveLength(1);
+    expect(html).toContain('animation-duration:520ms;animation-delay:0ms');
+    expect(html.match(/animate-/g)).toHaveLength(1);
+    expect(html.match(/data-level="/g)).toHaveLength(16 * 7);
   });
 
   it('사용량이 전혀 없어도 NaN 없이 그린다', () => {
@@ -221,9 +238,14 @@ describe('ModelStackChart', () => {
     expect(html).not.toMatch(/NaN|Infinity|undefined/);
   });
 
-  it('누적 차트는 진입 연출 중에만 왼쪽부터 드러난다', () => {
-    expect(render(ModelStackChart, { trend, intro: true })).toContain('animate-reveal-x');
-    expect(render(ModelStackChart, { trend })).not.toContain('animate-reveal-x');
+  it('누적 차트는 진입 연출 중에만 가림막을 걷어 왼쪽부터 드러난다', () => {
+    const on = render(ModelStackChart, { trend, intro: true });
+
+    expect(on.match(/data-slot="reveal-mask"/g)).toHaveLength(1);
+    // 지연 150ms와 합쳐도 진입 구간(1200ms)이 끝나기 전에 다 걷힌다.
+    expect(on).toContain('animation-duration:1000ms;animation-delay:150ms');
+    expect(on).not.toContain('animate-reveal-x');
+    expect(render(ModelStackChart, { trend })).not.toContain('reveal-mask');
   });
 
   it('누적 차트는 데이터가 없으면 빈 상태 문구를 보여준다', () => {

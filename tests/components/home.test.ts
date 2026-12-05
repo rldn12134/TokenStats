@@ -35,6 +35,12 @@ function renderCard(project: ProjectSummary, index = 0, intro = true): string {
 }
 
 describe('홈 프로젝트 카드', () => {
+  it('이름 상자는 글자 너비에 맞춰 상세 머리말로 찌그러지지 않고 이어진다', () => {
+    const classes = renderCard(summaryFixture).match(/<h2 class="([^"]*)"/)?.[1].split(' ');
+
+    for (const name of ['w-fit', 'max-w-full', 'truncate']) expect(classes).toContain(name);
+  });
+
   it('카드는 상세 링크, 대체 타일, 토큰, 16주 잔디, 활동일, 주요 모델을 보여준다', () => {
     const html = renderCard(summaryFixture);
 
@@ -45,7 +51,7 @@ describe('홈 프로젝트 카드', () => {
     expect(html).toContain(formatTokens(summaryFixture.tokens));
     expect(html).toContain(formatCost(summaryFixture.costUsd));
     expect(html.match(/data-level="/g)).toHaveLength(16 * 7);
-    expect(html).toContain('animate-cell-in');
+    expect(html).toContain('data-slot="reveal-mask"');
     expect(html).toContain('활동일');
     expect(html).toContain('>3일<');
     expect(html).toContain('claude-opus-4');
@@ -75,7 +81,8 @@ describe('홈 프로젝트 카드', () => {
     const after = renderCard(summaryFixture, 2, false);
 
     expect(during).toContain('animate-fade-up');
-    expect(during).toContain('animate-cell-in');
+    expect(during).toContain('data-slot="reveal-mask"');
+    expect(after).not.toContain('reveal-mask');
     expect(after).not.toContain('animate-');
     expect(after).not.toContain('animation-');
     expect(after.match(/data-level="/g)).toHaveLength(16 * 7);

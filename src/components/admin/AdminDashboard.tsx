@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useCallback, useState } from 'react';
+import { startTransition, useCallback, useState, ViewTransition } from 'react';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { api } from './api';
@@ -58,7 +58,8 @@ export function AdminDashboard({
   const load = useCallback(() => refresh(), [refresh]);
 
   function changeTab(next: AdminTab) {
-    setTab(next);
+    // 전환(transition)으로 바꿔야 탭 내용이 교차 전환된다.
+    startTransition(() => setTab(next));
     window.history.replaceState(null, '', `?tab=${next}`);
   }
 
@@ -83,8 +84,11 @@ export function AdminDashboard({
   }
 
   function cancelEdit() {
-    setEditingSlug(null);
-    changeTab('projects');
+    // 폼 비우기도 같은 전환에 넣어, 이전 화면에는 비우기 전의 폼이 남게 한다.
+    startTransition(() => {
+      setEditingSlug(null);
+      changeTab('projects');
+    });
   }
 
   return (
@@ -98,7 +102,8 @@ export function AdminDashboard({
       {error && <p className="text-sm text-destructive">{error}</p>}
       <SyncStatusBar initial={initialStatus} onSynced={load} />
       <Tabs value={tab} onValueChange={(value) => changeTab(parseAdminTab(value))} className="pt-2">
-        <TabsList className="gap-4">
+        {/* 따로 이름을 줘 교차 전환 스냅숏에서 빼야 이전 밑줄이 겹쳐 보이지 않는다. */}
+        <TabsList className="gap-4" style={{ viewTransitionName: 'admin-tabs' }}>
           <TabsTrigger value="projects" className="px-1">
             프로젝트
             <span className="text-xs text-faint tabular-nums">{projects.length}</span>
@@ -110,34 +115,38 @@ export function AdminDashboard({
             배너
           </TabsTrigger>
         </TabsList>
-        <TabsContent value="projects" forceMount className="data-[state=inactive]:hidden">
-          <ProjectListTab
-            projects={projects}
-            onChanged={load}
-            onEdit={(slug) => edit(slug)}
-            onCreate={() => edit(null)}
-            onOpenBanner={openBanner}
-          />
-        </TabsContent>
-        <TabsContent value="edit" forceMount className="data-[state=inactive]:hidden">
-          <ProjectEditorTab
-            projects={projects}
-            folders={folders}
-            editingSlug={editingSlug}
-            editRequest={editRequest}
-            onSaved={saved}
-            onCancel={cancelEdit}
-          />
-        </TabsContent>
-        <TabsContent value="banner" forceMount className="data-[state=inactive]:hidden">
-          <BannerBuilder
-            projects={projects}
-            slug={bannerSlug}
-            onSelect={setBannerSlug}
-            onSaved={load}
-            publicBaseUrl={publicBaseUrl}
-          />
-        </TabsContent>
+        <ViewTransition update="tab-swap" default="none">
+          <div>
+            <TabsContent value="projects" forceMount className="data-[state=inactive]:hidden">
+              <ProjectListTab
+                projects={projects}
+                onChanged={load}
+                onEdit={(slug) => edit(slug)}
+                onCreate={() => edit(null)}
+                onOpenBanner={openBanner}
+              />
+            </TabsContent>
+            <TabsContent value="edit" forceMount className="data-[state=inactive]:hidden">
+              <ProjectEditorTab
+                projects={projects}
+                folders={folders}
+                editingSlug={editingSlug}
+                editRequest={editRequest}
+                onSaved={saved}
+                onCancel={cancelEdit}
+              />
+            </TabsContent>
+            <TabsContent value="banner" forceMount className="data-[state=inactive]:hidden">
+              <BannerBuilder
+                projects={projects}
+                slug={bannerSlug}
+                onSelect={setBannerSlug}
+                onSaved={load}
+                publicBaseUrl={publicBaseUrl}
+              />
+            </TabsContent>
+          </div>
+        </ViewTransition>
       </Tabs>
     </div>
   );

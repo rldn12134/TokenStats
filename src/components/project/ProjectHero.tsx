@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { ViewTransition, type ReactNode } from 'react';
 import { LocalDateTime } from '@/components/LocalDateTime';
 import { AnimatedNumber } from '@/components/motion/AnimatedNumber';
 import { ProjectIcon } from '@/components/ProjectIcon';
@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { activeDayCount } from '@/shared/contribution';
 import { formatCost, formatDuration, formatFullNumber, formatTokens, type CurrencyCode } from '@/shared/formatters';
+import { projectIconTransitionName, projectNameTransitionName } from '@/shared/transitionNames';
 import { PERIOD_LABELS, type ProjectDetail } from '@/shared/types';
 
 function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: string }) {
@@ -37,9 +38,14 @@ export function ProjectHero({
   return (
     <section data-slot="panel" className="overflow-hidden rounded-[14px] border border-border bg-panel">
       <div className="flex items-center gap-4 p-5">
-        <ProjectIcon name={detail.name} slug={detail.slug} iconUpdatedAt={detail.iconUpdatedAt} size={52} />
+        <ViewTransition name={projectIconTransitionName(detail.slug)} share="morph" default="none">
+          <ProjectIcon name={detail.name} slug={detail.slug} iconUpdatedAt={detail.iconUpdatedAt} size={52} />
+        </ViewTransition>
         <div className="min-w-0">
-          <h1 className="truncate text-[26px] leading-[1.2] font-bold tracking-[-0.02em]">{detail.name}</h1>
+          {/* 두 화면의 이름 상자가 글자 너비에 맞아야 이어지는 동안 찌그러지지 않는다. */}
+          <ViewTransition name={projectNameTransitionName(detail.slug)} share="morph" default="none">
+            <h1 className="w-fit max-w-full truncate text-[26px] leading-[1.2] font-bold tracking-[-0.02em]">{detail.name}</h1>
+          </ViewTransition>
           <div className="mt-1 flex flex-wrap items-center gap-3 text-[12.5px] text-muted-foreground">
             <Badge
               variant={detail.isPublic ? 'outline' : 'secondary'}
