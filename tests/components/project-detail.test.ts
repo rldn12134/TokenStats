@@ -290,4 +290,16 @@ describe('프로젝트 상세', () => {
     expect(html).not.toContain('클라이언트');
     expect(html).not.toContain('lg:grid-cols-2');
   });
+
+  it('아래쪽 패널이 하나도 없으면 빈 묶음을 두지 않는다', () => {
+    const renderView = (initial: ProjectDetail) =>
+      render(ProjectDetailView, { initial, initialDay: null, initialDate: TODAY, todayKey: TODAY, isAdmin: false });
+    const wrapper = 'class="space-y-4 transition-opacity';
+
+    expect(renderView(tokensOnly)).not.toContain(wrapper);
+    // 패널이 하나라도 있으면 묶음을 그린다.
+    for (const panel of [{ modelTrend: { models: [], points: [] } }, { tokenComponents: day.tokenComponents }, { models: day.models }, { clients: day.clients }, { recentSessions: [] }]) {
+      expect(renderView({ ...tokensOnly, ...panel })).toContain(wrapper);
+    }
+  });
 });
