@@ -40,6 +40,16 @@ Docker로 실행할 수도 있습니다.
 ADMIN_PASSWORD=change-me HUB_URL=http://hub-host:17321 HUB_SECRET=... docker compose up -d
 ```
 
+`main`에 push될 때마다 GitHub Actions가 검사(lint·test)를 거친 `linux/amd64` 이미지를 GHCR에 올리고,
+패치 버전을 하나 올린 `vX.Y.Z` 태그와 GitHub Release를 만듭니다. 메이저·마이너 버전을 올리려면
+`package.json`의 `version`을 바꾸세요. 빌드하지 않고 바로 받아 쓸 수도 있습니다.
+
+```bash
+docker pull ghcr.io/rldn12134/tokenstats:latest   # 또는 :0.1.3, :0.1
+```
+
+`docker-compose.yml`에서 `build: .` 대신 `image: ghcr.io/rldn12134/tokenstats:latest`를 쓰면 됩니다.
+
 그다음 `/admin`에 로그인하고, 첫 동기화가 끝나면(또는 **지금 동기화**를 누르면) 같은 프로젝트에 속하는
 폴더를 선택해 프로젝트를 만드세요.
 
