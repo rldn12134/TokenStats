@@ -144,6 +144,8 @@ export function ProjectDetailView({
   // 기간을 바꾼 뒤의 차트와 막대는 진입 연출 대신 교차 전환만 한다.
   const chartIntro = intro && !periodChanged;
   const { tokenComponents: components, models, clients } = detail;
+  // 아래쪽 패널이 모두 가려지면 묶음도 두지 않는다. 빈 묶음은 위아래 간격만 남긴다.
+  const hasLowerPanels = Boolean(detail.modelTrend || components || models || clients || detail.recentSessions);
 
   return (
     <div className="space-y-4">
@@ -195,59 +197,61 @@ export function ProjectDetailView({
         </>
       )}
 
-      <div className={cn('space-y-4 transition-opacity', loading && 'opacity-60')}>
-        {detail.modelTrend && <ModelTrendPanel trend={detail.modelTrend} period={detail.period} intro={chartIntro} />}
+      {hasLowerPanels && (
+        <div className={cn('space-y-4 transition-opacity', loading && 'opacity-60')}>
+          {detail.modelTrend && <ModelTrendPanel trend={detail.modelTrend} period={detail.period} intro={chartIntro} />}
 
-        {components && (
-          <Panel
-            title="토큰 구성"
-            description="입력, 출력, 캐시, 추론 토큰의 비율"
-            right={
-              <span className="text-xs text-muted-foreground">
-                세션 데이터 {formatTokens(components.measuredTokens)} 토큰 기준
-              </span>
-            }
-          >
-            <div key={detail.period} className="animate-fade-in">
-              <TokenMixBar components={components} intro={chartIntro} />
+          {components && (
+            <Panel
+              title="토큰 구성"
+              description="입력, 출력, 캐시, 추론 토큰의 비율"
+              right={
+                <span className="text-xs text-muted-foreground">
+                  세션 데이터 {formatTokens(components.measuredTokens)} 토큰 기준
+                </span>
+              }
+            >
+              <div key={detail.period} className="animate-fade-in">
+                <TokenMixBar components={components} intro={chartIntro} />
+              </div>
+            </Panel>
+          )}
+
+          {(models || clients) && (
+            <div className={cn('grid gap-4', models && clients && 'lg:grid-cols-2')}>
+              {models && (
+                <Panel title="모델">
+                  <RankingList
+                    items={models.map((m) => ({ name: m.model, tokens: m.tokens, share: m.share, color: modelColor(m.model) }))}
+                    emptyText="이 기간의 데이터가 없습니다."
+                    intro={chartIntro}
+                  />
+                </Panel>
+              )}
+              {clients && (
+                <Panel title="클라이언트">
+                  <RankingList
+                    items={clients.map((c) => ({ name: c.client, tokens: c.tokens, share: c.share }))}
+                    emptyText="이 기간의 데이터가 없습니다."
+                    intro={chartIntro}
+                  />
+                </Panel>
+              )}
             </div>
-          </Panel>
-        )}
+          )}
 
-        {(models || clients) && (
-          <div className={cn('grid gap-4', models && clients && 'lg:grid-cols-2')}>
-            {models && (
-              <Panel title="모델">
-                <RankingList
-                  items={models.map((m) => ({ name: m.model, tokens: m.tokens, share: m.share, color: modelColor(m.model) }))}
-                  emptyText="이 기간의 데이터가 없습니다."
-                  intro={chartIntro}
-                />
-              </Panel>
-            )}
-            {clients && (
-              <Panel title="클라이언트">
-                <RankingList
-                  items={clients.map((c) => ({ name: c.client, tokens: c.tokens, share: c.share }))}
-                  emptyText="이 기간의 데이터가 없습니다."
-                  intro={chartIntro}
-                />
-              </Panel>
-            )}
-          </div>
-        )}
-
-        {detail.recentSessions && (
-          <Panel title="최근 세션">
-            <SessionTable
-              sessions={detail.recentSessions}
-              currency={currency}
-              isAdmin={isAdmin}
-              emptyText="이 기간에 기록된 세션이 없습니다."
-            />
-          </Panel>
-        )}
-      </div>
+          {detail.recentSessions && (
+            <Panel title="최근 세션">
+              <SessionTable
+                sessions={detail.recentSessions}
+                currency={currency}
+                isAdmin={isAdmin}
+                emptyText="이 기간에 기록된 세션이 없습니다."
+              />
+            </Panel>
+          )}
+        </div>
+      )}
 
       {isAdmin && detail.folders && (
         <Panel title="원본 폴더 (관리자 전용)">
