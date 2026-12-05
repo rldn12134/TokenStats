@@ -160,11 +160,21 @@ describe('공개 항목 스위치', () => {
     expect(html.match(/<button[^>]*role="switch"[^>]* disabled=""/g)).toHaveLength(7);
   });
 
+  it('비활성이면 묶음, 제목, 항목 이름도 흐리게 보인다', () => {
+    const value = { ...DEFAULT_DETAIL_VISIBILITY, cost: false };
+    const html = renderToStaticMarkup(createElement(DetailVisibilityFields, { value, disabled: true, onChange: () => {} }));
+    expect(html).toMatch(/<fieldset[^>]* disabled=""/);
+    expect(html).toMatch(/<legend class="[^"]*text-muted-foreground/);
+    expect(html.match(/<label class="[^"]*cursor-not-allowed[^"]*text-muted-foreground/g)).toHaveLength(7);
+  });
+
   it('공개가 켜져 있으면 스위치를 쓸 수 있다', () => {
     const html = renderToStaticMarkup(
       createElement(DetailVisibilityFields, { value: DEFAULT_DETAIL_VISIBILITY, disabled: false, onChange: () => {} })
     );
     expect(html).not.toContain('disabled=""');
+    expect(html).not.toMatch(/<legend class="[^"]*text-muted-foreground/);
+    expect(html).not.toMatch(/<label class="[^"]*(cursor-not-allowed|text-muted-foreground)/);
     expect(html.match(/aria-checked="true"/g)).toHaveLength(7);
   });
 });
