@@ -115,7 +115,11 @@ describe('HTTP 핸들러', () => {
     await projectWithIcon('pictured', true);
     const res = await banner('pictured');
     expect(res.status).toBe(200);
-    expect(await res.text()).toContain('href="data:image/png;base64,');
+    const svg = await res.text();
+    expect(svg).toContain('href="data:image/png;base64,');
+    // 줄이기에 성공한 이미지는 투명한 부분에 글자가 비치지 않게 타일 없이 그린다.
+    expect(svg).not.toContain('url(#tsb-tile)');
+    expect(svg).not.toContain('>P<');
     expect(res.headers.get('content-security-policy')).toBe(
       "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:"
     );
@@ -137,6 +141,19 @@ describe('HTTP 핸들러', () => {
     const svg = await res.text();
     expect(svg).not.toContain('<image');
     expect(svg).toContain('>B<');
+  });
+
+  it('작은 깨진 대표 이미지는 원본 아래에 첫 글자 타일을 둔다', async () => {
+    const broken = new Uint8Array(1024);
+    broken.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    await projectWithIcon('crumbled', true, broken);
+    const res = await banner('crumbled');
+    expect(res.status).toBe(200);
+    const svg = await res.text();
+    expect(svg).toContain('<image href="data:image/png;base64,');
+    expect(svg).toContain('>C<');
+    expect(svg.indexOf('url(#tsb-tile)')).toBeGreaterThan(-1);
+    expect(svg.indexOf('>C<')).toBeLessThan(svg.indexOf('<image'));
   });
 
   it('카드형 쿼리를 따른다', async () => {

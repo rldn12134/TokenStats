@@ -91,7 +91,8 @@ export function BannerBuilder({
 
   const previewSrc = useMemo(() => {
     if (!summary || summary.slug !== slug) return null;
-    const svg = renderBannerSvg({ ...summary, period: config.period }, config, { iconHref });
+    // 관리자가 올린 이미지를 브라우저가 받아온 것이므로 확인된 이미지로 그린다.
+    const svg = renderBannerSvg({ ...summary, period: config.period }, config, { iconHref, iconVerified: true });
     return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
   }, [summary, config, slug, iconHref]);
 

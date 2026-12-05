@@ -8,13 +8,20 @@ const MAX_RAW_BYTES = 131_072;
 const CACHE_LIMIT = 50;
 
 /** 삽입 순서를 사용 순서로 쓴다. 맨 앞이 가장 오래 쓰지 않은 항목이다. */
-const cache = new Map<string, string | null>();
+const cache = new Map<string, BannerIcon | null>();
+
+export interface BannerIcon {
+  /** 배너에 넣을 data: 주소. */
+  href: string;
+  /** sharp가 읽어 줄이는 데 성공했는지 여부. false면 원본을 그대로 담은 것이라 그려지지 않을 수 있다. */
+  verified: boolean;
+}
 
 function dataUri(mime: string, bytes: Buffer): string {
   return `data:${mime};base64,${bytes.toString('base64')}`;
 }
 
-async function buildDataUri(db: Db, slug: string): Promise<string | null> {
+async function buildIcon(db: Db, slug: string): Promise<BannerIcon | null> {
   const icon = getProjectIcon(db, slug);
   if (!icon) return null;
   try {
@@ -26,21 +33,21 @@ async function buildDataUri(db: Db, slug: string): Promise<string | null> {
       .resize(ICON_SIZE, ICON_SIZE, { fit: 'cover' })
       .png()
       .toBuffer();
-    return dataUri('image/png', png);
+    return { href: dataUri('image/png', png), verified: true };
   } catch (error) {
     console.error(`[tokenstats] 배너용 대표 이미지를 줄이지 못했습니다 (${slug})`, error);
-    return icon.data.length <= MAX_RAW_BYTES ? dataUri(icon.mime, icon.data) : null;
+    return icon.data.length <= MAX_RAW_BYTES ? { href: dataUri(icon.mime, icon.data), verified: false } : null;
   }
 }
 
-/** 배너 SVG에 넣을 대표 이미지의 data: 주소. 이미지가 없거나 쓸 수 없으면 null. */
-export async function bannerIconDataUri(db: Db, slug: string, iconUpdatedAt: string | null): Promise<string | null> {
+/** 배너 SVG에 넣을 대표 이미지. 이미지가 없거나 쓸 수 없으면 null. */
+export async function bannerIconDataUri(db: Db, slug: string, iconUpdatedAt: string | null): Promise<BannerIcon | null> {
   if (!iconUpdatedAt) return null;
   const key = `${slug}\0${iconUpdatedAt}`;
   const cached = cache.get(key);
-  const uri = cached !== undefined ? cached : await buildDataUri(db, slug);
+  const icon = cached !== undefined ? cached : await buildIcon(db, slug);
   cache.delete(key);
-  cache.set(key, uri);
+  cache.set(key, icon);
   if (cache.size > CACHE_LIMIT) cache.delete(cache.keys().next().value!);
-  return uri;
+  return icon;
 }

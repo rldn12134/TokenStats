@@ -83,8 +83,8 @@ export async function handleGetBannerSvg(db: Db, rawSlug: string, request: Reque
   }
   const config = parseBannerQuery(url.searchParams, getBannerDefaults(group));
   const summary = getProjectSummary(db, group.slug, config.period)!;
-  const iconHref = await bannerIconDataUri(db, group.slug, summary.iconUpdatedAt);
-  return new Response(renderBannerSvg(summary, config, { iconHref }), {
+  const icon = await bannerIconDataUri(db, group.slug, summary.iconUpdatedAt);
+  return new Response(renderBannerSvg(summary, config, { iconHref: icon?.href, iconVerified: icon?.verified }), {
     status: 200,
     headers: { ...SVG_HEADERS, 'cache-control': 'public, max-age=300, s-maxage=300, stale-while-revalidate=600' }
   });

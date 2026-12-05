@@ -355,6 +355,23 @@ describe('renderBannerSvg', () => {
     }
   });
 
+  it('확인된 대표 이미지는 첫 글자 타일 없이 이미지만 그려 투명한 부분에 글자가 비치지 않는다', () => {
+    for (const layout of ['full', 'card'] as const) {
+      const svg = renderBannerSvg(
+        { ...base, name: 'Broken' },
+        { ...DEFAULT_BANNER_CONFIG, layout },
+        { todayKey: TODAY, iconHref: 'data:image/png;base64,AAAA', iconVerified: true }
+      );
+      expect(svg, layout).toContain('<image href="data:image/png;base64,AAAA"');
+      expect(svg, layout).toContain('clip-path="url(#tsb-icon)"');
+      expect(svg, layout).not.toContain('url(#tsb-tile)');
+      expect(svg, layout).not.toContain('>B<');
+      expectWellFormedTags(svg);
+    }
+    // 이미지가 없으면 확인 표시와 관계없이 타일이다.
+    expect(renderBannerSvg({ ...base, name: 'Broken' }, DEFAULT_BANNER_CONFIG, { todayKey: TODAY, iconVerified: true })).toContain('>B<');
+  });
+
   it('XML에 쓸 수 없는 제어 문자를 이름에서 지운다', () => {
     const dirty = {
       ...base,

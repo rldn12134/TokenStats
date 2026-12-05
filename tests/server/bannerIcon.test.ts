@@ -39,9 +39,11 @@ describe('배너 대표 이미지', () => {
 
   it('대표 이미지를 96px PNG data 주소로 줄인다', async () => {
     const updatedAt = upload('resize', await realPng(300, 200));
-    const uri = await bannerIconDataUri(db, 'resize', updatedAt);
+    const icon = await bannerIconDataUri(db, 'resize', updatedAt);
+    expect(icon!.verified).toBe(true);
+    const uri = icon!.href;
     expect(uri).toMatch(/^data:image\/png;base64,/);
-    const meta = await sharp(decode(uri!)).metadata();
+    const meta = await sharp(decode(uri)).metadata();
     expect([meta.format, meta.width, meta.height]).toEqual(['png', 96, 96]);
   });
 
@@ -53,8 +55,8 @@ describe('배너 대표 이미지', () => {
       .jpeg()
       .withMetadata({ orientation: 6 })
       .toBuffer();
-    const uri = await bannerIconDataUri(db, 'rotated', upload('rotated', jpeg));
-    const { data, info } = await sharp(decode(uri!)).raw().toBuffer({ resolveWithObject: true });
+    const icon = await bannerIconDataUri(db, 'rotated', upload('rotated', jpeg));
+    const { data, info } = await sharp(decode(icon!.href)).raw().toBuffer({ resolveWithObject: true });
     const pixel = (x: number, y: number) => Array.from(data.subarray((y * info.width + x) * info.channels).subarray(0, 3));
     expect(pixel(48, 8)[0]).toBeGreaterThan(200);
     expect(pixel(48, 88)[2]).toBeGreaterThan(200);
@@ -67,12 +69,13 @@ describe('배너 대표 이미지', () => {
     expect(await bannerIconDataUri(db, 'missing', '2026-12-05T00:00:00.000Z')).toBeNull();
   });
 
-  it('처리할 수 없는 큰 이미지는 null, 작은 이미지는 원본을 쓴다', async () => {
+  it('처리할 수 없는 큰 이미지는 null, 작은 이미지는 확인되지 않은 원본을 쓴다', async () => {
     expect(await bannerIconDataUri(db, 'huge', upload('huge', brokenPng(200 * 1024)))).toBeNull();
     const small = brokenPng(1024);
-    const uri = await bannerIconDataUri(db, 'small', upload('small', small));
-    expect(uri).toMatch(/^data:image\/png;base64,/);
-    expect(new Uint8Array(decode(uri!))).toEqual(small);
+    const icon = await bannerIconDataUri(db, 'small', upload('small', small));
+    expect(icon!.verified).toBe(false);
+    expect(icon!.href).toMatch(/^data:image\/png;base64,/);
+    expect(new Uint8Array(decode(icon!.href))).toEqual(small);
   });
 
   it('끝이 조금 잘린 큰 JPEG도 줄인다', async () => {
@@ -84,9 +87,10 @@ describe('배너 대표 이미지', () => {
     const cut = jpeg.subarray(0, jpeg.length - 2_000);
     expect(cut.length).toBeGreaterThan(131_072);
     expect(jpeg.length).toBeLessThanOrEqual(512 * 1024);
-    const uri = await bannerIconDataUri(db, 'truncated', upload('truncated', cut));
-    expect(uri).toMatch(/^data:image\/png;base64,/);
-    const meta = await sharp(decode(uri!)).metadata();
+    const icon = await bannerIconDataUri(db, 'truncated', upload('truncated', cut));
+    expect(icon!.verified).toBe(true);
+    expect(icon!.href).toMatch(/^data:image\/png;base64,/);
+    const meta = await sharp(decode(icon!.href)).metadata();
     expect([meta.width, meta.height]).toEqual([96, 96]);
   });
 

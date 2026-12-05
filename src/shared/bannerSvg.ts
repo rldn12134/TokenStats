@@ -13,13 +13,15 @@ export interface RenderBannerOptions {
   todayKey?: string;
   /** 대표 이미지의 data: 주소. 없으면 이름의 첫 글자 타일을 그린다. */
   iconHref?: string | null;
+  /** `iconHref`가 그릴 수 있다고 확인한 이미지인지 여부(기본 false). false면 첫 글자 타일을 아래에 깐다. */
+  iconVerified?: boolean;
 }
 
 /** 임베드 배너 SVG. `config.layout`에 따라 전체형 또는 카드형으로 그린다. */
 export function renderBannerSvg(summary: ProjectSummary, config: BannerConfig, options: RenderBannerOptions = {}): string {
   const todayKey = options.todayKey ?? summary.daily.at(-1)?.date ?? new Date().toISOString().slice(0, 10);
   const render = config.layout === 'card' ? renderCardLayout : renderFullLayout;
-  const { height, body } = render(summary, config, todayKey, options.iconHref);
+  const { height, body } = render(summary, config, todayKey, { href: options.iconHref, verified: options.iconVerified ?? false });
   const providers = themedProviders(
     summary.models.map((model) => model.model),
     config
