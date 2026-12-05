@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, ViewTransition } from 'react';
 import { ProjectCard } from '@/components/home/ProjectCard';
 import { useIntroPhase } from '@/components/motion/useIntroPhase';
 import type { PeriodKey, ProjectSummary } from '@/shared/types';
@@ -30,13 +30,16 @@ export function ProjectGrid({
   const periodChanged = usePeriodChanged(period);
   const intro = introPhase && !periodChanged;
 
+  // 기간이 바뀌면 목록만 교차 전환한다. 카드의 이어짐 이름이 짝을 이뤄 카드가 새 순서 자리로 옮겨 간다.
   return (
-    <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      {projects.map((project, index) => (
-        <li key={project.slug} className="min-w-0">
-          <ProjectCard project={project} todayKey={todayKey} index={index} intro={intro} />
-        </li>
-      ))}
-    </ul>
+    <ViewTransition key={period} enter="fade-swap" exit="fade-swap" default="none">
+      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {projects.map((project, index) => (
+          <li key={project.slug} className="min-w-0">
+            <ProjectCard project={project} todayKey={todayKey} index={index} intro={intro} />
+          </li>
+        ))}
+      </ul>
+    </ViewTransition>
   );
 }

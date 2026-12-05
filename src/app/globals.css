@@ -36,8 +36,7 @@
   --color-primary-bright: #6aa6ff;
 
   --animate-fade-up: fade-up 300ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  --animate-cell-in: cell-in 380ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  --animate-reveal-x: reveal-x 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-reveal-mask: reveal-mask 900ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
   --animate-grow-x: grow-x 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
   --animate-fade-in: fade-in 250ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 
@@ -52,23 +51,13 @@
     }
   }
 
-  @keyframes cell-in {
+  /* 가림막이 가장자리 그라데이션(48px)까지 완전히 빠져나간다. */
+  @keyframes reveal-mask {
     from {
-      opacity: 0;
-      transform: scale(0.3);
+      transform: translateX(0);
     }
     to {
-      opacity: 1;
-      transform: none;
-    }
-  }
-
-  @keyframes reveal-x {
-    from {
-      clip-path: inset(0 100% 0 0);
-    }
-    to {
-      clip-path: inset(0);
+      transform: translateX(calc(100% + 48px));
     }
   }
 
@@ -92,11 +81,6 @@
 }
 
 /* SVG 요소도 자기 상자를 기준으로 커지도록 변형 기준점을 정한다. */
-@utility animate-cell-in {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
 @utility animate-grow-x {
   transform-box: fill-box;
   transform-origin: left;
@@ -119,11 +103,161 @@ body {
   background: color-mix(in srgb, var(--color-brand) 35%, transparent);
 }
 
+/*
+ * 머리글 맨 아래의 이동 진행 막대. 움직이는 것은 transform과 opacity뿐이다.
+ * 동작 줄이기에서는 아래의 전역 규칙이 전환을 꺼서 움직임 없이 나타났다 사라진다.
+ */
+[data-slot='navigation-progress'] {
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: var(--color-primary);
+  box-shadow: 0 0 8px rgba(47, 123, 255, 0.6);
+  pointer-events: none;
+  opacity: 0;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+[data-slot='navigation-progress'][data-state='loading'] {
+  opacity: 1;
+  transform: scaleX(0.85);
+  transition: transform 8s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+[data-slot='navigation-progress'][data-state='done'] {
+  opacity: 0;
+  transform: scaleX(1);
+  transition:
+    transform 200ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    opacity 200ms linear 200ms;
+}
+
+/*
+ * 페이지 전환(View Transitions). 이전 화면이 짧게 사라진 뒤 새 화면이 살짝 올라오며 나타난다.
+ * 지원하지 않는 브라우저에서는 즉시 바뀐다.
+ */
+::view-transition-old(.page-exit) {
+  animation: 150ms cubic-bezier(0.2, 0.7, 0.2, 1) both view-fade-out;
+}
+
+::view-transition-new(.page-enter) {
+  animation: 250ms cubic-bezier(0.2, 0.7, 0.2, 1) 150ms both view-rise-in;
+}
+
+/*
+ * 홈 카드의 대표 이미지와 이름이 상세 머리말로 이어진다.
+ * 새 화면·목록의 그룹이 뒤에 붙어 위에 그려지므로, 가려지지 않게 한 단계 올린다(머리글의 100보다는 아래).
+ */
+::view-transition-group(.morph) {
+  z-index: 1;
+  animation-duration: 400ms;
+  animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* 홈의 기간 전환과 관리자 탭은 같은 자리에서 교차 전환한다. */
+::view-transition-old(.fade-swap),
+::view-transition-old(.tab-swap) {
+  animation: 150ms cubic-bezier(0.2, 0.7, 0.2, 1) both view-fade-out;
+}
+
+::view-transition-new(.fade-swap),
+::view-transition-new(.tab-swap) {
+  animation: 250ms cubic-bezier(0.2, 0.7, 0.2, 1) both view-fade-in;
+}
+
+/* 머리글은 움직이지 않는다. 이전 스냅숏을 숨겨 두 머리글이 겹쳐 보이지 않게 한다. */
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 100;
+}
+
+::view-transition-old(site-header) {
+  display: none;
+}
+
+::view-transition-new(site-header) {
+  animation: none;
+}
+
+/*
+ * 관리자 탭 목록도 머리글처럼 고정한다. 이전 스냅숏에 남은 옛 밑줄이 새 밑줄과 둘로 보이지 않게 하고,
+ * 밑줄 이동은 새 화면의 CSS 전환으로 보인다.
+ */
+::view-transition-group(admin-tabs) {
+  animation: none;
+}
+
+::view-transition-old(admin-tabs) {
+  display: none;
+}
+
+::view-transition-new(admin-tabs) {
+  animation: none;
+}
+
+/* 관리자 화면에 들어오거나 나갈 때(한쪽 화면에만 있을 때)는 페이지 전환과 같은 시간으로 함께 사라지고 나타난다. */
+::view-transition-old(admin-tabs):only-child {
+  display: block;
+  animation: 150ms cubic-bezier(0.2, 0.7, 0.2, 1) both view-fade-out;
+}
+
+::view-transition-new(admin-tabs):only-child {
+  animation: 250ms cubic-bezier(0.2, 0.7, 0.2, 1) 150ms both view-rise-in;
+}
+
+/* 전환 중에도 클릭이 페이지에 전달되게 한다. */
+::view-transition {
+  pointer-events: none;
+}
+
+@keyframes view-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes view-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes view-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,
   ::after {
     animation: none !important;
     transition: none !important;
+  }
+
+  /* 애니메이션이 꺼지면 가림막이 내용을 덮은 채 남으므로 숨긴다. */
+  [data-slot='reveal-mask'] {
+    display: none;
+  }
+
+  /* 전환 의사 요소는 위 선택자에 잡히지 않으므로 시간을 0으로 만들어 즉시 바꾼다. */
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
   }
 }

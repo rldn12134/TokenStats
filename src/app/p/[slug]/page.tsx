@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { LoginForm } from '@/components/LoginForm';
+import { PageTransition } from '@/components/motion/PageTransition';
 import { ProjectDetailView } from '@/components/project/ProjectDetailView';
 import { isAdminSession } from '@/server/auth/serverSession';
 import { getDb } from '@/server/db/client';
@@ -40,7 +41,13 @@ export default async function ProjectPage({ params, searchParams }: Props) {
   const group = getProjectGroup(db, slug);
   if (!group) notFound();
   const isAdmin = await isAdminSession();
-  if (!group.isPublic && !isAdmin) return <PrivateProjectGate />;
+  if (!group.isPublic && !isAdmin) {
+    return (
+      <PageTransition>
+        <PrivateProjectGate />
+      </PageTransition>
+    );
+  }
 
   const period = isPeriodKey(query.period) ? query.period : 'allTime';
   const todayKey = todayKeyFor();
@@ -49,12 +56,14 @@ export default async function ProjectPage({ params, searchParams }: Props) {
   const initialDate = latestActiveDate(detail.daily) ?? todayKey;
   const initialDay = getDayDetail(db, slug, initialDate, { includeAdminFields: isAdmin, todayKey });
   return (
-    <ProjectDetailView
-      initial={detail}
-      initialDay={initialDay}
-      initialDate={initialDate}
-      todayKey={todayKey}
-      isAdmin={isAdmin}
-    />
+    <PageTransition>
+      <ProjectDetailView
+        initial={detail}
+        initialDay={initialDay}
+        initialDate={initialDate}
+        todayKey={todayKey}
+        isAdmin={isAdmin}
+      />
+    </PageTransition>
   );
 }

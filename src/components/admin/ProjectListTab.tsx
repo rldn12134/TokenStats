@@ -1,7 +1,7 @@
 'use client';
 
-import Link from 'next/link';
 import { useState } from 'react';
+import { AppLink } from '@/components/nav/AppLink';
 import { ProjectIcon } from '@/components/ProjectIcon';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -121,7 +121,7 @@ export function ProjectListTab({
                   <TableCell>
                     <div className="flex justify-end gap-1.5">
                       <Button asChild variant="outline" size="sm">
-                        <Link href={`/p/${project.slug}`}>보기</Link>
+                        <AppLink href={`/p/${project.slug}`}>보기</AppLink>
                       </Button>
                       <Button type="button" variant="outline" size="sm" onClick={() => onOpenBanner(project.slug)}>
                         배너
