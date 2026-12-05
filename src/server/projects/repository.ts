@@ -1,6 +1,7 @@
 import type { Db } from '../db/client';
 import { getSyncState } from '../db/client';
 import { normalizeBannerConfig, type BannerConfig } from '@/shared/bannerConfig';
+import { normalizeDetailVisibility } from '@/shared/detailVisibility';
 import { shiftDateKey } from '@/shared/heatmap';
 import { createModelAliasResolver, type ModelAliasResolver } from '@/shared/modelAliases';
 import { canonicalProjectKey, isValidSlug, slugify } from '@/shared/projectKey';
@@ -56,6 +57,7 @@ interface GroupRow {
   name: string;
   is_public: number;
   banner_config: string;
+  detail_visibility: string;
   created_at: string;
   updated_at: string;
   icon_updated_at: string | null;
@@ -196,6 +198,7 @@ function toGroupInfo(db: Db, row: GroupRow): ProjectGroupInfo {
     isPublic: row.is_public === 1,
     folders: keys.map((key) => ({ key, label: labels.get(key) ?? key })),
     bannerConfig: parseJson<Partial<BannerConfig>>(row.banner_config, {}),
+    detailVisibility: normalizeDetailVisibility(parseJson(row.detail_visibility, {})),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     iconUpdatedAt: row.icon_updated_at
@@ -238,6 +241,7 @@ export interface ProjectGroupInput {
   isPublic?: boolean;
   folders: string[];
   bannerConfig?: unknown;
+  detailVisibility?: unknown;
 }
 
 function normalizeFolders(folders: unknown): string[] {
@@ -292,12 +296,13 @@ export function createProjectGroup(db: Db, input: ProjectGroupInput, now = new D
     if (groupRow(db, slug)) throw new RepositoryError('slug_taken', `"${slug}" 슬러그는 이미 사용 중입니다`);
     assertFoldersFree(db, folders, null);
     const config = normalizeBannerConfig(input.bannerConfig);
+    const visibility = normalizeDetailVisibility(input.detailVisibility);
     const result = db
       .prepare(
-        `INSERT INTO project_groups (slug, name, is_public, banner_config, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?)`
+        `INSERT INTO project_groups (slug, name, is_public, banner_config, detail_visibility, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`
       )
-      .run(slug, name, input.isPublic ? 1 : 0, JSON.stringify(config), now, now);
+      .run(slug, name, input.isPublic ? 1 : 0, JSON.stringify(config), JSON.stringify(visibility), now, now);
     setFolders(db, Number(result.lastInsertRowid), folders);
     return getProjectGroup(db, slug)!;
   })();
@@ -309,6 +314,7 @@ export interface ProjectGroupPatch {
   isPublic?: boolean;
   folders?: string[];
   bannerConfig?: unknown;
+  detailVisibility?: unknown;
 }
 
 export function updateProjectGroup(
@@ -330,6 +336,11 @@ export function updateProjectGroup(
       patch.bannerConfig !== undefined
         ? normalizeBannerConfig(patch.bannerConfig)
         : normalizeBannerConfig(parseJson(row.banner_config, {}));
+    const currentVisibility = normalizeDetailVisibility(parseJson(row.detail_visibility, {}));
+    const visibility =
+      patch.detailVisibility !== undefined
+        ? normalizeDetailVisibility(patch.detailVisibility, currentVisibility)
+        : currentVisibility;
     if (patch.folders !== undefined) {
       const folders = normalizeFolders(patch.folders);
       if (!folders.length) throw new RepositoryError('no_folders', '폴더를 하나 이상 선택하세요');
@@ -337,8 +348,9 @@ export function updateProjectGroup(
       setFolders(db, row.id, folders);
     }
     db.prepare(
-      `UPDATE project_groups SET slug = ?, name = ?, is_public = ?, banner_config = ?, updated_at = ? WHERE id = ?`
-    ).run(nextSlug, name, isPublic ? 1 : 0, JSON.stringify(config), now, row.id);
+      `UPDATE project_groups SET slug = ?, name = ?, is_public = ?, banner_config = ?, detail_visibility = ?,
+       updated_at = ? WHERE id = ?`
+    ).run(nextSlug, name, isPublic ? 1 : 0, JSON.stringify(config), JSON.stringify(visibility), now, row.id);
     return getProjectGroup(db, nextSlug)!;
   })();
 }

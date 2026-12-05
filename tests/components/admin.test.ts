@@ -6,6 +6,7 @@ import { SyncStatusBar } from '@/components/admin/SyncStatusBar';
 import { validateIconFile } from '@/components/admin/IconField';
 import { editorRefillMode, formFor, refreshEditingSlug, resyncEditorForm } from '@/components/admin/editorForm';
 import type { SyncStatus } from '@/server/sync/hubWorker';
+import { DEFAULT_DETAIL_VISIBILITY } from '@/shared/detailVisibility';
 
 function project(name: string, slug: string, labels: string[]): AdminProject {
   return {
@@ -15,6 +16,7 @@ function project(name: string, slug: string, labels: string[]): AdminProject {
     isPublic: false,
     folders: labels.map((label) => ({ key: label.toLowerCase(), label })),
     bannerConfig: {},
+    detailVisibility: DEFAULT_DETAIL_VISIBILITY,
     createdAt: '2026-12-01T00:00:00.000Z',
     updatedAt: '2026-12-01T00:00:00.000Z',
     iconUpdatedAt: null,

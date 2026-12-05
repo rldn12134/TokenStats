@@ -200,7 +200,8 @@ export async function handleAdminCreateProject(db: Db, request: Request): Promis
       slug: typeof body.slug === 'string' ? body.slug : undefined,
       isPublic: body.isPublic === true,
       folders: Array.isArray(body.folders) ? body.folders.map(String) : [],
-      bannerConfig: body.bannerConfig
+      bannerConfig: body.bannerConfig,
+      detailVisibility: body.detailVisibility
     });
     return json({ project: group }, 201);
   } catch (error) {
@@ -219,7 +220,8 @@ export async function handleAdminUpdateProject(db: Db, slug: string, request: Re
       slug: typeof body.slug === 'string' ? body.slug : undefined,
       isPublic: typeof body.isPublic === 'boolean' ? body.isPublic : undefined,
       folders: Array.isArray(body.folders) ? body.folders.map(String) : undefined,
-      bannerConfig: body.bannerConfig
+      bannerConfig: body.bannerConfig,
+      detailVisibility: body.detailVisibility
     });
     return json({ project: group });
   } catch (error) {
