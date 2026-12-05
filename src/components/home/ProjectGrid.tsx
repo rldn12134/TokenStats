@@ -3,7 +3,7 @@
 import { useState, ViewTransition } from 'react';
 import { ProjectCard } from '@/components/home/ProjectCard';
 import { useIntroPhase } from '@/components/motion/useIntroPhase';
-import type { PeriodKey, ProjectSummary } from '@/shared/types';
+import type { PeriodKey, ProjectCardData } from '@/shared/types';
 
 /** 처음 렌더한 뒤 기간이 한 번이라도 바뀌었으면 true. 처음 기간으로 돌아와도 유지한다. */
 export function usePeriodChanged(period: PeriodKey): boolean {
@@ -22,7 +22,7 @@ export function ProjectGrid({
   todayKey,
   period
 }: {
-  projects: ProjectSummary[];
+  projects: ProjectCardData[];
   todayKey: string;
   period: PeriodKey;
 }) {

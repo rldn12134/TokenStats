@@ -5,6 +5,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { SegmentedControl } from '@/components/ui/segmented';
 import { getDb } from '@/server/db/client';
 import { getProjectSummary, listProjectGroups, todayKeyFor } from '@/server/projects/repository';
+import { toProjectCardData } from '@/shared/projectCard';
 import { PERIOD_LABELS } from '@/shared/types';
 
 export const dynamic = 'force-dynamic';
@@ -21,7 +22,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const todayKey = todayKeyFor();
   const projects = listProjectGroups(db, { publicOnly: true })
     .map((group) => getProjectSummary(db, group.slug, period, { todayKey })!)
-    .sort((a, b) => b.tokens - a.tokens);
+    .sort((a, b) => b.tokens - a.tokens)
+    .map(toProjectCardData);
 
   return (
     <PageTransition>
