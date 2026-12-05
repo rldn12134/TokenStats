@@ -102,7 +102,12 @@ CREATE TABLE IF NOT EXISTS project_group_icons (
 function migrate(db: Db): void {
   const columns = db.prepare('PRAGMA table_info(project_groups)').all() as { name: string }[];
   if (!columns.some((column) => column.name === 'detail_visibility')) {
-    db.exec("ALTER TABLE project_groups ADD COLUMN detail_visibility TEXT NOT NULL DEFAULT '{}'");
+    try {
+      db.exec("ALTER TABLE project_groups ADD COLUMN detail_visibility TEXT NOT NULL DEFAULT '{}'");
+    } catch (error) {
+      // 확인과 추가 사이에 다른 프로세스가 같은 칸을 먼저 더한 경우만 넘어간다.
+      if (!(error instanceof Error && error.message.includes('duplicate column name'))) throw error;
+    }
   }
 }
 
