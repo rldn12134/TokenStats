@@ -14,6 +14,7 @@ import {
   periodPill,
   periodPillWidth,
   projectTile,
+  type TileIcon,
   text,
   textWidth
 } from './parts';
@@ -30,12 +31,12 @@ const MINI_WIDTH = MINI_WEEKS * (MINI_CELL + MINI_GAP) - MINI_GAP;
 const MAX_CARD_MODELS = 3;
 const RIGHT = BANNER_WIDTH - PAD;
 
-function header(summary: ProjectSummary, iconHref: string | null | undefined): string {
+function header(summary: ProjectSummary, icon: TileIcon): string {
   const period = PERIOD_LABELS[summary.period];
   const x = PAD + 58;
   const maxWidth = RIGHT - periodPillWidth(period) - 12 - x;
   return (
-    projectTile(PAD, 20, 44, summary.name, iconHref) +
+    projectTile(PAD, 20, 44, summary.name, icon) +
     text(x, 39, 16, fitText(summary.name, MAX_PROJECT_CHARS, maxWidth, 16, 700), 'class="tx" font-weight="700"') +
     text(x, 57, 11.5, fitText(`/${summary.slug}`, 40, maxWidth, 11.5), 'class="fa"') +
     periodPill(RIGHT, 21, period)
@@ -113,9 +114,9 @@ export function renderCardLayout(
   summary: ProjectSummary,
   config: BannerConfig,
   todayKey: string,
-  iconHref: string | null | undefined
+  icon: TileIcon
 ): LayoutResult {
-  let body = header(summary, iconHref);
+  let body = header(summary, icon);
   let y = HEADER_HEIGHT;
   const center = middle(summary, config, todayKey, y);
   if (center !== null) {

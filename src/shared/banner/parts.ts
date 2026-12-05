@@ -80,22 +80,32 @@ export function hLine(y: number): string {
   return `<line x1="${PAD}" x2="${BANNER_WIDTH - PAD}" y1="${num(y)}" y2="${num(y)}" class="ln"/>`;
 }
 
+/** 배너에 넣을 대표 이미지. */
+export interface TileIcon {
+  /** data: 주소. 없으면 첫 글자 타일만 그린다. */
+  href?: string | null;
+  /** 그릴 수 있다고 확인한 이미지인지 여부. */
+  verified?: boolean;
+}
+
 /**
- * 대표 이미지 타일. 이름의 첫 글자를 테마 타일 그라데이션 위에 쓰고, `iconHref`(data: 주소)가 있으면
- * 같은 둥근 사각형으로 자른 이미지를 그 위에 얹는다. 그리지 못하는 이미지는 아래의 타일이 보인다.
+ * 대표 이미지 타일. 확인한 이미지는 사이트처럼 둥근 사각형으로 잘라 이미지만 그린다(투명한 부분은 패널이 보인다).
+ * 이미지가 없으면 이름의 첫 글자를 테마 타일 그라데이션 위에 쓴다. 확인하지 못한 이미지는 그 타일 위에 얹어,
+ * 그리지 못해도 타일이 보이게 한다.
  */
-export function projectTile(x: number, y: number, size: number, name: string, iconHref: string | null | undefined): string {
+export function projectTile(x: number, y: number, size: number, name: string, icon: TileIcon): string {
   const radius = size / 4;
+  const image = icon.href
+    ? `<defs><clipPath id="tsb-icon"><rect x="${x}" y="${y}" width="${size}" height="${size}" rx="${radius}"/></clipPath></defs>` +
+      `<image href="${escapeXml(icon.href)}" x="${x}" y="${y}" width="${size}" height="${size}" preserveAspectRatio="xMidYMid slice" clip-path="url(#tsb-icon)"/>`
+    : '';
+  if (image && icon.verified) return image;
   const letter = Array.from(name.trim())[0]?.toUpperCase() ?? '?';
-  const tile =
+  return (
     `<defs><linearGradient id="tsb-tile" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="ts0"/><stop offset="1" class="ts1"/></linearGradient></defs>` +
     `<rect x="${x}" y="${y}" width="${size}" height="${size}" rx="${radius}" fill="url(#tsb-tile)" class="ln"/>` +
-    text(x + size / 2, y + size / 2 + size * 0.17, Math.round(size * 0.46), letter, 'class="tx" font-weight="700" text-anchor="middle"');
-  if (!iconHref) return tile;
-  return (
-    tile +
-    `<defs><clipPath id="tsb-icon"><rect x="${x}" y="${y}" width="${size}" height="${size}" rx="${radius}"/></clipPath></defs>` +
-    `<image href="${escapeXml(iconHref)}" x="${x}" y="${y}" width="${size}" height="${size}" preserveAspectRatio="xMidYMid slice" clip-path="url(#tsb-icon)"/>`
+    text(x + size / 2, y + size / 2 + size * 0.17, Math.round(size * 0.46), letter, 'class="tx" font-weight="700" text-anchor="middle"') +
+    image
   );
 }
 

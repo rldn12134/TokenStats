@@ -18,6 +18,7 @@ import {
   periodPill,
   periodPillWidth,
   projectTile,
+  type TileIcon,
   text,
   textWidth
 } from './parts';
@@ -140,13 +141,13 @@ export function renderFullLayout(
   summary: ProjectSummary,
   config: BannerConfig,
   todayKey: string,
-  iconHref: string | null | undefined
+  icon: TileIcon
 ): LayoutResult {
   const period = PERIOD_LABELS[summary.period];
   const nameX = PAD + 38;
   const nameMax = BANNER_WIDTH - PAD - periodPillWidth(period) - 12 - nameX;
   let body =
-    projectTile(PAD, 18, 28, summary.name, iconHref) +
+    projectTile(PAD, 18, 28, summary.name, icon) +
     text(nameX, 37, 16, fitText(summary.name, MAX_PROJECT_CHARS, nameMax, 16, 700), 'class="tx" font-weight="700" letter-spacing="-0.01em"') +
     periodPill(BANNER_WIDTH - PAD, 21, period);
 
