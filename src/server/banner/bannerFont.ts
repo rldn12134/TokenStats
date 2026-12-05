@@ -8,6 +8,7 @@
  */
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import fontverter from 'fontverter';
 import subsetFont from 'subset-font';
 
 export type BannerFontWeight = 400 | 500 | 600 | 700;
@@ -70,59 +71,112 @@ export function collectBannerGlyphs(svg: string): Map<BannerFontWeight, string> 
   return glyphs;
 }
 
+export interface BannerFontCssOptions {
+  /** 동시에 진행할 수 있는 서로 다른 자르기 작업 수. 넘치는 새 작업은 시작하지 않고 글꼴 없이 그린다. */
+  maxPending?: number;
+}
+
 /**
  * SVG에 쓰인 글자만 잘라 낸 Pretendard `@font-face` 규칙을 만드는 함수를 돌려준다.
  * 같은 굵기·글자 조합은 캐시(최근 200개)에서 재사용하고, 하나라도 실패하면 빈 문자열이다.
+ * 진행 중인 작업이 상한(기본 4개)에 차 있으면 캐시에 없는 조합은 자르지 않고 빈 문자열을 돌려준다.
+ * 이 거절은 캐시하지 않으므로 작업이 끝난 뒤 같은 요청을 다시 받을 수 있다.
  */
 export function createBannerFontCss(
   loadFont: (weight: BannerFontWeight) => Promise<Buffer>,
-  subset: SubsetFn = subsetFont
+  subset: SubsetFn = subsetFont,
+  { maxPending = 4 }: BannerFontCssOptions = {}
 ): (svg: string) => Promise<string> {
   const cache = new Map<string, Promise<string>>();
+  const pending = new Set<string>();
+  const reported = new WeakSet<object>();
 
-  function fontFace(weight: BannerFontWeight, glyphs: string): Promise<string> {
-    const key = `${weight}:${glyphs}`;
-    const cached = cache.get(key);
-    if (cached) {
+  function cached(key: string): Promise<string> | undefined {
+    const hit = cache.get(key);
+    if (hit) {
       cache.delete(key);
-      cache.set(key, cached);
-      return cached;
+      cache.set(key, hit);
     }
+    return hit;
+  }
+
+  function start(key: string, weight: BannerFontWeight, glyphs: string): Promise<string> {
     const promise = (async () => {
       const font = await subset(await loadFont(weight), glyphs, { targetFormat: 'woff2' });
       return `@font-face{font-family:Pretendard;src:url(data:font/woff2;base64,${font.toString('base64')}) format('woff2');font-weight:${weight}}`;
     })();
+    pending.add(key);
     cache.set(key, promise);
     if (cache.size > CACHE_LIMIT) cache.delete(cache.keys().next().value!);
-    promise.catch(() => {
-      if (cache.get(key) === promise) cache.delete(key);
-    });
+    promise.then(
+      () => pending.delete(key),
+      () => {
+        pending.delete(key);
+        if (cache.get(key) === promise) cache.delete(key);
+      }
+    );
     return promise;
   }
 
   return async (svg) => {
+    const wanted = [...collectBannerGlyphs(svg)].map(([weight, glyphs]) => ({ key: `${weight}:${glyphs}`, weight, glyphs }));
+    const hits = wanted.map(({ key }) => cached(key));
+    const misses = hits.filter((hit) => !hit).length;
+    if (misses > 0 && pending.size + misses > maxPending) return '';
     try {
-      const rules = await Promise.all([...collectBannerGlyphs(svg)].map(([weight, glyphs]) => fontFace(weight, glyphs)));
+      const rules = await Promise.all(wanted.map(({ key, weight, glyphs }, i) => hits[i] ?? start(key, weight, glyphs)));
       return rules.join('');
     } catch (error) {
-      console.warn('배너 글꼴을 만들지 못해 글꼴 없이 그립니다:', error);
+      // 같은 실패(예: 기억해 둔 글꼴 읽기 실패)는 한 번만 알린다.
+      if (!(error instanceof Object) || !reported.has(error)) {
+        if (error instanceof Object) reported.add(error);
+        console.warn('배너 글꼴을 만들지 못해 글꼴 없이 그립니다:', error);
+      }
       return '';
     }
   };
 }
 
-const fontFiles = new Map<BannerFontWeight, Promise<Buffer>>();
+const FAILURE_RETRY_MS = 60_000;
 
-/** `process.cwd()` 기준 Pretendard 파일을 한 번 읽어 메모리에 둔다(실패하면 다음에 다시 읽는다). */
-function loadPretendard(weight: BannerFontWeight): Promise<Buffer> {
-  let file = fontFiles.get(weight);
-  if (!file) {
-    // 빌드 추적이 pretendard 폴더 전체를 끌어오지 않게 막는다. 필요한 파일은 next.config.ts에서 넣는다.
-    file = readFile(join(/* turbopackIgnore: true */ process.cwd(), FONT_DIR, WEIGHT_FILES[weight]));
-    fontFiles.set(weight, file);
-    file.catch(() => fontFiles.delete(weight));
-  }
-  return file;
+/**
+ * 굵기별 글꼴을 한 번 읽어 메모리에 둔다.
+ * 읽기에 실패하면 그 실패를 60초 동안 기억해 같은 오류로 바로 거절하고, 그 뒤에 다시 읽는다.
+ */
+export function createFontLoader(
+  read: (weight: BannerFontWeight) => Promise<Buffer>,
+  { retryMs = FAILURE_RETRY_MS, now = Date.now }: { retryMs?: number; now?: () => number } = {}
+): (weight: BannerFontWeight) => Promise<Buffer> {
+  const files = new Map<BannerFontWeight, Promise<Buffer>>();
+  const failures = new Map<BannerFontWeight, { at: number; file: Promise<Buffer> }>();
+  return (weight) => {
+    const failure = failures.get(weight);
+    if (failure) {
+      if (now() - failure.at < retryMs) return failure.file;
+      failures.delete(weight);
+    }
+    let file = files.get(weight);
+    if (!file) {
+      const loading = read(weight);
+      file = loading;
+      files.set(weight, loading);
+      loading.catch(() => {
+        files.delete(weight);
+        failures.set(weight, { at: now(), file: loading });
+      });
+    }
+    return file;
+  };
 }
 
-export const bannerFontCss = createBannerFontCss(loadPretendard);
+/**
+ * `process.cwd()` 기준 Pretendard woff2를 읽어 TrueType으로 한 번 풀어 둔다.
+ * 자를 때마다 woff2를 다시 풀지 않으므로 캐시에 없는 조합을 자르는 비용이 줄어든다.
+ */
+async function readPretendard(weight: BannerFontWeight): Promise<Buffer> {
+  // 빌드 추적이 pretendard 폴더 전체를 끌어오지 않게 막는다. 필요한 파일은 next.config.ts에서 넣는다.
+  const woff2 = await readFile(join(/* turbopackIgnore: true */ process.cwd(), FONT_DIR, WEIGHT_FILES[weight]));
+  return fontverter.convert(woff2, 'truetype');
+}
+
+export const bannerFontCss = createBannerFontCss(createFontLoader(readPretendard));
