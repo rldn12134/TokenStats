@@ -41,6 +41,28 @@ function contrastOnWhite(hex: string): number {
   return 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05);
 }
 
+/** 밝은 테마 잔디에서 이웃 단계끼리 필요한 최소 명암비(파랑 잔디의 가장 작은 차이와 비슷하게). */
+export const LIGHT_GRASS_MIN_STEP = 1.18;
+
+/**
+ * 밝은 테마 잔디 색. 빈 칸 → 강조색(t=1) → 강조색을 검게 섞은 색(t=2, 검정 60%)으로 가는 길 위에서 고른다.
+ * 처음 비율(1~5단계: 0.22, 0.45, 0.72, 1, 검정 30%)에서 시작하되, 앞 단계보다 충분히 진하지 않으면
+ * 길을 따라 더 진한 쪽으로 옮긴다. 라임·노랑처럼 밝은 색도 단계가 구분되고, 이미 충분한 색은 그대로다.
+ */
+function lightGrass(color: string): string[] {
+  const at = (t: number) => (t <= 1 ? mix(EMPTY_LIGHT, color, t) : mix(color, BLACK, (t - 1) * 0.6));
+  const grass = [EMPTY_LIGHT];
+  let previous = 0;
+  for (const start of [0.22, 0.45, 0.72, 1, 1.5]) {
+    let t = Math.max(start, previous + 0.01);
+    const needed = contrastOnWhite(grass[grass.length - 1]) * LIGHT_GRASS_MIN_STEP;
+    while (t < 2 && contrastOnWhite(at(t)) < needed) t += 0.01;
+    previous = t;
+    grass.push(at(Math.min(t, 2)));
+  }
+  return grass;
+}
+
 /** 조금 진하게 하되, 밝은 색(라임, 노랑 등)은 흰 배경 대비 3:1이 될 때까지 더 진하게 한다. */
 function lightToken(color: string): string {
   let ratio = 0.15;
@@ -64,15 +86,7 @@ function palette(label: string, color: string): AccentPalette {
       token: mix(color, WHITE, 0.25)
     },
     light: {
-      // 라임, 노랑처럼 밝은 색도 1단계가 빈 칸보다 진하도록 빈 칸 색에서 섞기 시작한다.
-      grass: [
-        EMPTY_LIGHT,
-        mix(EMPTY_LIGHT, color, 0.22),
-        mix(EMPTY_LIGHT, color, 0.45),
-        mix(EMPTY_LIGHT, color, 0.72),
-        color,
-        mix(color, BLACK, 0.3)
-      ],
+      grass: lightGrass(color),
       token: lightToken(color)
     }
   };

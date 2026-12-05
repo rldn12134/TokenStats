@@ -7,7 +7,7 @@ import {
   normalizeBannerConfig,
   parseBannerQuery
 } from '@/shared/bannerConfig';
-import { escapeXml, renderBannerSvg } from '@/shared/bannerSvg';
+import { escapeXml, renderBannerSvg, renderMessageSvg } from '@/shared/bannerSvg';
 import { buildHeatmapGrid } from '@/shared/heatmap';
 import type { ProjectSummary } from '@/shared/types';
 
@@ -151,6 +151,19 @@ describe('배너 강조색 프리셋', () => {
     }
   });
 
+  it('밝은 테마 잔디는 이웃 단계끼리 흰 배경에서 구분된다', () => {
+    const contrast = (a: string, b: string) => {
+      const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
+      return (x + 0.05) / (y + 0.05);
+    };
+    for (const key of BANNER_ACCENT_KEYS) {
+      const grass = BANNER_ACCENTS[key].light.grass;
+      for (let i = 1; i < grass.length; i += 1) {
+        expect(contrast(grass[i], grass[i - 1]), `${key} ${i}`).toBeGreaterThanOrEqual(key === 'blue' ? 1.17 : 1.18);
+      }
+    }
+  });
+
   it('강조 글자색은 어두운 테마에서 더 밝고 밝은 테마에서 흰 배경 대비 3:1 이상이다', () => {
     for (const key of BANNER_ACCENT_KEYS) {
       const { color, dark, light } = BANNER_ACCENTS[key];
@@ -167,56 +180,177 @@ describe('배너 강조색 프리셋', () => {
 });
 
 describe('renderBannerSvg', () => {
-  it('강조색 프리셋의 색으로 칠한다', () => {
-    const svg = renderBannerSvg(summary(), normalizeBannerConfig({ accent: 'purple' }));
-    expect(svg).toContain('--accent:#a78bfa');
+  const TODAY = '2026-12-04';
+  const base = summary({
+    models: [
+      { model: 'claude-opus-4', tokens: 1_000_000, share: 0.81 },
+      { model: 'local-llm', tokens: 234_567, share: 0.19 }
+    ]
+  });
+  const summaryWith6Models = summary({
+    models: [
+      { model: 'claude-opus-4', tokens: 600, share: 0.6 },
+      { model: 'claude-sonnet-4', tokens: 150, share: 0.15 },
+      { model: 'gpt-5', tokens: 100, share: 0.1 },
+      { model: 'gemini-2.5-pro', tokens: 80, share: 0.08 },
+      { model: 'claude-haiku-4', tokens: 40, share: 0.04 },
+      { model: 'local-llm', tokens: 30, share: 0.03 }
+    ]
+  });
+  const empty = { ...base, tokens: 0, costUsd: 0, activeTimeMs: 0, models: [], daily: [] };
+
+  it('전체형은 대표 이미지, 수치, 설정한 개수의 모델, 잔디를 그린다', () => {
+    const svg = renderBannerSvg(summaryWith6Models, { ...DEFAULT_BANNER_CONFIG, maxModels: 5 }, { todayKey: TODAY, iconHref: 'data:image/png;base64,AAAA' });
+    expect(svg).toContain('href="data:image/png;base64,AAAA"');
+    expect(svg).toContain('preserveAspectRatio="xMidYMid slice"');
+    expect(svg.match(/data-model-row/g)).toHaveLength(5);
+    expect(svg).toContain('data-testid="activity-heatmap"');
+    expect(svg).toContain('@font-face{font-family:Figtree');
+    expect(svg).toContain('최근 26주 · 2일');
+    expect(svg).toContain('>TokenStats<');
+    expect(svg).not.toMatch(/href="https?:/);
   });
 
-  it('사용자 입력 문자열을 XML 이스케이프한다', () => {
-    const svg = renderBannerSvg(summary(), DEFAULT_BANNER_CONFIG);
-    expect(svg).toContain('Demo &lt;App&gt;');
-    expect(svg).not.toContain('Demo <App>');
-    expect(escapeXml(`a&b"'`)).toBe('a&amp;b&quot;&apos;');
+  it('로고 모드는 제공사 모델만 아이콘, 색 모드는 모두 색 점이다', () => {
+    const icon = renderBannerSvg(base, DEFAULT_BANNER_CONFIG, { todayKey: TODAY });
+    expect(icon).toContain('fill="#d97757"');
+    expect(icon.match(/viewBox="0 0 24 24"/g)).toHaveLength(1);
+    const color = renderBannerSvg(base, { ...DEFAULT_BANNER_CONFIG, modelMarker: 'color' }, { todayKey: TODAY });
+    expect(color).not.toContain('viewBox="0 0 24 24"');
+    expect(color).toContain('fill="#d97757"');
+  });
+
+  it('대표 이미지가 없으면 첫 글자 타일이다', () => {
+    expect(renderBannerSvg({ ...base, name: '토큰 앱' }, DEFAULT_BANNER_CONFIG, { todayKey: TODAY })).toContain('>토<');
+    expect(renderBannerSvg({ ...base, name: 'demo' }, { ...DEFAULT_BANNER_CONFIG, layout: 'card' }, { todayKey: TODAY })).toContain('>D<');
+  });
+
+  it('카드형은 16주 작은 잔디와 주요 모델을 그리고, 모델이 없으면 대시다', () => {
+    const card = renderBannerSvg(base, { ...DEFAULT_BANNER_CONFIG, layout: 'card' }, { todayKey: TODAY });
+    expect(card).toContain('data-testid="mini-heatmap"');
+    expect(card.match(/data-mini-cell/g)!.length).toBeLessThanOrEqual(16 * 7);
+    expect(card).toContain('>/demo<');
+    expect(card).toContain('claude-opus-4');
+    expect(card).not.toContain('data-testid="activity-heatmap"');
+    const none = renderBannerSvg(empty, { ...DEFAULT_BANNER_CONFIG, layout: 'card' }, { todayKey: TODAY });
+    expect(none).toContain('—');
+    expect(none).not.toContain('NaN');
+  });
+
+  it('사용량 0인 전체형에도 NaN이 없다', () => {
+    const svg = renderBannerSvg(empty, DEFAULT_BANNER_CONFIG, { todayKey: TODAY });
+    expect(svg).not.toContain('NaN');
+    expect(svg).not.toContain('Infinity');
+    const zeroShare = renderBannerSvg(
+      { ...empty, models: [{ model: 'claude-opus-4', tokens: 0, share: 0 }] },
+      DEFAULT_BANNER_CONFIG,
+      { todayKey: TODAY }
+    );
+    expect(zeroShare).not.toContain('NaN');
+  });
+
+  it('긴 이름은 말줄임한다', () => {
+    const long = { ...base, name: '가'.repeat(60), models: [{ model: 'claude-' + 'x'.repeat(50), tokens: 10, share: 1 }] };
+    for (const layout of ['full', 'card'] as const) {
+      const svg = renderBannerSvg(long, { ...DEFAULT_BANNER_CONFIG, layout }, { todayKey: TODAY });
+      expect(svg).toContain('…');
+      expect(svg).not.toContain('가'.repeat(40));
+      expect(svg).not.toContain('x'.repeat(50));
+    }
+  });
+
+  it('자동 테마는 밝은 배경용 규칙과 OpenAI 진한 회색을 미디어 쿼리에 둔다', () => {
+    const svg = renderBannerSvg({ ...base, models: [{ model: 'gpt-5', tokens: 10, share: 1 }] }, { ...DEFAULT_BANNER_CONFIG, theme: 'auto' }, { todayKey: TODAY });
+    expect(svg).toMatch(/@media \(prefers-color-scheme: light\)\{[^}]*#3b4049/);
+    expect(svg).toContain('#d4d8de');
+  });
+
+  it('밝은 테마는 밝은 색만 쓰고 미디어 쿼리가 없다', () => {
+    const svg = renderBannerSvg({ ...base, models: [{ model: 'gpt-5', tokens: 10, share: 1 }] }, { ...DEFAULT_BANNER_CONFIG, theme: 'light' }, { todayKey: TODAY });
+    expect(svg).not.toContain('@media');
+    expect(svg).toContain('#3b4049');
+    expect(svg).not.toContain('#d4d8de');
+    expect(svg).toContain(BANNER_ACCENTS.blue.light.grass[5]);
+  });
+
+  it('보라 강조색은 보라 잔디와 강조 글자색을 쓴다', () => {
+    const svg = renderBannerSvg(base, { ...DEFAULT_BANNER_CONFIG, accent: 'purple' }, { todayKey: TODAY });
+    expect(svg).toContain(BANNER_ACCENTS.purple.dark.grass[5]);
+    expect(svg).toContain(BANNER_ACCENTS.purple.dark.token);
+    expect(svg).not.toContain(BANNER_ACCENTS.blue.dark.grass[5]);
+  });
+
+  it('꺼 둔 항목은 두 모양 모두에서 빠진다', () => {
+    const config = parseBannerQuery(new URLSearchParams('hide=graph,activeTime,cost,modelRank,modelTokens'));
+    for (const layout of ['full', 'card'] as const) {
+      const svg = renderBannerSvg(base, { ...config, layout }, { todayKey: TODAY });
+      expect(svg, layout).not.toContain('비용');
+      expect(svg, layout).not.toContain('$12.50');
+      expect(svg, layout).not.toContain('활성 시간');
+      expect(svg, layout).not.toContain('heatmap');
+      expect(svg, layout).not.toContain('>#1<');
+      expect(svg, layout).not.toContain('1M ·');
+    }
+    const noModels = renderBannerSvg(base, { ...DEFAULT_BANNER_CONFIG, layout: 'card', show: { ...DEFAULT_BANNER_CONFIG.show, models: false } }, { todayKey: TODAY });
+    expect(noModels).not.toContain('주요 모델');
   });
 
   it('기본값으로 모든 항목을 표시한다', () => {
-    const svg = renderBannerSvg(summary(), DEFAULT_BANNER_CONFIG);
-    expect(svg).toContain('data-testid="activity-heatmap"');
+    const svg = renderBannerSvg(base, DEFAULT_BANNER_CONFIG, { todayKey: TODAY });
     expect(svg).toContain('data-testid="active-time-stat"');
     expect(svg).toContain('1.2M');
     expect(svg).toContain('$12.50');
-    expect(svg).toContain('claude-sonnet-4');
     expect(svg).toContain('>#1<');
     expect(svg).toContain('>토큰<');
     expect(svg).toContain('>1시간 30분<');
-    expect(svg).toContain('활동 2일');
-  });
-
-  it('꺼 둔 항목은 숨긴다', () => {
-    const config = parseBannerQuery(new URLSearchParams('hide=graph,activeTime,cost,modelRank,modelTokens'));
-    const svg = renderBannerSvg(summary(), config);
-    expect(svg).not.toContain('activity-heatmap');
-    expect(svg).not.toContain('active-time-stat');
-    expect(svg).not.toContain('$12.50');
-    expect(svg).not.toContain('>#1<');
-    expect(svg).not.toContain('1M ·');
   });
 
   it('데이터가 없으면 활성 시간을 표시하지 않는다', () => {
-    const svg = renderBannerSvg(summary({ activeTimeMs: null }), DEFAULT_BANNER_CONFIG);
-    expect(svg).not.toContain('active-time-stat');
+    for (const layout of ['full', 'card'] as const) {
+      const svg = renderBannerSvg({ ...base, activeTimeMs: null }, { ...DEFAULT_BANNER_CONFIG, layout }, { todayKey: TODAY });
+      expect(svg).not.toContain('active-time-stat');
+    }
   });
 
-  it('표시할 모델 수를 제한한다', () => {
-    const svg = renderBannerSvg(summary(), normalizeBannerConfig({ maxModels: 1 }));
-    expect(svg).toContain('claude-sonnet-4');
-    expect(svg).not.toContain('gpt-5');
+  it('카드형 주요 모델은 최대 3개이고 표시할 모델 수를 따른다', () => {
+    const card = (maxModels: number) =>
+      renderBannerSvg(summaryWith6Models, { ...DEFAULT_BANNER_CONFIG, layout: 'card', maxModels }, { todayKey: TODAY });
+    expect(card(10).match(/data-card-model/g)!.length).toBeLessThanOrEqual(3);
+    expect(card(1).match(/data-card-model/g)).toHaveLength(1);
   });
 
   it('선택한 화폐와 전체 토큰 표기를 사용한다', () => {
-    const svg = renderBannerSvg(summary(), normalizeBannerConfig({ currency: 'KRW', tokenFormat: 'full' }));
+    const svg = renderBannerSvg(base, normalizeBannerConfig({ currency: 'KRW', tokenFormat: 'full' }), { todayKey: TODAY });
     expect(svg).toContain('₩17,250');
     expect(svg).toContain('1,234,567');
+  });
+
+  it('모든 속성에 값이 있는 올바른 XML이다', () => {
+    // <img>로 읽는 SVG는 XML로 해석되므로 값 없는 속성이 하나라도 있으면 이미지가 깨진다.
+    for (const layout of ['full', 'card'] as const) {
+      const svg = renderBannerSvg(base, { ...DEFAULT_BANNER_CONFIG, layout, theme: 'auto' }, { todayKey: TODAY });
+      const body = svg.replace(/<style>[\s\S]*?<\/style>/, '');
+      for (const tag of body.match(/<[a-zA-Z][^>]*>/g)!) {
+        const rest = tag.replace(/^<[\w:-]+/, '').replace(/\s[\w:-]+="[^"]*"/g, '');
+        expect(rest, tag.slice(0, 60)).toMatch(/^\s*\/?>$/);
+      }
+    }
+  });
+
+  it('사용자 입력 문자열을 XML 이스케이프한다', () => {
+    for (const layout of ['full', 'card'] as const) {
+      const svg = renderBannerSvg(summary(), { ...DEFAULT_BANNER_CONFIG, layout });
+      expect(svg).toContain('Demo &lt;App&gt;');
+      expect(svg).not.toContain('Demo <App>');
+    }
+    expect(escapeXml(`a&b"'`)).toBe('a&amp;b&quot;&apos;');
+  });
+
+  it('안내용 SVG는 새 테마 색과 14px 모서리를 쓴다', () => {
+    const svg = renderMessageSvg('없는 프로젝트입니다');
+    expect(svg).toContain('rx="14"');
+    expect(svg).toContain('#08090b');
+    expect(renderMessageSvg('x', 'light')).toContain('#ffffff');
   });
 });
 
