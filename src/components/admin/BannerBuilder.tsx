@@ -2,25 +2,35 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { SegmentedControl } from '@/components/ui/segmented';
 import { cn } from '@/lib/utils';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { AccentSwatches } from './AccentSwatches';
 import { api } from './api';
 import type { AdminProject } from './adminTabs';
+import { bannerPreviewPath } from './bannerPreview';
 import {
+  BANNER_LAYOUTS,
+  BANNER_LAYOUT_LABELS,
+  BANNER_MODEL_MARKERS,
+  BANNER_MODEL_MARKER_LABELS,
   BANNER_SECTIONS,
   BANNER_SECTION_LABELS,
   BANNER_THEMES,
   DEFAULT_BANNER_CONFIG,
+  MAX_FOOTER_CHARS,
   MAX_MODELS_LIMIT,
   MAX_WEEKS,
   MIN_WEEKS,
   bannerConfigToQuery,
   normalizeBannerConfig,
-  type BannerConfig
+  normalizeFooterText,
+  type BannerConfig,
+  type BannerSection
 } from '@/shared/bannerConfig';
-import { renderBannerSvg } from '@/shared/bannerSvg';
 import { CURRENCY_CODES, type CurrencyCode, type NumberFormat } from '@/shared/formatters';
-import { PERIOD_KEYS, PERIOD_LABELS, type PeriodKey, type ProjectSummary } from '@/shared/types';
+import { PERIOD_KEYS, PERIOD_LABELS, type PeriodKey } from '@/shared/types';
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -30,6 +40,9 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
     </label>
   );
 }
+
+/** 카드형 배너에는 자리가 없어 쓰지 않는 표시 항목. */
+const FULL_ONLY_SECTIONS: readonly BannerSection[] = ['modelRank', 'modelTokens'];
 
 const THEME_LABELS: Record<BannerConfig['theme'], string> = {
   dark: '다크',
@@ -53,7 +66,8 @@ export function BannerBuilder({
   const project = projects.find((p) => p.slug === slug) ?? null;
   const savedConfig = useMemo(() => normalizeBannerConfig(project?.bannerConfig ?? {}), [project]);
   const [config, setConfig] = useState<BannerConfig>(savedConfig);
-  const [summary, setSummary] = useState<ProjectSummary | null>(null);
+  const [previewSrc, setPreviewSrc] = useState<string | null>(null);
+  const [previewFailed, setPreviewFailed] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [origin, setOrigin] = useState(publicBaseUrl ?? '');
 
@@ -63,22 +77,27 @@ export function BannerBuilder({
 
   useEffect(() => setConfig(savedConfig), [savedConfig]);
 
-  useEffect(() => {
-    if (!slug) return;
-    let cancelled = false;
-    api<ProjectSummary>(`/api/projects/${encodeURIComponent(slug)}?period=${config.period}`)
-      .then((data) => !cancelled && setSummary(data))
-      .catch((err) => !cancelled && setMessage(String(err)));
-    return () => {
-      cancelled = true;
-    };
-  }, [slug, config.period]);
+  const isCard = config.layout === 'card';
+  const query = bannerConfigToQuery(config, savedConfig);
+  const previewSlug = project?.slug ?? null;
+  const previewIconStamp = project?.iconUpdatedAt ?? null;
+  const [previewFor, setPreviewFor] = useState(previewSlug);
 
-  const previewSrc = useMemo(() => {
-    if (!summary || summary.slug !== slug) return null;
-    const svg = renderBannerSvg({ ...summary, period: config.period }, config);
-    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-  }, [summary, config, slug]);
+  // 프로젝트를 바꾸면 이전 프로젝트의 배너가 남아 보이지 않게 미리보기를 바로 비운다.
+  if (previewFor !== previewSlug) {
+    setPreviewFor(previewSlug);
+    setPreviewSrc(null);
+    setPreviewFailed(false);
+  }
+
+  useEffect(() => {
+    if (!previewSlug) return;
+    const timer = setTimeout(() => {
+      setPreviewFailed(false);
+      setPreviewSrc(bannerPreviewPath(previewSlug, query, Date.now()));
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [query, previewSlug, previewIconStamp, savedConfig]);
 
   if (!projects.length) {
     return (
@@ -88,7 +107,6 @@ export function BannerBuilder({
     );
   }
 
-  const query = bannerConfigToQuery(config, savedConfig);
   const embedUrl = project ? `${origin}/embed/${project.slug}.svg${query ? `?${query}` : ''}` : '';
   const detailUrl = project ? `${origin}/p/${project.slug}` : '';
   const markdown = project ? `[![${project.name} 토큰 사용량](${embedUrl})](${detailUrl})` : '';
@@ -145,6 +163,28 @@ export function BannerBuilder({
           <div className="space-y-3">
             <div className="grid grid-cols-2 gap-3">
               <div className="text-sm">
+                <span className="mb-1 block text-xs text-muted-foreground">배너 모양</span>
+                <SegmentedControl
+                  aria-label="배너 모양"
+                  value={config.layout}
+                  options={BANNER_LAYOUTS.map((value) => ({ value, label: BANNER_LAYOUT_LABELS[value] }))}
+                  onValueChange={(value) => update('layout', value)}
+                />
+              </div>
+              <div className="text-sm">
+                <span className="mb-1 block text-xs text-muted-foreground">모델 표시</span>
+                <SegmentedControl
+                  aria-label="모델 표시"
+                  value={config.modelMarker}
+                  options={BANNER_MODEL_MARKERS.map((value) => ({ value, label: BANNER_MODEL_MARKER_LABELS[value] }))}
+                  onValueChange={(value) => update('modelMarker', value)}
+                />
+              </div>
+              <div className="col-span-2 text-sm">
+                <span className="mb-1 block text-xs text-muted-foreground">강조 색</span>
+                <AccentSwatches value={config.accent} onValueChange={(value) => update('accent', value)} />
+              </div>
+              <div className="col-span-2 text-sm">
                 <span className="mb-1 block text-xs text-muted-foreground">테마</span>
                 <Select value={config.theme} onValueChange={(value) => update('theme', value as BannerConfig['theme'])}>
                   <SelectTrigger className="w-full">
@@ -159,14 +199,6 @@ export function BannerBuilder({
                   </SelectContent>
                 </Select>
               </div>
-              <Field label="강조 색">
-                <input
-                  type="color"
-                  value={config.accent}
-                  onChange={(event) => update('accent', event.target.value)}
-                  className="h-9 w-full cursor-pointer rounded-md border border-input bg-panel-2"
-                />
-              </Field>
               <div className="text-sm">
                 <span className="mb-1 block text-xs text-muted-foreground">기간</span>
                 <Select value={config.period} onValueChange={(value) => update('period', value as PeriodKey)}>
@@ -233,25 +265,46 @@ export function BannerBuilder({
                   min={MIN_WEEKS}
                   max={MAX_WEEKS}
                   value={config.weeks}
+                  disabled={isCard}
                   onChange={(event) => update('weeks', Number(event.target.value))}
-                  className="w-full accent-primary"
+                  className="w-full accent-primary disabled:opacity-50"
                 />
               </Field>
+              {isCard && (
+                <p className="col-span-2 text-xs text-muted-foreground">카드형은 모델을 폭에 맞는 만큼만(최대 3개) 보여줍니다</p>
+              )}
+              <div className="col-span-2">
+                <Field label="하단 문구">
+                  <Input
+                    type="text"
+                    value={config.footerText}
+                    placeholder="하단 문구 없음"
+                    maxLength={MAX_FOOTER_CHARS}
+                    onChange={(event) => update('footerText', event.target.value)}
+                    onBlur={(event) => update('footerText', normalizeFooterText(event.target.value) ?? '')}
+                  />
+                </Field>
+                <p className="mt-1 text-xs text-muted-foreground">비우면 하단 문구를 숨깁니다</p>
+              </div>
             </div>
 
             <fieldset className="space-y-1.5">
               <legend className="mb-1 text-xs text-muted-foreground">표시 항목</legend>
-              {BANNER_SECTIONS.map((section) => (
-                <label key={section} className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={config.show[section]}
-                    onChange={(event) => update('show', { ...config.show, [section]: event.target.checked })}
-                    className="accent-primary"
-                  />
-                  {BANNER_SECTION_LABELS[section]}
-                </label>
-              ))}
+              {BANNER_SECTIONS.map((section) => {
+                const disabled = isCard && FULL_ONLY_SECTIONS.includes(section);
+                return (
+                  <label key={section} className={cn('flex items-center gap-2 text-sm', disabled && 'opacity-50')}>
+                    <input
+                      type="checkbox"
+                      checked={config.show[section]}
+                      disabled={disabled}
+                      onChange={(event) => update('show', { ...config.show, [section]: event.target.checked })}
+                      className="accent-primary"
+                    />
+                    {BANNER_SECTION_LABELS[section]}
+                  </label>
+                );
+              })}
             </fieldset>
 
             <div className="flex flex-wrap gap-2 pt-2">
@@ -288,9 +341,11 @@ export function BannerBuilder({
                 config.theme === 'light' ? 'bg-white' : 'bg-background'
               )}
             >
-              {previewSrc ? (
+              {previewFailed ? (
+                <span className="text-sm text-muted-foreground">미리보기를 불러오지 못했습니다</span>
+              ) : previewSrc ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={previewSrc} alt="배너 미리보기" className="max-w-full" />
+                <img src={previewSrc} alt="배너 미리보기" className="max-w-full" onError={() => setPreviewFailed(true)} />
               ) : (
                 <span className="text-sm text-muted-foreground">미리보기 불러오는 중…</span>
               )}

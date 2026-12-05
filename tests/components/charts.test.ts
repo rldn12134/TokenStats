@@ -205,6 +205,15 @@ describe('ModelStackChart', () => {
     expect(html).not.toContain('role="tooltip"');
   });
 
+  it('누적 차트 범례는 기타를 색 점으로, 제공사 모델을 아이콘으로 그린다', () => {
+    const html = render(ModelStackChart, { trend: trendOf(['claude-opus-4', 'local-llm', '기타'], [300, 200, 100]) });
+    const legend = html.match(/<ul .*?<\/ul>/)?.[0] ?? '';
+
+    expect(legend.match(/data-provider="claude"/g)).toHaveLength(1);
+    expect(legend.match(/data-provider="none"/g)).toHaveLength(2);
+    expect(legend).toContain(`background:${modelColor('기타')}`);
+  });
+
   it('누적 차트는 y축 눈금 4개와 x축 날짜 라벨 5개를 둔다', () => {
     const html = render(ModelStackChart, { trend, height: 300 });
 
@@ -325,6 +334,15 @@ describe('RankingList', () => {
     const empty = render(RankingList, { items: [], emptyText: '데이터 없음' });
     expect(empty).toContain('데이터 없음');
     expect(empty).not.toContain('<ol');
+  });
+
+  it('순위 목록은 표시가 있는 항목에 색 사각형 대신 그것을 그린다', () => {
+    const marked = [{ name: 'alpha', tokens: 10, share: 1, color: '#ff7a45', mark: createElement('i', { 'data-mark': 'a' }) }];
+    const html = render(RankingList, { items: marked, emptyText: '' });
+
+    expect(html).toContain('<i data-mark="a"></i>');
+    expect(html).not.toContain('rounded-[2px]');
+    expect(html).toContain('width:100%;background:#ff7a45');
   });
 
   it('순위 목록의 막대는 1위를 가득 채우고 색이 없으면 강조색을 쓴다', () => {

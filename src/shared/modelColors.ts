@@ -1,3 +1,4 @@
+import { modelProvider } from './modelProviders';
 import { OTHER_MODEL_LABEL } from './types';
 
 export const MODEL_PALETTE: readonly string[] = [
@@ -32,8 +33,11 @@ function hashName(name: string): number {
   return hash >>> 0;
 }
 
-/** 모델 이름만으로 색을 정해, 화면과 기간이 바뀌어도 같은 색을 유지한다. */
-export function modelColor(name: string): string {
+/**
+ * 모델 이름만으로 색을 정해, 화면과 기간이 바뀌어도 같은 색을 유지한다.
+ * 제공사를 알면 제공사 색, 모르면 이름 해시로 팔레트에서 고른다.
+ */
+export function modelColor(name: string, theme: 'dark' | 'light' = 'dark'): string {
   if (name === OTHER_MODEL_LABEL) return OTHER_MODEL_COLOR;
-  return MODEL_PALETTE[hashName(name) % MODEL_PALETTE.length];
+  return modelProvider(name)?.color[theme] ?? MODEL_PALETTE[hashName(name) % MODEL_PALETTE.length];
 }

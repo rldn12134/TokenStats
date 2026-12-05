@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { AccentSwatches } from '@/components/admin/AccentSwatches';
+import { BannerBuilder } from '@/components/admin/BannerBuilder';
+import { bannerPreviewPath } from '@/components/admin/bannerPreview';
 import { filterAdminProjects, parseAdminTab, type AdminProject } from '@/components/admin/adminTabs';
 import { SyncStatusBar } from '@/components/admin/SyncStatusBar';
 import { validateIconFile } from '@/components/admin/IconField';
@@ -80,6 +83,18 @@ describe('관리자 화면', () => {
     expect(html).toContain('3대');
     expect(html).toContain('성공');
     expect(html).not.toMatch(/<button[^>]*disabled=""[^>]*>지금 동기화/);
+  });
+});
+
+describe('배너 강조색 견본', () => {
+  it('12개의 라디오 버튼 중 고른 색만 선택 상태로 그린다', () => {
+    const html = renderToStaticMarkup(createElement(AccentSwatches, { value: 'teal', onValueChange: () => {} }));
+    expect(html).toContain('role="radiogroup"');
+    expect(html.match(/role="radio"/g)).toHaveLength(12);
+    expect(html.match(/aria-checked="true"/g)).toHaveLength(1);
+    expect(html).toMatch(/<button[^>]*aria-checked="true"[^>]*aria-label="청록"[^>]*background-color:#2dd4bf/);
+    // 탭 키로는 선택된 견본 하나에만 들어간다
+    expect(html.match(/tabindex="0"/g)).toHaveLength(1);
   });
 });
 
@@ -176,5 +191,70 @@ describe('공개 항목 스위치', () => {
     expect(html).not.toMatch(/<legend class="[^"]*text-muted-foreground/);
     expect(html).not.toMatch(/<label class="[^"]*(cursor-not-allowed|text-muted-foreground)/);
     expect(html.match(/aria-checked="true"/g)).toHaveLength(7);
+  });
+});
+
+describe('배너 생성기', () => {
+  function builder(bannerConfig: AdminProject['bannerConfig']): string {
+    return renderToStaticMarkup(
+      createElement(BannerBuilder, {
+        projects: [{ ...project('App', 'app', ['app']), bannerConfig }],
+        slug: 'app',
+        onSelect: () => {},
+        onSaved: () => {},
+        publicBaseUrl: 'http://x'
+      })
+    );
+  }
+  /** 설정 라벨 바로 뒤의 입력이 비활성인지 본다. */
+  const sliderDisabled = (html: string, label: string) =>
+    new RegExp(`${label}[^<]*</span><input[^>]*disabled=""`).test(html);
+  const checkboxDisabled = (html: string, label: string) =>
+    new RegExp(`<input type="checkbox"[^>]*disabled=""[^>]*/>${label}<`).test(html);
+  const CARD_NOTICE = '카드형은 모델을 폭에 맞는 만큼만(최대 3개) 보여줍니다';
+
+  it('배너 모양과 모델 표시를 고르는 컨트롤이 있다', () => {
+    const html = builder({ layout: 'card', modelMarker: 'color' });
+    expect(html).toContain('aria-label="배너 모양"');
+    expect(html).toContain('aria-label="모델 표시"');
+    expect(html).toMatch(/aria-pressed="true"[^>]*>카드형</);
+    expect(html).toMatch(/aria-pressed="false"[^>]*>전체형</);
+    expect(html).toMatch(/aria-pressed="true"[^>]*>색</);
+    expect(html).toMatch(/aria-pressed="false"[^>]*>로고</);
+  });
+
+  it('카드형은 잔디 기간, 모델 순위, 모델별 토큰을 끄고 안내를 보여준다', () => {
+    const html = builder({ layout: 'card' });
+    expect(sliderDisabled(html, '잔디 기간')).toBe(true);
+    expect(sliderDisabled(html, '표시할 모델 수')).toBe(false);
+    expect(checkboxDisabled(html, '모델 순위')).toBe(true);
+    expect(checkboxDisabled(html, '모델별 토큰')).toBe(true);
+    expect(checkboxDisabled(html, '사용 모델')).toBe(false);
+    expect(html).toContain(CARD_NOTICE);
+  });
+
+  it('전체형은 모든 설정을 쓸 수 있고 안내가 없다', () => {
+    const html = builder({});
+    expect(sliderDisabled(html, '잔디 기간')).toBe(false);
+    expect(checkboxDisabled(html, '모델 순위')).toBe(false);
+    expect(checkboxDisabled(html, '모델별 토큰')).toBe(false);
+    expect(html).not.toContain(CARD_NOTICE);
+  });
+
+  it('미리보기 주소는 쿼리 뒤에 preview 값을 붙인 상대 주소다', () => {
+    expect(bannerPreviewPath('my app', '', 5)).toBe('/embed/my%20app.svg?preview=5');
+    expect(bannerPreviewPath('app', 'layout=card', 7)).toBe('/embed/app.svg?layout=card&preview=7');
+  });
+
+  it('하단 문구 입력 칸이 있고 저장값을 보여준다', () => {
+    const html = builder({ footerText: '내 문구' });
+    const match = html.match(/하단 문구[\s\S]*?(<input[^>]*>)/);
+    expect(match).not.toBeNull();
+    const input = match![1];
+    expect(input).toMatch(/maxlength="60"/i);
+    expect(input).toContain('value="내 문구"');
+    // 빈 칸을 기본 문구로 착각하지 않게 자리 표시 글자는 기본 문구가 아니다.
+    expect(input).toContain('placeholder="하단 문구 없음"');
+    expect(html).toContain('비우면 하단 문구를 숨깁니다');
   });
 });
