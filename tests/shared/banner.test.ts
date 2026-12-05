@@ -7,6 +7,7 @@ import {
   normalizeBannerConfig,
   parseBannerQuery
 } from '@/shared/bannerConfig';
+import { periodPillWidth, textWidth } from '@/shared/banner/parts';
 import { escapeXml, renderBannerSvg, renderMessageSvg } from '@/shared/bannerSvg';
 import { buildHeatmapGrid } from '@/shared/heatmap';
 import type { ProjectSummary } from '@/shared/types';
@@ -325,16 +326,61 @@ describe('renderBannerSvg', () => {
     expect(svg).toContain('1,234,567');
   });
 
+  /** 모든 태그의 속성에 값이 있는지 본다. */
+  function expectWellFormedTags(svg: string) {
+    const body = svg.replace(/<style>[\s\S]*?<\/style>/, '');
+    for (const tag of body.match(/<[a-zA-Z][^>]*>/g)!) {
+      const rest = tag.replace(/^<[\w:-]+/, '').replace(/\s[\w:-]+="[^"]*"/g, '');
+      expect(rest, tag.slice(0, 60)).toMatch(/^\s*\/?>$/);
+    }
+  }
+
   it('모든 속성에 값이 있는 올바른 XML이다', () => {
     // <img>로 읽는 SVG는 XML로 해석되므로 값 없는 속성이 하나라도 있으면 이미지가 깨진다.
     for (const layout of ['full', 'card'] as const) {
-      const svg = renderBannerSvg(base, { ...DEFAULT_BANNER_CONFIG, layout, theme: 'auto' }, { todayKey: TODAY });
-      const body = svg.replace(/<style>[\s\S]*?<\/style>/, '');
-      for (const tag of body.match(/<[a-zA-Z][^>]*>/g)!) {
-        const rest = tag.replace(/^<[\w:-]+/, '').replace(/\s[\w:-]+="[^"]*"/g, '');
-        expect(rest, tag.slice(0, 60)).toMatch(/^\s*\/?>$/);
-      }
+      expectWellFormedTags(renderBannerSvg(base, { ...DEFAULT_BANNER_CONFIG, layout, theme: 'auto' }, { todayKey: TODAY }));
     }
+  });
+
+  it('대표 이미지가 있어도 첫 글자 타일을 먼저 그려 깨진 이미지가 빈 자리가 되지 않는다', () => {
+    for (const layout of ['full', 'card'] as const) {
+      const svg = renderBannerSvg({ ...base, name: 'Broken' }, { ...DEFAULT_BANNER_CONFIG, layout }, { todayKey: TODAY, iconHref: 'data:image/png;base64,AAAA' });
+      expect(svg, layout).toContain('>B<');
+      expect(svg, layout).toContain('<image href="data:image/png;base64,AAAA"');
+      expect(svg, layout).toContain('clip-path="url(#tsb-icon)"');
+      expect(svg.indexOf('fill="url(#tsb-tile)"'), layout).toBeGreaterThan(-1);
+      expect(svg.indexOf('fill="url(#tsb-tile)"'), layout).toBeLessThan(svg.indexOf('<image'));
+      expect(svg.indexOf('>B<'), layout).toBeLessThan(svg.indexOf('<image'));
+      expectWellFormedTags(svg);
+    }
+  });
+
+  it('XML에 쓸 수 없는 제어 문자를 이름에서 지운다', () => {
+    const dirty = {
+      ...base,
+      name: '\u0001bad\u0001name\uFFFE',
+      models: [{ model: 'x\u0001\u0008\u000B\u000C\u001F\uFFFFy', tokens: 10, share: 1 }]
+    };
+    for (const layout of ['full', 'card'] as const) {
+      const svg = renderBannerSvg(dirty, { ...DEFAULT_BANNER_CONFIG, layout }, { todayKey: TODAY });
+      expect(svg, layout).not.toMatch(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/);
+      expect(svg, layout).toContain('>badname<');
+      expect(svg, layout).toContain('>xy<');
+      expectWellFormedTags(svg);
+    }
+    expect(escapeXml('a\tb\nc\rd')).toBe('a\tb\nc\rd');
+  });
+
+  it('넓은 글자만 있는 긴 이름도 기간 알약과 겹치지 않게 줄인다', () => {
+    // 굵은 Figtree의 W와 @는 1em에 가깝다.
+    expect(textWidth('W', 100)).toBeGreaterThanOrEqual(100);
+    expect(textWidth('@', 100)).toBeGreaterThanOrEqual(100);
+    const svg = renderBannerSvg({ ...base, name: 'W'.repeat(40) }, DEFAULT_BANNER_CONFIG, { todayKey: TODAY });
+    const name = svg.match(/>(W+…)</)![1];
+    // 전체형 머리: 이름은 x=60에서 시작하고 알약 앞에 12px를 비운다.
+    const nameMax = 520 - 22 - periodPillWidth('전체 기간') - 12 - 60;
+    expect(textWidth(name, 16, 700)).toBeLessThanOrEqual(nameMax);
+    expect((name.length - 1) * 16).toBeLessThanOrEqual(nameMax);
   });
 
   it('사용자 입력 문자열을 XML 이스케이프한다', () => {

@@ -5,6 +5,7 @@
  * Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree)
  * This Font Software is licensed under the SIL Open Font License, Version 1.1.
  * (https://openfontlicense.org)
+ * 라이선스 전문: src/shared/banner/FIGTREE-OFL.txt
  */
 
 /** 배너 SVG의 `<style>`에 넣는 Figtree `@font-face` 규칙(글꼴 파일을 data: 주소로 담는다). */

@@ -9,8 +9,12 @@ export const BANNER_WIDTH = 520;
 export const PAD = 22;
 export const INNER = BANNER_WIDTH - PAD * 2;
 
+/** XML 문서에 이스케이프해서도 넣을 수 없는 문자. 하나라도 남으면 SVG 전체가 깨진다. */
+const XML_FORBIDDEN = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g;
+
 export function escapeXml(value: unknown): string {
   return String(value ?? '')
+    .replace(XML_FORBIDDEN, '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
@@ -37,7 +41,8 @@ function charWidth(char: string): number {
   if (char === ' ') return 0.26;
   if (/[0-9]/.test(char)) return 0.58;
   if (/[iljtfr.,:;'|!]/.test(char)) return 0.3;
-  if (/[mwMW@%₩]/.test(char)) return 0.86;
+  if (char === 'W' || char === '@') return 1;
+  if (/[mwM%₩]/.test(char)) return 0.86;
   if (/[A-Z]/.test(char)) return 0.66;
   if (/[a-z]/.test(char)) return 0.54;
   if (char === '…') return 0.8;
@@ -76,22 +81,21 @@ export function hLine(y: number): string {
 }
 
 /**
- * 대표 이미지 타일. `iconHref`(data: 주소)가 있으면 둥근 사각형에 잘라 넣고,
- * 없으면 이름의 첫 글자를 테마 타일 그라데이션 위에 쓴다.
+ * 대표 이미지 타일. 이름의 첫 글자를 테마 타일 그라데이션 위에 쓰고, `iconHref`(data: 주소)가 있으면
+ * 같은 둥근 사각형으로 자른 이미지를 그 위에 얹는다. 그리지 못하는 이미지는 아래의 타일이 보인다.
  */
 export function projectTile(x: number, y: number, size: number, name: string, iconHref: string | null | undefined): string {
   const radius = size / 4;
-  if (iconHref) {
-    return (
-      `<defs><clipPath id="tsb-icon"><rect x="${x}" y="${y}" width="${size}" height="${size}" rx="${radius}"/></clipPath></defs>` +
-      `<image href="${escapeXml(iconHref)}" x="${x}" y="${y}" width="${size}" height="${size}" preserveAspectRatio="xMidYMid slice" clip-path="url(#tsb-icon)"/>`
-    );
-  }
   const letter = Array.from(name.trim())[0]?.toUpperCase() ?? '?';
-  return (
+  const tile =
     `<defs><linearGradient id="tsb-tile" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="ts0"/><stop offset="1" class="ts1"/></linearGradient></defs>` +
     `<rect x="${x}" y="${y}" width="${size}" height="${size}" rx="${radius}" fill="url(#tsb-tile)" class="ln"/>` +
-    text(x + size / 2, y + size / 2 + size * 0.17, Math.round(size * 0.46), letter, 'class="tx" font-weight="700" text-anchor="middle"')
+    text(x + size / 2, y + size / 2 + size * 0.17, Math.round(size * 0.46), letter, 'class="tx" font-weight="700" text-anchor="middle"');
+  if (!iconHref) return tile;
+  return (
+    tile +
+    `<defs><clipPath id="tsb-icon"><rect x="${x}" y="${y}" width="${size}" height="${size}" rx="${radius}"/></clipPath></defs>` +
+    `<image href="${escapeXml(iconHref)}" x="${x}" y="${y}" width="${size}" height="${size}" preserveAspectRatio="xMidYMid slice" clip-path="url(#tsb-icon)"/>`
   );
 }
 
