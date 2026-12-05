@@ -55,7 +55,7 @@
 ### 0. 목업
 
 - 사용자가 고른 목업: `docs/superpowers/specs/assets/2026-12-05-banner/mockup-a-full.jpg`(전체형), `mockup-c-card.jpg`(카드형). 각 이미지는 GitHub 어두운·밝은 README 배경 위의 모습이다.
-- 최종 확인용 목업 3차(대표 이미지, 모델 6개·간격 36px, 단색 로고 + 제공사 색, 다른 강조색과 "색" 모드): `mockup-v3-full.jpg`, `mockup-v3-card.jpg`, `mockup-v3-accent-color-mode.jpg`, 생성기 `mockup-generator-v3.cjs`. 1차 목업과 다르면 3차를 따른다.
+- 최종 확인용 목업 3차(대표 이미지, 모델 6개·간격 36px, 단색 로고 + 제공사 색, 다른 강조색과 "색" 모드. 단, 목업의 모델별 밝기 차이와 GPT 초록은 사용자 요청으로 없앴다: 제공사별 한 색, GPT는 흑백 — `mockup-gpt-colors.jpg`의 1번): `mockup-v3-full.jpg`, `mockup-v3-card.jpg`, `mockup-v3-accent-color-mode.jpg`, 생성기 `mockup-generator-v3.cjs`. 1차 목업과 다르면 3차를 따른다.
 - 좌표와 크기는 목업을 만든 `mockup-generator.cjs`의 `designA`(빛 번짐 없음), `designC`에 있다. 이 문서에 적지 않은 여백, 글자 크기, 알약 크기, 카드 아래 줄의 열 위치, 작은 잔디 정렬은 **이 목업을 기준**으로 한다. 이 문서와 목업이 다르면 이 문서를 따른다(예: 모델 행 간격 36px, 대표 이미지 추가).
 
 ### 1. 배너 설정 변경 (`src/shared/bannerConfig.ts`)
@@ -101,11 +101,16 @@
 목업 3차(`assets/2026-12-05-banner/mockup-v3-*.jpg`, 생성기 `mockup-generator-v3.cjs`)를 따른다.
 
 - **제공사 판별** (`src/shared/modelProviders.ts`, 새 파일): `modelProvider(name: string): ModelProvider | null`. 모델 이름(별칭 적용 후, 소문자, `provider/` 접두사가 있으면 `/` 뒤)을 보고 고른다. 규칙(내 결정): `claude` → Claude, `gpt`·`o1`·`o3`·`o4`·`codex`·`chatgpt` → OpenAI, `gemini`·`gemma` → Gemini, `grok` → Grok, `deepseek` → DeepSeek, `qwen`·`qwq` → Qwen, `glm`·`zhipu` → GLM, `mistral`·`codestral`·`devstral`·`magistral` → Mistral, `llama` → Meta, `kimi`·`moonshot` → Kimi, `cursor` → Cursor, `copilot` → Copilot. 맞는 것이 없으면 `null`.
-- **제공사 색**(내 결정, 실제 브랜드 색에 가깝게): Claude `#d97757`, OpenAI `#10a37f`, Gemini `#4f8df8`, Grok `#9aa3ae`, DeepSeek `#4d6bfe`, Qwen `#7b61ff`, GLM `#2bb5c9`, Mistral `#f59e0b`, Meta `#1877f2`, Kimi `#a78bfa`, Cursor `#9aa3ae`, Copilot `#c084fc`. 구현자는 어두운·밝은 배경 모두에서 보이도록 미세 조정할 수 있다.
-- **모델 색 `modelColor(name)` 변경** (`src/shared/modelColors.ts`): 사이트와 배너의 모든 모델 색(아이콘, 색 점, 순위 막대, 누적 차트 층, 범례, 툴팁)이 이 함수 하나를 쓴다.
-  - 제공사가 있으면 제공사 색을 바탕으로 **등급 단어**에 따라 밝기를 달리한다. 이름을 `-`, `_`, `.`, `:`, 공백으로 나눈 조각 중 `haiku`·`flash`·`mini`·`nano`·`lite`·`small`이 있으면 흰색 쪽으로 45%, `sonnet`·`codex`·`medium`이 있으면 25%, 그 밖에는 제공사 색 그대로. 조각 단위로 비교하는 이유: `gemini`에 `mini`가 들어 있어 부분 문자열로 비교하면 틀린다.
+- **제공사 색**: 제공사마다 **한 색**이다. 모델 버전이나 등급(opus, sonnet, mini 등)과 상관없이 같은 제공사 모델은 모두 같은 색이다(사용자 결정).
+  - Claude `#d97757`(주황), Gemini `#4f8df8`(파랑).
+  - **OpenAI(GPT)는 흑백**(사용자 결정, 초록은 가독성이 떨어짐): 어두운 테마 `#d4d8de`(밝은 회색), 밝은 테마 `#3b4049`(진한 회색).
+  - 나머지(내 결정, 실제 브랜드 색에 가깝게): Grok `#9aa3ae`, DeepSeek `#4d6bfe`, Qwen `#7b61ff`, GLM `#2bb5c9`, Mistral `#f59e0b`, Meta `#1877f2`, Kimi `#a78bfa`, Cursor `#9aa3ae`, Copilot `#c084fc`. 구현자는 어두운·밝은 배경 모두에서 보이도록 미세 조정할 수 있다.
+- **모델 색 `modelColor(name, theme = 'dark')` 변경** (`src/shared/modelColors.ts`): 사이트와 배너의 모든 모델 색(아이콘, 색 점, 순위 막대, 누적 차트 층, 범례, 툴팁)이 이 함수 하나를 쓴다.
+  - 제공사가 있으면 그 제공사 색(OpenAI만 테마에 따라 다름). 사이트는 어두운 테마만 있으므로 `'dark'` 값을 쓴다.
   - 제공사가 없으면 지금처럼 이름 해시로 10색 팔레트에서 고른다(로고 없는 모델은 기존과 같음).
   - `'기타'`는 지금처럼 `#8a7dff`.
+  - 배너의 `auto` 테마에서는 OpenAI 색이 README 배경에 따라 바뀌어야 하므로, 배너는 테마마다 색이 다른 제공사에 CSS 클래스(예: `.mp-openai{fill:#d4d8de}`와 `prefers-color-scheme: light` 안의 `#3b4049`)를 쓴다.
+  - 같은 제공사 모델이 여러 개면 누적 차트에서 층이 같은 색이 되며, 층 위쪽 경계선으로만 구분된다(받아들인 결과).
 - **아이콘** (`src/shared/modelIcons.ts`, 새 파일): `@lobehub/icons-static-svg`의 **단색 버전**(색 없는 파일: `claude`, `openai`, `gemini`, `grok`, `deepseek`, `qwen`, `zhipu`, `mistral`, `meta`, `kimi`, `cursor`, `copilot`) SVG 안쪽 마크업을 문자열로 옮긴다(모두 `fill="currentColor"`, viewBox `0 0 24 24`). 파일 맨 위에 출처와 MIT 저작권 고지를 남긴다. 색 있는 원본 로고는 쓰지 않는다.
   - 배너용: `modelIconSvg(provider, x, y, size, color): string`(중첩 `<svg fill=color>`).
   - 사이트용: `ModelMark({ name, size? })` 컴포넌트(`src/components/ModelMark.tsx`, 서버·클라이언트 모두 사용 가능): 제공사가 있으면 `modelColor(name)` 색의 단색 아이콘, 없으면 같은 색의 점. `aria-hidden`이고 이름은 옆 글자가 전달한다.
@@ -133,7 +138,7 @@
 
 - 설정: 새 설정의 기본값, 쿼리 파싱(`layout`, `models`, `accent` 이름), HEX 하위 호환(가까운 프리셋, 예전 기본 초록 → 파랑, 잘못된 값 → 기본값), `bannerConfigToQuery` 왕복.
 - 배너: 전체형과 카드형 각각 렌더링(구역 끄기 포함), `maxModels` 개수만큼 모델 행, 아이콘 모드에서 아이콘이 있는 모델은 아이콘·없는 모델은 색 점, 색 모드는 모두 색 점, 대표 이미지 `iconHref` 사용과 없을 때 첫 글자 타일, 사용량 0 프로젝트에서 `NaN` 없음, 이름의 XML 이스케이프, 테마 `auto`의 미디어 쿼리.
-- 제공사와 색: 이름 → 제공사 규칙 표(접두사 `provider/` 포함, 맞지 않는 이름 → `null`), 등급 단어 밝기(`claude-opus-4` 기본, `claude-sonnet-4` 25%, `claude-haiku-4` 45%, `gemini-2.5-pro`는 `mini`로 오인하지 않음), 제공사 없는 이름은 기존 팔레트, `'기타'`는 `#8a7dff`. 기존 `modelColor` 테스트(팔레트 안의 색 단언)는 새 규칙에 맞게 고친다.
+- 제공사와 색: 이름 → 제공사 규칙 표(접두사 `provider/` 포함, 맞지 않는 이름 → `null`), 같은 제공사 모델은 같은 색(`claude-opus-4`와 `claude-haiku-4` 모두 `#d97757`), OpenAI는 테마별 흑백, 제공사 없는 이름은 기존 팔레트, `'기타'`는 `#8a7dff`. 기존 `modelColor` 테스트(팔레트 안의 색 단언)는 새 규칙에 맞게 고친다.
 - 핸들러: 대표 이미지가 있으면 `data:image/png;base64`가 들어가고, 이미지가 깨져 있어도 200과 첫 글자 타일.
 - 사이트: `ModelMark`가 아이콘/색 점을 고르는지, 기존 컴포넌트 테스트 갱신.
 - 브라우저: 어두운·밝은 GitHub README 배경 위의 두 모양 스크린샷, 관리자 생성기 조작.
