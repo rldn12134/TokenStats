@@ -724,7 +724,7 @@ function publicSession(session: SessionSummary, visibility: DetailVisibility): S
   return copy;
 }
 
-/** 상세와 하루 상세에 같은 이름으로 들어 있는 항목을 가린다. */
+/** 상세와 하루 상세에 같은 이름으로 들어 있는 항목을 가린다. 인자를 직접 바꾸므로 새로 만든 복사본에만 호출한다. */
 function hideSharedFields(
   target: Pick<ProjectDetail, 'costUsd' | 'unpricedTokens' | 'models' | 'clients'>,
   visibility: DetailVisibility

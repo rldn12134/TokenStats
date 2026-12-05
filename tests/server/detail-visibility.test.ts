@@ -150,6 +150,21 @@ describe('공개 응답에서 빼기', () => {
     expect(Object.keys(detail().trend![0]).sort()).toEqual(['date', 'tokens']);
   });
 
+  it('세션 목록만 켜면 공개 세션에는 항상 공개하는 키만 남는다', () => {
+    const expected = ['lastUsedAt', 'messageCount', 'startedAt', 'totalTokens'];
+    const expectKeys = (sessions: object[]) => {
+      expect(sessions.length).toBeGreaterThan(0);
+      for (const session of sessions) expect(Object.keys(session).sort()).toEqual(expected);
+    };
+
+    updateProjectGroup(db, 'app', { detailVisibility: { ...ALL_OFF, sessions: true } });
+    expectKeys(detail().recentSessions!);
+
+    // 하루 상세는 일별 활동이 꺼지면 거절되므로 여기서는 함께 켠다.
+    updateProjectGroup(db, 'app', { detailVisibility: { daily: true } });
+    expectKeys(day().sessions!);
+  });
+
   it('모두 켜져 있어도 공개 세션에는 sessionId, deviceId, folderLabel이 없고 상세에는 folders가 없다', () => {
     const detailJson = JSON.stringify(detail());
     const dayJson = JSON.stringify(day());
