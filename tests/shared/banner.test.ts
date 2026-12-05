@@ -232,8 +232,43 @@ describe('renderBannerSvg', () => {
     expect(svg).toContain('data-testid="activity-heatmap"');
     expect(svg).toContain('@font-face{font-family:Figtree');
     expect(svg).toContain('최근 26주 · 2일');
-    expect(svg).toContain('>TokenStats<');
+    expect(svg).toContain('>TokenStats (Made By. rldn12134)<');
     expect(svg).not.toMatch(/href="https?:/);
+  });
+
+  it('카드형 높이는 문구 있음 247, 없음 226이고 문구를 오른쪽 아래에 쓴다', () => {
+    const card = { ...DEFAULT_BANNER_CONFIG, layout: 'card' as const };
+    const withFooter = renderBannerSvg(base, card, { todayKey: TODAY });
+    expect(withFooter).toContain('height="247"');
+    expect(withFooter).toMatch(/<text x="498" y="229"[^>]*data-testid="banner-footer"[^>]*>TokenStats \(Made By\. rldn12134\)</);
+    const without = renderBannerSvg(base, { ...card, footerText: '' }, { todayKey: TODAY });
+    expect(without).toContain('height="226"');
+    expect(without).not.toContain('banner-footer');
+  });
+
+  it('전체형 모델 행 간격은 44px이다', () => {
+    const svg = renderBannerSvg(summaryWith6Models, { ...DEFAULT_BANNER_CONFIG, maxModels: 3 }, { todayKey: TODAY });
+    const ys = [...svg.matchAll(/<text x="[\d.]+" y="([\d.]+)"[^>]*>#\d</g)].map((m) => Number(m[1]));
+    expect(ys[1] - ys[0]).toBe(44);
+    expect(ys[2] - ys[1]).toBe(44);
+  });
+
+  it('전체형 문구는 마지막 내용 아래 25px 기준선, 패널 끝까지 20px이고 없으면 22px 여백만 남긴다', () => {
+    // 잔디·모델 등 구성마다: 문구 있음 높이 - 없음 높이 = 23, 문구 기준선 = 높이 - 20
+    for (const show of [{}, { graph: false }, { graph: false, models: false }, { tokens: false, cost: false, activeTime: false, models: false, graph: false }]) {
+      const cfg = { ...DEFAULT_BANNER_CONFIG, show: { ...DEFAULT_BANNER_CONFIG.show, ...show } };
+      const a = renderBannerSvg(base, cfg, { todayKey: TODAY });
+      const b = renderBannerSvg(base, { ...cfg, footerText: '' }, { todayKey: TODAY });
+      const h = (s: string) => Number(s.match(/height="([\d.]+)"/)![1]);
+      expect(h(a) - h(b)).toBe(23);
+      expect(Number(a.match(/y="([\d.]+)"[^>]*data-testid="banner-footer"/)![1])).toBe(h(a) - 20);
+    }
+  });
+
+  it('하단 문구도 이스케이프하고 폭에 맞게 줄인다', () => {
+    const svg = renderBannerSvg(base, { ...DEFAULT_BANNER_CONFIG, footerText: '<b>&' + 'W'.repeat(55) }, { todayKey: TODAY });
+    expect(svg).toContain('&lt;b&gt;&amp;');
+    expect(svg).toMatch(/banner-footer"[^>]*>[^<]*…</);
   });
 
   it('로고 모드는 제공사 모델만 아이콘, 색 모드는 모두 색 점이다', () => {

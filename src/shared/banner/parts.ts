@@ -1,4 +1,4 @@
-import type { BannerConfig } from '../bannerConfig';
+import { MAX_FOOTER_CHARS, type BannerConfig } from '../bannerConfig';
 import type { ContributionCell } from '../contribution';
 import { modelColor } from '../modelColors';
 import { modelIconSvg } from '../modelIcons';
@@ -74,6 +74,12 @@ export function fitFontSize(text: string, size: number, maxWidth: number, weight
 
 export function text(x: number, y: number, size: number, content: string, attrs = ''): string {
   return `<text x="${num(x)}" y="${num(y)}" font-size="${size}"${attrs ? ` ${attrs}` : ''}>${escapeXml(content)}</text>`;
+}
+
+/** 오른쪽 아래 하단 문구. 기준선 `baselineY`에 오른쪽 끝을 맞춰 쓴다. */
+export function bannerFooter(baselineY: number, content: string): string {
+  const fitted = fitText(content, MAX_FOOTER_CHARS, INNER, 9.5, 600);
+  return text(BANNER_WIDTH - PAD, baselineY, 9.5, fitted, 'class="fa" font-weight="600" text-anchor="end" data-testid="banner-footer"');
 }
 
 export function hLine(y: number): string {
