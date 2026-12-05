@@ -164,11 +164,19 @@ html [data-radix-select-viewport]::-webkit-scrollbar {
 /*
  * 대화상자·선택 상자가 열릴 때 스크롤 잠금 라이브러리가 스크롤바 너비만큼 body에 오른쪽 여백을 더한다.
  * 위에서 자리를 이미 비워 두었으므로 그 여백이 겹치면 내용이 왼쪽으로 밀린다. 선택자를 한 단계 더 구체적으로 써서 덮는다.
- * 같은 라이브러리가 body를 overflow: hidden으로 바꾸면 그 값이 화면 전체로 번져 페이지 스크롤바가 사라졌다 다시 생긴다.
- * 그래서 overflow도 되돌린다. 잠긴 동안의 스크롤은 라이브러리가 휠·터치 이벤트로 따로 막는다.
  */
 html body[data-scroll-locked] {
   margin-right: 0 !important;
+}
+
+/*
+ * 같은 라이브러리가 body를 overflow: hidden으로 바꾸면 그 값이 화면 전체로 번져 페이지 스크롤바가 사라졌다 다시 생긴다.
+ * 선택 상자만 열려 있을 때는 overflow를 되돌려 스크롤바를 남긴다. 휠·터치 스크롤은 라이브러리가 이벤트로 따로 막는다.
+ * 대화상자가 열려 있으면 되돌리지 않는다. 되돌리면 키보드나 스크롤바 끌기로 뒤쪽 페이지가 움직이기 때문이다.
+ * Radix 대화상자 내용은 aria-modal 없이 role="dialog"와 data-state="open"만 붙이므로 그 두 속성으로 찾는다.
+ * :not(:has(...))가 안쪽 선택자의 구체성을 더해 라이브러리의 body[data-scroll-locked] 규칙보다 우선한다.
+ */
+html body[data-scroll-locked]:not(:has([role='dialog'][data-state='open'])) {
   overflow: visible !important;
 }
 
