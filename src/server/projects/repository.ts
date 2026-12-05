@@ -1,7 +1,7 @@
 import type { Db } from '../db/client';
 import { getSyncState } from '../db/client';
 import { normalizeBannerConfig, type BannerConfig } from '@/shared/bannerConfig';
-import { normalizeDetailVisibility } from '@/shared/detailVisibility';
+import { DEFAULT_DETAIL_VISIBILITY, normalizeDetailVisibility, type DetailVisibility } from '@/shared/detailVisibility';
 import { shiftDateKey } from '@/shared/heatmap';
 import { createModelAliasResolver, type ModelAliasResolver } from '@/shared/modelAliases';
 import { canonicalProjectKey, isValidSlug, slugify } from '@/shared/projectKey';
@@ -34,6 +34,7 @@ export class RepositoryError extends Error {
       | 'folder_conflict'
       | 'no_folders'
       | 'not_found'
+      | 'hidden'
       | 'invalid_date'
       | 'unsupported_image'
       | 'image_too_large',
@@ -690,10 +691,82 @@ function modelTrend(
   return { models: rest.length ? [...top, OTHER_MODEL_LABEL] : top, points };
 }
 
-/** 폴더 이름과 기기 ID는 관리자에게만 보인다. */
-function hideAdminFields(sessions: SessionSummary[]): SessionSummary[] {
-  return sessions.map((session) => ({ ...session, folderLabel: '', deviceId: '' }));
+/* ------------------------------------------------------------------ */
+/* 공개 응답 가리기                                                    */
+/*                                                                     */
+/* 가린 값은 빈 값이 아니라 키 자체를 뺀다. 요약 출력과 객체를 함께    */
+/* 쓰므로 원본은 바꾸지 않고 항상 복사본에서 지운다.                   */
+/* 꺼진 modelTrend, tokenComponents, recentSessions, 하루 상세의       */
+/* sessions, messageCount는 애초에 계산해서 담지 않는다.               */
+/* ------------------------------------------------------------------ */
+
+/** 모델 추이는 날짜별 모델 데이터라서 두 항목이 모두 켜져 있어야 한다. */
+function showsModelTrend(visibility: DetailVisibility): boolean {
+  return visibility.models && visibility.daily;
 }
+
+function withoutCost<T extends { costUsd?: number }>(value: T): T {
+  const copy = { ...value };
+  delete copy.costUsd;
+  return copy;
+}
+
+/** 세션 ID, 기기 ID, 폴더 이름은 설정과 관계없이 관리자에게만 보인다. */
+function publicSession(session: SessionSummary, visibility: DetailVisibility): SessionSummary {
+  const copy = { ...session };
+  delete copy.sessionId;
+  delete copy.deviceId;
+  delete copy.folderLabel;
+  if (!visibility.cost) delete copy.costUsd;
+  if (!visibility.activeTime) delete copy.activeTimeMs;
+  if (!visibility.models) delete copy.models;
+  if (!visibility.clients) delete copy.client;
+  return copy;
+}
+
+/** 상세와 하루 상세에 같은 이름으로 들어 있는 항목을 가린다. */
+function hideSharedFields(
+  target: Pick<ProjectDetail, 'costUsd' | 'unpricedTokens' | 'models' | 'clients'>,
+  visibility: DetailVisibility
+): void {
+  if (!visibility.cost) {
+    delete target.costUsd;
+    delete target.unpricedTokens;
+  }
+  if (!visibility.models) delete target.models;
+  if (!visibility.clients) delete target.clients;
+}
+
+/** `folders`는 관리자 응답에만 담으므로 여기서 지울 필요가 없다. */
+function publicDetail(detail: ProjectDetail, visibility: DetailVisibility): ProjectDetail {
+  const copy = { ...detail };
+  hideSharedFields(copy, visibility);
+  if (!visibility.activeTime) delete copy.activeTimeMs;
+  if (!visibility.daily) {
+    delete copy.daily;
+    delete copy.trend;
+  }
+  if (!visibility.cost) {
+    copy.periodTotals = Object.fromEntries(
+      PERIOD_KEYS.map((key) => [key, withoutCost(copy.periodTotals[key])])
+    ) as Record<PeriodKey, PeriodTotals>;
+    if (copy.daily) copy.daily = copy.daily.map(withoutCost);
+    if (copy.trend) copy.trend = copy.trend.map(withoutCost);
+  }
+  if (copy.recentSessions) copy.recentSessions = copy.recentSessions.map((s) => publicSession(s, visibility));
+  return copy;
+}
+
+function publicDay(day: DayDetail, visibility: DetailVisibility): DayDetail {
+  const copy = { ...day };
+  hideSharedFields(copy, visibility);
+  if (copy.sessions) copy.sessions = copy.sessions.map((s) => publicSession(s, visibility));
+  return copy;
+}
+
+/* ------------------------------------------------------------------ */
+/* 프로젝트 상세                                                       */
+/* ------------------------------------------------------------------ */
 
 export interface DetailOptions extends SummaryOptions {
   includeAdminFields?: boolean;
@@ -721,19 +794,18 @@ export function getProjectDetail(
   ) as Record<PeriodKey, PeriodTotals>;
   const range = periodRange(period, todayKey);
   const trend = trendRange(db, folders, period, todayKey);
+  // 관리자는 설정과 관계없이 모든 항목을 본다.
+  const visibility = options.includeAdminFields ? DEFAULT_DETAIL_VISIBILITY : group.detailVisibility;
   const detail: ProjectDetail = {
     ...summary,
     periodTotals,
-    tokenComponents: tokenComponents(db, folders, range),
-    recentSessions: recentSessions(db, folders, range, resolve),
-    trend: summary.daily.filter((point) => point.date >= trend.from && point.date <= trend.to),
-    modelTrend: modelTrend(db, folders, trend, resolve)
+    trend: summary.daily.filter((point) => point.date >= trend.from && point.date <= trend.to)
   };
-  if (options.includeAdminFields) {
-    detail.folders = group.folders as FolderRef[];
-  } else {
-    detail.recentSessions = hideAdminFields(detail.recentSessions!);
-  }
+  if (visibility.tokenComponents) detail.tokenComponents = tokenComponents(db, folders, range);
+  if (visibility.sessions) detail.recentSessions = recentSessions(db, folders, range, resolve);
+  if (showsModelTrend(visibility)) detail.modelTrend = modelTrend(db, folders, trend, resolve);
+  if (!options.includeAdminFields) return publicDetail(detail, visibility);
+  detail.folders = group.folders as FolderRef[];
   return detail;
 }
 
@@ -775,6 +847,9 @@ function dayMessageCount(db: Db, folders: string[], date: string): number {
 export function getDayDetail(db: Db, slug: string, date: string, options: DetailOptions = {}): DayDetail | null {
   const group = getProjectGroup(db, slug);
   if (!group) return null;
+  const visibility = options.includeAdminFields ? DEFAULT_DETAIL_VISIBILITY : group.detailVisibility;
+  // 날짜 검사보다 먼저 거절한다.
+  if (!visibility.daily) throw new RepositoryError('hidden', '일별 활동이 공개되지 않은 프로젝트입니다');
   const todayKey = options.todayKey ?? todayKeyFor(undefined, options.now);
   if (!isValidDayKey(date, todayKey)) {
     throw new RepositoryError('invalid_date', '날짜가 올바르지 않거나 범위를 벗어났습니다');
@@ -785,16 +860,18 @@ export function getDayDetail(db: Db, slug: string, date: string, options: Detail
   const models: Record<string, number> = {};
   addInto(models, usage.models, resolve);
   const range: DateRange = { from: date, to: date };
-  const sessions = recentSessions(db, folders, range, resolve);
-  return {
+  const day: DayDetail = {
     date,
     tokens: usage.tokens,
     costUsd: usage.costUsd,
     unpricedTokens: usage.unpricedTokens,
-    messageCount: dayMessageCount(db, folders, date),
-    tokenComponents: tokenComponents(db, folders, range),
     models: ranked(models, 'model'),
-    clients: ranked(usage.clients, 'client'),
-    sessions: options.includeAdminFields ? sessions : hideAdminFields(sessions)
+    clients: ranked(usage.clients, 'client')
   };
+  if (visibility.tokenComponents) day.tokenComponents = tokenComponents(db, folders, range);
+  if (visibility.sessions) {
+    day.messageCount = dayMessageCount(db, folders, date);
+    day.sessions = recentSessions(db, folders, range, resolve);
+  }
+  return options.includeAdminFields ? day : publicDay(day, visibility);
 }

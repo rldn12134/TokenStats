@@ -38,6 +38,7 @@ export function json(body: unknown, status = 200, headers: Record<string, string
 }
 
 const ERROR_STATUS: Partial<Record<RepositoryError['code'], number>> = {
+  hidden: 403,
   not_found: 404,
   slug_taken: 409,
   folder_conflict: 409,

@@ -206,8 +206,11 @@ describe('수집 + 저장소', () => {
     const publicDetail = getProjectDetail(db, 'token-stats', 'last30', { todayKey: TODAY, now: new Date(NOW) })!;
     expect(publicDetail.folders).toBeUndefined();
     expect(publicDetail.tokenComponents).toMatchObject({ inputTokens: 100, outputTokens: 200, cacheReadTokens: 600 });
-    expect(publicDetail.recentSessions!.map((s) => s.sessionId)).toEqual(['s1', 's0']);
-    expect(publicDetail.recentSessions!.every((s) => s.folderLabel === '' && s.deviceId === '')).toBe(true);
+    for (const session of publicDetail.recentSessions!) {
+      expect(session).not.toHaveProperty('sessionId');
+      expect(session).not.toHaveProperty('folderLabel');
+      expect(session).not.toHaveProperty('deviceId');
+    }
     expect(publicDetail.periodTotals.allTime.tokens).toBe(10500);
     expect(publicDetail.trend).toHaveLength(30);
 
@@ -217,6 +220,8 @@ describe('수집 + 저장소', () => {
       includeAdminFields: true
     })!;
     expect(adminDetail.folders?.map((f) => f.key)).toEqual(['token-stats-old', 'tokenstats']);
+    expect(adminDetail.recentSessions!.map((s) => s.sessionId)).toEqual(['s1', 's0']);
+    expect(publicDetail.recentSessions!.map((s) => s.totalTokens)).toEqual(adminDetail.recentSessions!.map((s) => s.totalTokens));
   });
 
   it('fixed-range 기간이 지나도 누적된 기록을 유지한다', () => {

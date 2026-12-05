@@ -53,8 +53,10 @@ export default async function ProjectPage({ params, searchParams }: Props) {
   const todayKey = todayKeyFor();
   const detail = getProjectDetail(db, slug, period, { includeAdminFields: isAdmin, todayKey })!;
   // 처음에는 가장 최근에 활동한 날을 고른다. 활동이 없으면 오늘이다.
-  const initialDate = (detail.daily ? latestActiveDate(detail.daily) : null) ?? todayKey;
-  const initialDay = getDayDetail(db, slug, initialDate, { includeAdminFields: isAdmin, todayKey });
+  // 일별 활동이 공개되지 않았으면 하루 상세는 부르지 않는다.
+  const { daily } = detail;
+  const initialDate = (daily && latestActiveDate(daily)) ?? todayKey;
+  const initialDay = daily ? getDayDetail(db, slug, initialDate, { includeAdminFields: isAdmin, todayKey }) : null;
   return (
     <PageTransition>
       <ProjectDetailView
