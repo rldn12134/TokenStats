@@ -3,6 +3,7 @@ import { createElement, useState } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ProjectCard } from '@/components/home/ProjectCard';
 import { ProjectGrid, usePeriodChanged } from '@/components/home/ProjectGrid';
+import { SessionTable } from '@/components/project/SessionTable';
 import { formatCost, formatTokens } from '@/shared/formatters';
 import { shiftDateKey } from '@/shared/heatmap';
 import { modelColor } from '@/shared/modelColors';
@@ -55,8 +56,37 @@ describe('홈 프로젝트 카드', () => {
     expect(html).toContain('활동일');
     expect(html).toContain('>3일<');
     expect(html).toContain('claude-opus-4');
-    expect(html).toContain(`background:${modelColor('claude-opus-4')}`);
+    expect(html).toContain(`fill="${modelColor('claude-opus-4')}"`);
     expect(html).not.toContain('NaN');
+  });
+
+  it('세션 표와 홈 카드의 모델 표시가 아이콘이다', () => {
+    const table = renderToStaticMarkup(
+      createElement(SessionTable, {
+        sessions: [
+          {
+            deviceId: 'd1',
+            client: 'codex',
+            sessionId: 's1',
+            folderLabel: 'app',
+            totalTokens: 1,
+            costUsd: 0,
+            messageCount: 1,
+            activeTimeMs: 0,
+            startedAt: '2026-12-01T01:00:00.000Z',
+            lastUsedAt: '2026-12-01T02:00:00.000Z',
+            models: [{ model: 'gpt-5', tokens: 1, share: 1 }]
+          }
+        ],
+        currency: 'USD',
+        isAdmin: false,
+        emptyText: ''
+      })
+    );
+
+    expect(table).toContain('data-provider="openai"');
+    expect(table).not.toContain('rounded-[2px]');
+    expect(renderCard(summaryFixture)).toContain('data-provider="claude"');
   });
 
   it('주요 모델이 없으면 대시를 보여준다', () => {

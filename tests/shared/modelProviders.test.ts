@@ -72,10 +72,16 @@ describe('모델 아이콘', () => {
     expect(icon).toContain('aria-hidden="true"');
     expect(icon).toContain('fill="#d4d8de"');
     expect(icon).toContain('width="12"');
+    expect(icon).toMatch(/^<svg [^>]*class="inline-block shrink-0"/);
     const dot = renderToStaticMarkup(createElement(ModelMark, { name: 'local-llm', size: 16, className: 'mr-1' }));
-    expect(dot).toContain('data-provider="none"');
-    expect(dot).toContain('aria-hidden="true"');
-    expect(dot).toContain(`background:${modelColor('local-llm')}`);
-    expect(dot).toContain('mr-1');
+    // 바깥 상자는 아이콘과 같은 크기이고 className을 받으며, 점은 그 안의 가운데에 놓인다.
+    const [, outer, inner] = dot.match(/^<span ([^>]*)><span ([^>]*)><\/span><\/span>$/) ?? [];
+    expect(outer).toContain('aria-hidden="true"');
+    expect(outer).toContain('data-provider="none"');
+    expect(outer).toContain('class="inline-flex shrink-0 items-center justify-center mr-1"');
+    expect(outer).toContain('style="width:16px;height:16px"');
+    expect(dot).not.toContain('margin');
+    expect(inner).toContain('class="rounded-full"');
+    expect(inner).toContain(`style="width:11px;height:11px;background:${modelColor('local-llm')}"`);
   });
 });

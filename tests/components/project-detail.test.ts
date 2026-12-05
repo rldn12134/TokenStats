@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { createElement, type FunctionComponent } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { DayBreakdownPanel } from '@/components/project/DayBreakdownPanel';
+import { ProjectDetailView } from '@/components/project/ProjectDetailView';
 import { ProjectHero } from '@/components/project/ProjectHero';
 import { activeDayCount } from '@/shared/contribution';
 import { formatTokens } from '@/shared/formatters';
 import { shiftDateKey } from '@/shared/heatmap';
+import { modelColor } from '@/shared/modelColors';
 import type { DailyPoint, DayDetail, ProjectDetail, SessionSummary } from '@/shared/types';
 
 const TODAY = '2026-12-04';
@@ -123,6 +125,26 @@ describe('프로젝트 상세', () => {
     expect(html).toContain('codex');
     expect(html).not.toContain('이 날은 기록된 사용량이 없습니다');
     expect(html).not.toContain('NaN');
+  });
+
+  it('모델 순위는 제공사 아이콘을, 클라이언트 순위는 색 사각형을 그린다', () => {
+    const detail = detailWith({ models: day.models, clients: day.clients });
+    const views = [
+      render(ProjectDetailView, { initial: detail, initialDay: null, initialDate: TODAY, todayKey: TODAY, isAdmin: false }),
+      render(DayBreakdownPanel, dayProps)
+    ];
+
+    for (const html of views) {
+      const lists = html.match(/<ol .*?<\/ol>/g) ?? [];
+      expect(lists).toHaveLength(2);
+      const [models, clients] = lists;
+      expect(models).toContain('data-provider="claude"');
+      expect(models).toContain('data-provider="openai"');
+      expect(models).not.toContain('rounded-[2px]');
+      expect(models).toContain(`width:100%;background:${modelColor('claude-opus-4')}`);
+      expect(clients).not.toContain('data-provider');
+      expect(clients.match(/rounded-\[2px\]/g)).toHaveLength(2);
+    }
   });
 
   it('좁은 화면에서 추론 칸은 두 열을 차지해 빈 칸이 남지 않는다', () => {

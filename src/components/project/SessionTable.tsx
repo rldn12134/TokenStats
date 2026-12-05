@@ -1,9 +1,9 @@
 'use client';
 
 import { LocalDateTime } from '@/components/LocalDateTime';
+import { ModelMark } from '@/components/ModelMark';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { formatCost, formatDuration, formatTokens, type CurrencyCode } from '@/shared/formatters';
-import { modelColor } from '@/shared/modelColors';
 import type { SessionSummary } from '@/shared/types';
 
 /** 세션 목록 표. 폴더 열은 관리자에게만 보인다. */
@@ -48,7 +48,7 @@ export function SessionTable({
                 <TableCell className="max-w-[14rem]">
                   {model ? (
                     <span className="flex min-w-0 items-center gap-2">
-                      <span className="size-2 shrink-0 rounded-[2px]" style={{ background: modelColor(model) }} />
+                      <ModelMark name={model} />
                       <span className="truncate" title={model}>
                         {model}
                       </span>
