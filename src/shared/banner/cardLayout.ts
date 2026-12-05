@@ -6,6 +6,7 @@ import type { LayoutResult } from './fullLayout';
 import {
   BANNER_WIDTH,
   PAD,
+  bannerFooter,
   fitFontSize,
   fitText,
   grassCells,
@@ -21,7 +22,6 @@ import {
 
 const HEADER_HEIGHT = 64;
 const MIDDLE_HEIGHT = 96;
-const BOTTOM_HEIGHT = 72;
 const MAX_PROJECT_CHARS = 24;
 const MINI_WEEKS = 16;
 const MINI_CELL = 8;
@@ -109,7 +109,7 @@ function bottom(summary: ProjectSummary, config: BannerConfig, top: number): str
   return out;
 }
 
-/** 카드형(C): 대표 이미지·이름·/slug·기간, 큰 토큰 숫자와 작은 잔디, 비용·활성 시간·주요 모델. */
+/** 카드형(C): 대표 이미지·이름·/slug·기간, 큰 토큰 숫자와 작은 잔디, 비용·활성 시간·주요 모델, 오른쪽 아래 하단 문구. */
 export function renderCardLayout(
   summary: ProjectSummary,
   config: BannerConfig,
@@ -117,22 +117,23 @@ export function renderCardLayout(
   icon: TileIcon
 ): LayoutResult {
   let body = header(summary, icon);
-  let y = HEADER_HEIGHT;
-  const center = middle(summary, config, todayKey, y);
-  if (center !== null) {
-    body += center;
-    y += MIDDLE_HEIGHT;
-  } else {
-    y += 16;
-  }
-  const lower = bottom(summary, config, y);
-  let height: number;
+  const middleTop = HEADER_HEIGHT;
+  const center = middle(summary, config, todayKey, middleTop);
+  const bottomTop = center !== null ? middleTop + MIDDLE_HEIGHT : middleTop + 16;
+  const lower = bottom(summary, config, bottomTop);
+  if (center !== null) body += center;
+  // ink: 그린 내용의 아래 끝.
+  let ink: number;
   if (lower !== null) {
     body += lower;
-    height = y + BOTTOM_HEIGHT;
+    ink = bottomTop + 48;
+  } else if (center !== null) {
+    ink = config.show.graph ? middleTop + 20 + 7 * (MINI_CELL + MINI_GAP) - MINI_GAP : middleTop + 67;
   } else {
-    // 아래 줄이 없으면 작은 잔디(또는 머리) 아래에 여백만 남긴다.
-    height = center !== null ? y - MIDDLE_HEIGHT + 108 : HEADER_HEIGHT + 20;
+    ink = HEADER_HEIGHT;
   }
-  return { height, body };
+  if (!config.footerText) return { height: ink + 18, body };
+  const baseline = ink + 21;
+  body += bannerFooter(baseline, config.footerText);
+  return { height: baseline + 18, body };
 }

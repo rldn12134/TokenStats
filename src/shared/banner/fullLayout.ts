@@ -7,6 +7,7 @@ import {
   INNER,
   PAD,
   activeDays,
+  bannerFooter,
   escapeXml,
   fitFontSize,
   fitText,
@@ -30,11 +31,15 @@ export interface LayoutResult {
 
 interface Section {
   height: number;
+  /** 구역 top부터 그린 내용 아래 끝까지의 거리. */
+  inkBottom: number;
   render: (top: number) => string;
 }
 
 const HEADER_HEIGHT = 56;
-const MODEL_ROW = 36;
+const MODEL_ROW = 44;
+/** 구역이 하나도 없을 때 머리의 아래 끝. */
+const HEADER_INK_BOTTOM = 46;
 const MAX_PROJECT_CHARS = 28;
 const MAX_MODEL_CHARS = 34;
 
@@ -53,6 +58,7 @@ function statsSection(summary: ProjectSummary, config: BannerConfig): Section | 
   const column = INNER / stats.length;
   return {
     height: 80,
+    inkBottom: 55,
     render: (top) =>
       stats
         .map((stat, i) => {
@@ -74,11 +80,12 @@ function modelsSection(summary: ProjectSummary, config: BannerConfig): Section |
   const models = summary.models.slice(0, config.maxModels);
   const topShare = models[0].share;
   return {
-    height: 46 + models.length * MODEL_ROW,
+    height: 50 + models.length * MODEL_ROW,
+    inkBottom: 25 + models.length * MODEL_ROW,
     render: (top) => {
       let out = text(PAD, top + 24, 11.5, '사용 모델', 'class="mu"');
       models.forEach((model, i) => {
-        const y = top + 50 + i * MODEL_ROW;
+        const y = top + 54 + i * MODEL_ROW;
         const tokens = formatTokens(model.tokens, config.tokenFormat);
         const percent = formatPercent(model.share);
         const valuesWidth = config.show.modelTokens ? textWidth(`${tokens} · ${percent}`, 12) : textWidth(percent, 12);
@@ -101,8 +108,8 @@ function modelsSection(summary: ProjectSummary, config: BannerConfig): Section |
           rank +
           text(nameX, y, 13, name, 'class="tx" font-weight="500"') +
           values +
-          `<rect x="${PAD}" y="${y + 9}" width="${INNER}" height="4" rx="2" class="tr"/>` +
-          (fill > 0 ? `<rect x="${PAD}" y="${y + 9}" width="${fill}" height="4" rx="2" ${paintAttrs(modelPaint(model.model, config))}/>` : '') +
+          `<rect x="${PAD}" y="${y + 11}" width="${INNER}" height="4" rx="2" class="tr"/>` +
+          (fill > 0 ? `<rect x="${PAD}" y="${y + 11}" width="${fill}" height="4" rx="2" ${paintAttrs(modelPaint(model.model, config))}/>` : '') +
           `</g>`;
       });
       return out;
@@ -120,7 +127,8 @@ function graphSection(summary: ProjectSummary, config: BannerConfig, todayKey: s
   const left = PAD + Math.max(0, (INNER - (config.weeks * step - gap)) / 2);
   const gridHeight = 7 * step - gap;
   return {
-    height: 50 + gridHeight + 14,
+    height: 50 + gridHeight,
+    inkBottom: 50 + gridHeight,
     render: (top) => {
       const gridTop = top + 50;
       let out =
@@ -136,7 +144,7 @@ function graphSection(summary: ProjectSummary, config: BannerConfig, todayKey: s
   };
 }
 
-/** 전체형(A): 머리, 수치 3칸, 사용 모델, 활동 잔디, 오른쪽 아래 "TokenStats". */
+/** 전체형(A): 머리, 수치 3칸, 사용 모델, 활동 잔디, 오른쪽 아래 하단 문구. */
 export function renderFullLayout(
   summary: ProjectSummary,
   config: BannerConfig,
@@ -155,12 +163,17 @@ export function renderFullLayout(
     (section): section is Section => section !== null
   );
   let y = HEADER_HEIGHT;
+  let ink = HEADER_INK_BOTTOM;
   sections.forEach((section, i) => {
     if (i > 0) body += hLine(y);
     body += section.render(y);
+    ink = y + section.inkBottom;
     y += section.height;
   });
-  const height = Math.round(Math.max(y + 16, 80));
-  body += text(BANNER_WIDTH - PAD, height - 10, 9.5, 'TokenStats', 'class="fa" font-weight="600" text-anchor="end"');
-  return { height, body };
+  // 먼저 반올림해 문구 기준선과 높이가 정수로 맞게 한다.
+  ink = Math.round(ink);
+  if (!config.footerText) return { height: ink + 22, body };
+  const baseline = ink + 25;
+  body += bannerFooter(baseline, config.footerText);
+  return { height: baseline + 20, body };
 }
