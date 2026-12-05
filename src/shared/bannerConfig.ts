@@ -47,11 +47,15 @@ export interface BannerConfig {
   maxModels: number;
   weeks: number;
   show: Record<BannerSection, boolean>;
+  /** 배너 아래에 넣을 문구. 빈 문자열이면 넣지 않는다. */
+  footerText: string;
 }
 
 export const MAX_MODELS_LIMIT = 10;
 export const MIN_WEEKS = 4;
 export const MAX_WEEKS = 53;
+export const DEFAULT_FOOTER_TEXT = 'TokenStats (Made By. rldn12134)';
+export const MAX_FOOTER_CHARS = 60;
 
 export const DEFAULT_BANNER_CONFIG: BannerConfig = {
   theme: 'dark',
@@ -72,7 +76,8 @@ export const DEFAULT_BANNER_CONFIG: BannerConfig = {
     modelRank: true,
     modelTokens: true,
     graph: true
-  }
+  },
+  footerText: DEFAULT_FOOTER_TEXT
 };
 
 function isOneOf<T extends string>(list: readonly T[], value: unknown): value is T {
@@ -103,6 +108,15 @@ function clampInt(value: unknown, min: number, max: number): number | null {
   return Math.min(max, Math.max(min, Math.round(num)));
 }
 
+const FOOTER_FORBIDDEN = /[\u0000-\u001F\u007F\uFFFE\uFFFF]/g;
+
+/** 하단 문구에서 제어 문자와 앞뒤 공백을 지우고 코드 포인트 기준 60자로 자른다. 문자열이 아니면 null. */
+export function normalizeFooterText(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const cleaned = value.replace(FOOTER_FORBIDDEN, '').trim();
+  return Array.from(cleaned).slice(0, MAX_FOOTER_CHARS).join('').trim();
+}
+
 /**
  * 신뢰할 수 없는 부분 설정(저장된 JSON, 요청 본문 등)을 기본 설정 위에 합친다.
  * 알 수 없거나 잘못된 값은 무시한다.
@@ -128,7 +142,8 @@ export function normalizeBannerConfig(input: unknown, base: BannerConfig = DEFAU
       : base.currency,
     maxModels: clampInt(source.maxModels, 1, MAX_MODELS_LIMIT) ?? base.maxModels,
     weeks: clampInt(source.weeks, MIN_WEEKS, MAX_WEEKS) ?? base.weeks,
-    show
+    show,
+    footerText: normalizeFooterText(source.footerText) ?? base.footerText
   };
 }
 
@@ -143,7 +158,7 @@ function sectionList(value: string | null): BannerSection[] {
 /**
  * URL 쿼리로 설정을 덮어쓴다:
  * `theme, layout (full|card), models (icon|color), accent, period, tokens (compact|full), cost (compact|full),
- * currency, maxModels, weeks, show=a,b, hide=a,b`.
+ * currency, maxModels, weeks, show=a,b, hide=a,b, footer (빈 값이면 하단 문구 없음)`.
  */
 export function parseBannerQuery(
   params: URLSearchParams,
@@ -159,7 +174,8 @@ export function parseBannerQuery(
     costFormat: params.get('cost'),
     currency: params.get('currency'),
     maxModels: params.get('maxModels'),
-    weeks: params.get('weeks')
+    weeks: params.get('weeks'),
+    footerText: params.get('footer')
   };
   const config = normalizeBannerConfig(partial, base);
   for (const section of sectionList(params.get('show'))) config.show[section] = true;
@@ -184,5 +200,6 @@ export function bannerConfigToQuery(config: BannerConfig, base: BannerConfig = D
   const hide = BANNER_SECTIONS.filter((s) => !config.show[s] && base.show[s]);
   if (show.length) params.set('show', show.join(','));
   if (hide.length) params.set('hide', hide.join(','));
+  if (config.footerText !== base.footerText) params.set('footer', config.footerText);
   return params.toString().replace(/%2C/g, ',');
 }

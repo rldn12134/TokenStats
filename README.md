@@ -74,6 +74,7 @@ ADMIN_PASSWORD=change-me HUB_URL=http://hub-host:17321 HUB_SECRET=... docker com
 | `maxModels` | 1–10 | `3` |
 | `weeks` | 활동 그래프 기간 4–53주 | `26` |
 | `show` / `hide` | `tokens,cost,activeTime,models,modelRank,modelTokens,graph` 중 쉼표로 구분 | 모두 표시 |
+| `footer` | 배너 아래 문구 (최대 60자, 제어 문자 제거). `footer=`처럼 비우면 문구 없음 | `TokenStats (Made By. rldn12134)` |
 
 카드형은 모델을 폭에 맞는 만큼만(최대 3개) 보여 주며 `weeks`, `modelRank`, `modelTokens`는 쓰지 않습니다.
 프로젝트에 대표 이미지가 있으면 배너에도 들어갑니다(세부 정보가 비공개여도 같습니다).
