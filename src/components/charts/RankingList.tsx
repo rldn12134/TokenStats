@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { formatPercent, formatTokens } from '@/shared/formatters';
 
@@ -7,7 +8,8 @@ export function RankingList({
   emptyText,
   intro = false
 }: {
-  items: { name: string; tokens: number; share: number; color?: string }[];
+  /** `mark`가 있으면 이름 앞의 색 사각형 대신 그것을 그린다. 막대 색은 `color`를 따른다. */
+  items: { name: string; tokens: number; share: number; color?: string; mark?: ReactNode }[];
   emptyText: string;
   intro?: boolean;
 }) {
@@ -25,7 +27,7 @@ export function RankingList({
             <div className="flex items-center gap-2.5 text-[13px]">
               <span className="w-3.5 shrink-0 tabular-nums text-[#5f6570]">{index + 1}</span>
               <span className="flex min-w-0 flex-1 items-center gap-2">
-                <span className="size-2 shrink-0 rounded-[2px]" style={{ background: color }} />
+                {item.mark ?? <span className="size-2 shrink-0 rounded-[2px]" style={{ background: color }} />}
                 <span className="truncate" title={item.name}>{item.name}</span>
               </span>
               <span className="shrink-0 font-semibold tabular-nums">{formatTokens(item.tokens)}</span>

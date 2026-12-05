@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { RankingList } from '@/components/charts/RankingList';
+import { ModelMark } from '@/components/ModelMark';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import {
@@ -100,7 +101,13 @@ function DayContent({ day, currency, isAdmin }: { day: DayDetail; currency: Curr
             <div className="min-w-0">
               <SubLabel>모델</SubLabel>
               <RankingList
-                items={models.map((m) => ({ name: m.model, tokens: m.tokens, share: m.share, color: modelColor(m.model) }))}
+                items={models.map((m) => ({
+                  name: m.model,
+                  tokens: m.tokens,
+                  share: m.share,
+                  color: modelColor(m.model),
+                  mark: <ModelMark name={m.model} />
+                }))}
                 emptyText="이 날의 모델 데이터가 없습니다."
               />
             </div>
