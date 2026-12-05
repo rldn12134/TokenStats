@@ -123,7 +123,7 @@ describe('모델별 일별 추이', () => {
   }
 
   function valuesOn(period: PeriodKey, date: string) {
-    return detailFor(period).modelTrend.points.find((p) => p.date === date)!.values;
+    return detailFor(period).modelTrend!.points.find((p) => p.date === date)!.values;
   }
 
   it('상위 5개 모델과 기타를 차트 범위 합계로 나눈다', () => {
@@ -135,8 +135,8 @@ describe('모델별 일별 추이', () => {
 
     const detail = detailFor('last30');
 
-    expect(detail.modelTrend.models).toEqual(['m1', 'm2', 'm3', 'm4', 'm5', '기타']);
-    expect(detail.modelTrend.points.map((p) => p.date)).toEqual(detail.trend.map((p) => p.date));
+    expect(detail.modelTrend!.models).toEqual(['m1', 'm2', 'm3', 'm4', 'm5', '기타']);
+    expect(detail.modelTrend!.points.map((p) => p.date)).toEqual(detail.trend!.map((p) => p.date));
     expect(valuesOn('last30', '2026-12-01')).toEqual([600, 500, 400, 300, 200, 150]);
     expect(valuesOn('last30', '2026-12-02')).toEqual([0, 0, 0, 0, 0, 0]);
   });
@@ -144,7 +144,7 @@ describe('모델별 일별 추이', () => {
   it('모델이 정확히 5개면 기타가 없다', () => {
     insertDaily(db, { date: '2026-12-01', models: { m1: 500, m2: 400, m3: 300, m4: 200, m5: 100, m6: 0 } });
 
-    const { models } = detailFor('last30').modelTrend;
+    const { models } = detailFor('last30').modelTrend!;
 
     expect(models).toHaveLength(5);
     expect(models).not.toContain('기타');
@@ -154,7 +154,7 @@ describe('모델별 일별 추이', () => {
   it('합계가 같으면 이름순으로 고른다', () => {
     insertDaily(db, { date: '2026-12-01', models: { f: 10, e: 10, d: 10, c: 10, b: 10, a: 10 } });
 
-    expect(detailFor('last30').modelTrend.models).toEqual(['a', 'b', 'c', 'd', 'e', '기타']);
+    expect(detailFor('last30').modelTrend!.models).toEqual(['a', 'b', 'c', 'd', 'e', '기타']);
   });
 
   it("'오늘'을 골라도 30일 범위 합계로 순위를 정한다", () => {
@@ -163,9 +163,9 @@ describe('모델별 일별 추이', () => {
 
     const detail = detailFor('today');
 
-    expect(detail.modelTrend.models).toEqual(['m9', 'm1']);
-    expect(detail.modelTrend.points).toHaveLength(30);
-    expect(detail.modelTrend.points.map((p) => p.date)).toEqual(detail.trend.map((p) => p.date));
+    expect(detail.modelTrend!.models).toEqual(['m9', 'm1']);
+    expect(detail.modelTrend!.points).toHaveLength(30);
+    expect(detail.modelTrend!.points.map((p) => p.date)).toEqual(detail.trend!.map((p) => p.date));
   });
 
   it("'전체 기간'은 추이 차트와 같은 날짜 범위를 쓴다", () => {
@@ -174,8 +174,8 @@ describe('모델별 일별 추이', () => {
 
     const detail = detailFor('allTime');
 
-    expect(detail.modelTrend.models).toEqual(['old']);
-    expect(detail.modelTrend.points.map((p) => p.date)).toEqual(detail.trend.map((p) => p.date));
+    expect(detail.modelTrend!.models).toEqual(['old']);
+    expect(detail.modelTrend!.points.map((p) => p.date)).toEqual(detail.trend!.map((p) => p.date));
   });
 
   it('여러 기기의 같은 날짜를 더하고 다른 폴더와 세션 데이터는 섞지 않는다', () => {
@@ -184,7 +184,7 @@ describe('모델별 일별 추이', () => {
     insertDaily(db, { date: TODAY, folder: 'other', models: { m2: 999 } });
     insertSession(db, { date: TODAY, totalTokens: 999, models: { m3: 999 } });
 
-    expect(detailFor('last30').modelTrend.models).toEqual(['m1']);
+    expect(detailFor('last30').modelTrend!.models).toEqual(['m1']);
     expect(valuesOn('last30', TODAY)).toEqual([150]);
   });
 
@@ -192,15 +192,15 @@ describe('모델별 일별 추이', () => {
     insertDaily(db, { date: '2026-12-01', models: { m1: 100, 'm1-old': 40, m2: 120, m3: 30, m4: 20, m5: 10 } });
     setModelAliasSettings(db, { revision: 1, modelAliases: { 'm1-old': 'm1' }, modelAliasGrouping: 'off' });
 
-    expect(detailFor('last30').modelTrend.models).toEqual(['m1', 'm2', 'm3', 'm4', 'm5']);
+    expect(detailFor('last30').modelTrend!.models).toEqual(['m1', 'm2', 'm3', 'm4', 'm5']);
     expect(valuesOn('last30', '2026-12-01')).toEqual([140, 120, 30, 20, 10]);
   });
 
   it('사용량이 없으면 모델 없이 날짜만 채운다', () => {
     const detail = detailFor('last30');
 
-    expect(detail.modelTrend.models).toEqual([]);
-    expect(detail.modelTrend.points).toEqual(detail.trend.map((p) => ({ date: p.date, values: [] })));
+    expect(detail.modelTrend!.models).toEqual([]);
+    expect(detail.modelTrend!.points).toEqual(detail.trend!.map((p) => ({ date: p.date, values: [] })));
   });
 });
 
@@ -276,9 +276,9 @@ describe('하루 상세', () => {
       { model: 'claude-opus-4', tokens: 600, share: 0.6 },
       { model: 'gpt-5', tokens: 400, share: 0.4 }
     ]);
-    expect(day.clients.map((c) => c.client)).toEqual(['claude', 'codex']);
+    expect(day.clients!.map((c) => c.client)).toEqual(['claude', 'codex']);
     expect(day.sessions).toHaveLength(2);
-    expect(day.sessions.some((s) => s.folderLabel === 'app')).toBe(true);
+    expect(day.sessions!.some((s) => s.folderLabel === 'app')).toBe(true);
   });
 
   it('모델 별칭을 적용해 합친다', () => {
@@ -291,7 +291,7 @@ describe('하루 상세', () => {
     const { sessions } = dayFor('2026-12-01');
 
     expect(sessions).toHaveLength(2);
-    expect(sessions.every((s) => s.folderLabel === '' && s.deviceId === '')).toBe(true);
+    expect(sessions!.every((s) => s.folderLabel === '' && s.deviceId === '')).toBe(true);
   });
 
   it('기록이 없는 날은 0과 빈 목록이다', () => {

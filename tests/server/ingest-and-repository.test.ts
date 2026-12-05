@@ -206,8 +206,8 @@ describe('수집 + 저장소', () => {
     const publicDetail = getProjectDetail(db, 'token-stats', 'last30', { todayKey: TODAY, now: new Date(NOW) })!;
     expect(publicDetail.folders).toBeUndefined();
     expect(publicDetail.tokenComponents).toMatchObject({ inputTokens: 100, outputTokens: 200, cacheReadTokens: 600 });
-    expect(publicDetail.recentSessions.map((s) => s.sessionId)).toEqual(['s1', 's0']);
-    expect(publicDetail.recentSessions.every((s) => s.folderLabel === '' && s.deviceId === '')).toBe(true);
+    expect(publicDetail.recentSessions!.map((s) => s.sessionId)).toEqual(['s1', 's0']);
+    expect(publicDetail.recentSessions!.every((s) => s.folderLabel === '' && s.deviceId === '')).toBe(true);
     expect(publicDetail.periodTotals.allTime.tokens).toBe(10500);
     expect(publicDetail.trend).toHaveLength(30);
 
@@ -236,7 +236,7 @@ describe('수집 + 저장소', () => {
     const allTime = getProjectSummary(db, 'token-stats', 'allTime', { todayKey: TODAY, now: new Date(NOW) })!;
     expect(allTime.models).toEqual([{ model: 'Sonnet', tokens: 10000, share: 1 }]);
     const detail = getProjectDetail(db, 'token-stats', 'today', { todayKey: TODAY, now: new Date(NOW) })!;
-    expect(detail.recentSessions[0].models).toEqual([{ model: 'Sonnet', tokens: 1000, share: 1 }]);
+    expect(detail.recentSessions![0].models).toEqual([{ model: 'Sonnet', tokens: 1000, share: 1 }]);
   });
 
   it('원본 데이터는 그대로 두고 그룹만 삭제한다', () => {
