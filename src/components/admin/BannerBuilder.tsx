@@ -268,7 +268,7 @@ export function BannerBuilder({
                 />
               </Field>
               {isCard && (
-                <p className="col-span-2 text-xs text-muted-foreground">카드형은 폭에 맞는 만큼만(최대 3개) 보입니다</p>
+                <p className="col-span-2 text-xs text-muted-foreground">카드형은 모델을 폭에 맞는 만큼만(최대 3개) 보여줍니다</p>
               )}
             </div>
 

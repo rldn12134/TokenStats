@@ -167,7 +167,7 @@ describe('배너 생성기', () => {
     new RegExp(`${label}[^<]*</span><input[^>]*disabled=""`).test(html);
   const checkboxDisabled = (html: string, label: string) =>
     new RegExp(`<input type="checkbox"[^>]*disabled=""[^>]*/>${label}<`).test(html);
-  const CARD_NOTICE = '카드형은 폭에 맞는 만큼만(최대 3개) 보입니다';
+  const CARD_NOTICE = '카드형은 모델을 폭에 맞는 만큼만(최대 3개) 보여줍니다';
 
   it('배너 모양과 모델 표시를 고르는 컨트롤이 있다', () => {
     const html = builder({ layout: 'card', modelMarker: 'color' });

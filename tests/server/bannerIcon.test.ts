@@ -75,6 +75,21 @@ describe('배너 대표 이미지', () => {
     expect(new Uint8Array(decode(uri!))).toEqual(small);
   });
 
+  it('끝이 조금 잘린 큰 JPEG도 줄인다', async () => {
+    const jpeg = await sharp({
+      create: { width: 500, height: 500, channels: 3, background: '#000000', noise: { type: 'gaussian', mean: 128, sigma: 60 } }
+    })
+      .jpeg({ quality: 90 })
+      .toBuffer();
+    const cut = jpeg.subarray(0, jpeg.length - 2_000);
+    expect(cut.length).toBeGreaterThan(131_072);
+    expect(jpeg.length).toBeLessThanOrEqual(512 * 1024);
+    const uri = await bannerIconDataUri(db, 'truncated', upload('truncated', cut));
+    expect(uri).toMatch(/^data:image\/png;base64,/);
+    const meta = await sharp(decode(uri!)).metadata();
+    expect([meta.width, meta.height]).toEqual([96, 96]);
+  });
+
   it('원본을 그대로 쓰는 한도는 131,072바이트다', async () => {
     expect(await bannerIconDataUri(db, 'limit', upload('limit', brokenPng(131_072)))).not.toBeNull();
     expect(await bannerIconDataUri(db, 'over', upload('over', brokenPng(131_073)))).toBeNull();

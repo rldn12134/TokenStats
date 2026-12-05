@@ -1,4 +1,5 @@
 // 배너 SVG에 넣을 Figtree 라틴 글꼴(woff2)을 base64 `@font-face` 규칙으로 만들어 src/shared/bannerFont.ts에 쓴다.
+// 글꼴 라이선스(SIL OFL 1.1) 전문: src/shared/banner/FIGTREE-OFL.txt
 // 사용법: node scripts/generate-banner-font.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -18,6 +19,7 @@ const source = `/*
  * Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree)
  * This Font Software is licensed under the SIL Open Font License, Version 1.1.
  * (https://openfontlicense.org)
+ * 라이선스 전문: src/shared/banner/FIGTREE-OFL.txt
  */
 
 /** 배너 SVG의 \`<style>\`에 넣는 Figtree \`@font-face\` 규칙(글꼴 파일을 data: 주소로 담는다). */
