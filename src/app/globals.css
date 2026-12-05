@@ -86,6 +86,21 @@
   transform-origin: left;
 }
 
+/*
+ * Tailwind v4는 버튼의 기본 커서를 화살표로 둔다. 누를 수 있는 요소에는 손가락 커서를 보여준다.
+ * 비활성 요소는 빼고, 컴포넌트에서 cursor-* 유틸리티를 주면 그쪽이 이긴다(base 층이 더 낮다).
+ */
+@layer base {
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  input:is([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file']):not(:disabled),
+  label:has(> input:is([type='checkbox'], [type='radio']):not(:disabled), > [role='switch']:not(:disabled)),
+  select:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+}
+
 html {
   color-scheme: dark;
   background: var(--color-canvas);

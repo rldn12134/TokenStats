@@ -103,15 +103,16 @@ export function AdminDashboard({
       <SyncStatusBar initial={initialStatus} onSynced={load} />
       <Tabs value={tab} onValueChange={(value) => changeTab(parseAdminTab(value))} className="pt-2">
         {/* 따로 이름을 줘 교차 전환 스냅숏에서 빼야 이전 밑줄이 겹쳐 보이지 않는다. */}
-        <TabsList className="gap-4" style={{ viewTransitionName: 'admin-tabs' }}>
-          <TabsTrigger value="projects" className="px-1">
+        {/* 탭 좌우 여백을 없애 첫 탭 글자가 위아래 내용의 왼쪽 가장자리와 맞게 하고, 간격은 gap으로 둔다. */}
+        <TabsList className="gap-6" style={{ viewTransitionName: 'admin-tabs' }}>
+          <TabsTrigger value="projects" className="px-0">
             프로젝트
             <span className="text-xs text-faint tabular-nums">{projects.length}</span>
           </TabsTrigger>
-          <TabsTrigger value="edit" className="px-1">
+          <TabsTrigger value="edit" className="px-0">
             프로젝트 편집
           </TabsTrigger>
-          <TabsTrigger value="banner" className="px-1">
+          <TabsTrigger value="banner" className="px-0">
             배너
           </TabsTrigger>
         </TabsList>

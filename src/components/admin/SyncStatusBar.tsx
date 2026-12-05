@@ -10,7 +10,7 @@ import type { SyncReport, SyncStatus } from '@/server/sync/hubWorker';
 
 function Cell({ label, className, children }: { label: string; className?: string; children: React.ReactNode }) {
   return (
-    <div className={cn('min-w-0 border-border px-5 py-3.5', className)}>
+    <div className={cn('flex min-w-0 flex-col justify-center border-border px-5 py-3.5', className)}>
       <div className="text-xs text-muted-foreground">{label}</div>
       {children}
     </div>
@@ -58,9 +58,10 @@ export function SyncStatusBar({ initial, onSynced }: { initial: SyncStatus; onSy
 
   return (
     <div className="space-y-2">
+      {/* 칸을 줄 높이만큼 늘려 세로 구분선이 위아래 끝까지 닿게 하고, 내용은 칸 안에서 가운데에 둔다. */}
       <section
         data-slot="sync-status-bar"
-        className="grid grid-cols-2 rounded-[14px] border border-border bg-panel sm:grid-cols-[1.6fr_1fr_1fr_1fr_auto] sm:items-center sm:[&>*+*]:border-l"
+        className="grid grid-cols-2 rounded-[14px] border border-border bg-panel sm:grid-cols-[1.4fr_1.4fr_0.8fr_1fr_auto] sm:[&>*+*]:border-l"
       >
         <Cell label="Hub" className="col-span-2 border-b sm:col-span-1 sm:border-b-0">
           <div className="flex items-center gap-2 font-semibold">
