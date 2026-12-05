@@ -5,6 +5,7 @@ import { createDb, type Db } from '@/server/db/client';
 import {
   handleAdminCreateProject,
   handleAdminListFolders,
+  handleAdminUpdateProject,
   handleGetBannerSvg,
   handleGetProjectDayApi,
   handleGetProjectDetailApi,
@@ -236,6 +237,21 @@ describe('HTTP 핸들러', () => {
     expect(body).toMatchObject({ tokens: expect.any(Number), costUsd: expect.any(Number) });
   });
 
+  it('일별 활동이 꺼진 공개 프로젝트의 하루 상세는 403 hidden, 관리자는 200이다', async () => {
+    updateProjectGroup(db, 'app', { isPublic: true, detailVisibility: { daily: false } });
+    const anon = dayRequest('app', todayKeyFor());
+    expect(anon.status).toBe(403);
+    expect((await anon.json()).error).toBe('hidden');
+    expect(dayRequest('app', 'abc').status).toBe(403);
+    expect(dayRequest('app', todayKeyFor(), { cookie: adminCookie() }).status).toBe(200);
+  });
+
+  it('비용이 꺼진 공개 상세 API 응답에는 costUsd가 없다', async () => {
+    updateProjectGroup(db, 'app', { isPublic: true, detailVisibility: { cost: false } });
+    const text = await handleGetProjectDetailApi(db, 'app', new Request('http://x/api/projects/app')).text();
+    expect(text).not.toContain('costUsd');
+  });
+
   it('관리자 엔드포인트를 보호한다', async () => {
     expect(handleAdminListFolders(db, new Request('http://x/api/admin/folders')).status).toBe(401);
     const ok = handleAdminListFolders(db, new Request('http://x/api/admin/folders', { headers: { cookie: adminCookie() } }));
@@ -249,5 +265,30 @@ describe('HTTP 핸들러', () => {
       })
     );
     expect(conflict.status).toBe(409);
+  });
+
+  it('관리자 생성·수정 API가 공개 항목 설정을 저장한다', async () => {
+    const request = (method: string, url: string, body: unknown) =>
+      new Request(url, { method, headers: { cookie: adminCookie() }, body: JSON.stringify(body) });
+    const created = await handleAdminCreateProject(
+      db,
+      request('POST', 'http://x/api/admin/projects', { name: 'Other', folders: ['other'], detailVisibility: { cost: false } })
+    );
+    expect(created.status).toBe(201);
+    expect((await created.json()).project.detailVisibility.cost).toBe(false);
+
+    const kept = await handleAdminUpdateProject(
+      db,
+      'other',
+      request('PATCH', 'http://x/api/admin/projects/other', { isPublic: true })
+    );
+    expect((await kept.json()).project.detailVisibility.cost).toBe(false);
+
+    const merged = await handleAdminUpdateProject(
+      db,
+      'other',
+      request('PATCH', 'http://x/api/admin/projects/other', { detailVisibility: { daily: false } })
+    );
+    expect((await merged.json()).project.detailVisibility).toMatchObject({ cost: false, daily: false, models: true });
   });
 });

@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { DayBreakdownPanel } from '@/components/project/DayBreakdownPanel';
 import { ProjectDetailView } from '@/components/project/ProjectDetailView';
 import { ProjectHero } from '@/components/project/ProjectHero';
+import { SessionTable } from '@/components/project/SessionTable';
 import { activeDayCount } from '@/shared/contribution';
 import { formatTokens } from '@/shared/formatters';
 import { shiftDateKey } from '@/shared/heatmap';
@@ -112,6 +113,18 @@ function detailWith(overrides: Partial<ProjectDetail>): ProjectDetail {
   };
 }
 
+/** 총 토큰만 공개한 프로젝트 */
+const tokensOnly: ProjectDetail = {
+  slug: 'app',
+  name: 'App',
+  isPublic: true,
+  iconUpdatedAt: null,
+  period: 'allTime',
+  tokens: 1234,
+  updatedAt: null,
+  periodTotals: { today: { tokens: 0 }, month: { tokens: 0 }, last30: { tokens: 0 }, allTime: { tokens: 1234 } }
+};
+
 describe('프로젝트 상세', () => {
   it('하루 상세는 날짜 제목, 합계, 토큰 종류, 모델, 세션을 보여준다', () => {
     const html = render(DayBreakdownPanel, dayProps);
@@ -169,7 +182,7 @@ describe('프로젝트 상세', () => {
         costUsd: 0,
         unpricedTokens: 0,
         messageCount: 0,
-        tokenComponents: { ...day.tokenComponents, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, reasoningTokens: 0, measuredTokens: 0 },
+        tokenComponents: { ...day.tokenComponents!, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, reasoningTokens: 0, measuredTokens: 0 },
         models: [],
         clients: [],
         sessions: []
@@ -214,7 +227,7 @@ describe('프로젝트 상세', () => {
       unpricedTokens: 100,
       daily: dailyWith({ '2026-12-01': 500, '2026-11-02': 300, '2025-11-29': 900 })
     });
-    const count = activeDayCount(detail.daily, TODAY);
+    const count = activeDayCount(detail.daily!, TODAY);
     expect(count).toBe(2);
 
     const html = render(ProjectHero, { detail, todayKey: TODAY, currency: 'USD', intro: false });
@@ -237,5 +250,77 @@ describe('프로젝트 상세', () => {
     expect(html).toContain('비공개');
     expect(html).not.toContain('NaN');
     expect(html).not.toContain('가격 정보 없는 토큰');
+  });
+
+  it('머리말은 없는 값의 칸을 그리지 않고 남은 칸 수로 열을 정한다', () => {
+    const { costUsd, unpricedTokens, activeTimeMs, ...rest } = detailWith({});
+    const html = render(ProjectHero, { detail: rest, todayKey: TODAY, currency: 'USD', intro: false });
+
+    expect(html).not.toContain('비용');
+    expect(html).not.toContain('활성 시간');
+    expect(html).toContain('활동일');
+    expect(html).toContain('lg:grid-cols-2');
+  });
+
+  it('하루 상세는 없는 값의 칸, 순위, 세션 표를 그리지 않는다', () => {
+    const minimal: DayDetail = { date: day.date, tokens: day.tokens };
+    const html = render(DayBreakdownPanel, { ...dayProps, day: minimal, date: day.date, error: null, onRetry: () => {} });
+
+    expect(html).toContain('총 토큰');
+    for (const text of ['비용', '메시지', '추론', 'claude-opus-4', '이 날에 기록된 세션이 없습니다']) {
+      expect(html).not.toContain(text);
+    }
+  });
+
+  it('하루 상세는 순위가 하나만 있으면 두 열 격자를 쓰지 않는다', () => {
+    const html = render(DayBreakdownPanel, { ...dayProps, day: { date: day.date, tokens: day.tokens, models: day.models } });
+
+    expect(html).toContain('claude-opus-4');
+    expect(html).not.toContain('클라이언트');
+    expect(html).not.toContain('md:grid-cols-2');
+  });
+
+  it('세션 표는 첫 세션에 없는 필드의 열을 빼고, sessionId 없이도 행을 모두 그린다', () => {
+    const bare = { totalTokens: 10, messageCount: 1, startedAt: null, lastUsedAt: '2026-12-01T02:00:00.000Z' };
+    const html = render(SessionTable, { sessions: [bare, { ...bare, totalTokens: 20 }], currency: 'USD', isAdmin: false, emptyText: '' });
+
+    for (const text of ['클라이언트', '모델', '활성 시간', '비용']) expect(html).not.toContain(text);
+    expect(html).toContain('메시지');
+    expect(html.match(/<tr/g)).toHaveLength(3); // 머리글 1 + 행 2
+  });
+
+  it('세션 표는 활성 시간이 null이면 열을 두고 —로 보여준다', () => {
+    const html = render(SessionTable, { sessions: [session({ activeTimeMs: null })], currency: 'USD', isAdmin: false, emptyText: '' });
+
+    expect(html).toContain('활성 시간');
+    expect(html).toContain('>—<');
+  });
+
+  it('상세 화면은 총 토큰만 있는 공개 데이터로도 그려진다', () => {
+    const html = render(ProjectDetailView, { initial: tokensOnly, initialDay: null, initialDate: TODAY, todayKey: TODAY, isAdmin: false });
+
+    expect(html).toContain(formatTokens(1234));
+    for (const text of ['화폐', '토큰 구성', '최근 세션', '클라이언트', '활동', '선택한 날']) expect(html).not.toContain(text);
+  });
+
+  it('상세 화면은 순위가 하나만 있으면 두 열 격자를 쓰지 않는다', () => {
+    const initial: ProjectDetail = { ...tokensOnly, models: day.models };
+    const html = render(ProjectDetailView, { initial, initialDay: null, initialDate: TODAY, todayKey: TODAY, isAdmin: false });
+
+    expect(html).toContain('claude-opus-4');
+    expect(html).not.toContain('클라이언트');
+    expect(html).not.toContain('lg:grid-cols-2');
+  });
+
+  it('아래쪽 패널이 하나도 없으면 빈 묶음을 두지 않는다', () => {
+    const renderView = (initial: ProjectDetail) =>
+      render(ProjectDetailView, { initial, initialDay: null, initialDate: TODAY, todayKey: TODAY, isAdmin: false });
+    const wrapper = 'class="space-y-4 transition-opacity';
+
+    expect(renderView(tokensOnly)).not.toContain(wrapper);
+    // 패널이 하나라도 있으면 묶음을 그린다.
+    for (const panel of [{ modelTrend: { models: [], points: [] } }, { tokenComponents: day.tokenComponents }, { models: day.models }, { clients: day.clients }, { recentSessions: [] }]) {
+      expect(renderView({ ...tokensOnly, ...panel })).toContain(wrapper);
+    }
   });
 });

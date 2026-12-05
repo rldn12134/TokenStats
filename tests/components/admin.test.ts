@@ -7,8 +7,10 @@ import { bannerPreviewPath } from '@/components/admin/bannerPreview';
 import { filterAdminProjects, parseAdminTab, type AdminProject } from '@/components/admin/adminTabs';
 import { SyncStatusBar } from '@/components/admin/SyncStatusBar';
 import { validateIconFile } from '@/components/admin/IconField';
-import { editorRefillMode, formFor, refreshEditingSlug, resyncEditorForm } from '@/components/admin/editorForm';
+import { DetailVisibilityFields } from '@/components/admin/DetailVisibilityFields';
+import { editorRefillMode, formFor, refreshEditingSlug, resyncEditorForm, sameForm } from '@/components/admin/editorForm';
 import type { SyncStatus } from '@/server/sync/hubWorker';
+import { DEFAULT_DETAIL_VISIBILITY, DETAIL_SECTION_LABELS } from '@/shared/detailVisibility';
 
 function project(name: string, slug: string, labels: string[]): AdminProject {
   return {
@@ -18,6 +20,7 @@ function project(name: string, slug: string, labels: string[]): AdminProject {
     isPublic: false,
     folders: labels.map((label) => ({ key: label.toLowerCase(), label })),
     bannerConfig: {},
+    detailVisibility: DEFAULT_DETAIL_VISIBILITY,
     createdAt: '2026-12-01T00:00:00.000Z',
     updatedAt: '2026-12-01T00:00:00.000Z',
     iconUpdatedAt: null,
@@ -138,6 +141,17 @@ describe('프로젝트 편집 폼', () => {
     expect(flipped.isPublic).toBe(false);
   });
 
+  it('편집 폼은 공개 항목 설정을 채우고, 항목마다 건드리지 않은 값만 최신으로 맞춘다', () => {
+    expect(formFor(null).detailVisibility).toEqual(DEFAULT_DETAIL_VISIBILITY);
+    const baseline = formFor({ ...project('App', 'app', ['app']), detailVisibility: { ...DEFAULT_DETAIL_VISIBILITY, cost: false } });
+    expect(baseline.detailVisibility.cost).toBe(false);
+    const form = { ...baseline, detailVisibility: { ...baseline.detailVisibility, models: false } };
+    const latest = { ...baseline, detailVisibility: { ...baseline.detailVisibility, cost: true, models: true, daily: false } };
+    expect(resyncEditorForm(form, baseline, latest).detailVisibility).toEqual({ ...DEFAULT_DETAIL_VISIBILITY, models: false, daily: false });
+    expect(sameForm(baseline, form)).toBe(false);
+    expect(sameForm(baseline, { ...baseline, detailVisibility: { ...baseline.detailVisibility } })).toBe(true);
+  });
+
   it('저장 후 대상은 저장한 프로젝트일 때만 새 슬러그로 옮긴다', () => {
     const exists = (slug: string) => ['renamed', 'b', 'new'].includes(slug);
     expect(refreshEditingSlug('old', exists, { from: 'old', to: 'renamed' })).toBe('renamed');
@@ -148,6 +162,35 @@ describe('프로젝트 편집 폼', () => {
     // 사라진 프로젝트는 새 프로젝트로 돌린다
     expect(refreshEditingSlug('gone', exists)).toBeNull();
     expect(refreshEditingSlug('b', exists)).toBe('b');
+  });
+});
+
+describe('공개 항목 스위치', () => {
+  it('7개 항목을 이름과 함께 보여주고, 공개가 꺼져 있으면 비활성이다', () => {
+    const value = { ...DEFAULT_DETAIL_VISIBILITY, cost: false };
+    const html = renderToStaticMarkup(createElement(DetailVisibilityFields, { value, disabled: true, onChange: () => {} }));
+    for (const label of Object.values(DETAIL_SECTION_LABELS)) expect(html).toContain(label);
+    expect(html.match(/role="switch"/g)).toHaveLength(7);
+    expect(html.match(/aria-checked="false"/g)).toHaveLength(1);
+    expect(html.match(/<button[^>]*role="switch"[^>]* disabled=""/g)).toHaveLength(7);
+  });
+
+  it('비활성이면 묶음, 제목, 항목 이름도 흐리게 보인다', () => {
+    const value = { ...DEFAULT_DETAIL_VISIBILITY, cost: false };
+    const html = renderToStaticMarkup(createElement(DetailVisibilityFields, { value, disabled: true, onChange: () => {} }));
+    expect(html).toMatch(/<fieldset[^>]* disabled=""/);
+    expect(html).toMatch(/<legend class="[^"]*text-muted-foreground/);
+    expect(html.match(/<label class="[^"]*cursor-not-allowed[^"]*text-muted-foreground/g)).toHaveLength(7);
+  });
+
+  it('공개가 켜져 있으면 스위치를 쓸 수 있다', () => {
+    const html = renderToStaticMarkup(
+      createElement(DetailVisibilityFields, { value: DEFAULT_DETAIL_VISIBILITY, disabled: false, onChange: () => {} })
+    );
+    expect(html).not.toContain('disabled=""');
+    expect(html).not.toMatch(/<legend class="[^"]*text-muted-foreground/);
+    expect(html).not.toMatch(/<label class="[^"]*(cursor-not-allowed|text-muted-foreground)/);
+    expect(html.match(/aria-checked="true"/g)).toHaveLength(7);
   });
 });
 

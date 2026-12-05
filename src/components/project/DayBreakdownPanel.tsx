@@ -44,69 +44,92 @@ function CellBox({
   );
 }
 
+/** 합계 칸 수에 맞는 열 수. Tailwind가 소스에서 찾을 수 있게 클래스를 그대로 적는다. */
+const TOTAL_COLUMNS: Record<number, string> = { 1: 'grid-cols-1', 2: 'grid-cols-2', 3: 'grid-cols-3' };
+
 function DayContent({ day, currency, isAdmin }: { day: DayDetail; currency: CurrencyCode; isAdmin: boolean }) {
-  const components = day.tokenComponents;
+  const { costUsd, messageCount, tokenComponents: components, models, clients, sessions } = day;
+  const unpricedTokens = day.unpricedTokens ?? 0;
+  const totalCount = 1 + [costUsd, messageCount].filter((value) => value !== undefined).length;
   // 비율은 토큰 구성 막대와 같은 규칙이다. 추론은 출력에 포함될 수 있어 값만 보여준다.
-  const { rows: kinds, total: kindTotal } = tokenKindRows(components);
+  const kinds = components && tokenKindRows(components);
 
   return (
     <>
-      <div className="grid grid-cols-3 gap-px overflow-hidden rounded-[10px] border border-border bg-border">
+      <div className={cn('grid gap-px overflow-hidden rounded-[10px] border border-border bg-border', TOTAL_COLUMNS[totalCount])}>
         <CellBox label="총 토큰">
           <div className="truncate text-lg font-bold tabular-nums" title={formatTokens(day.tokens, 'full')}>
             {formatTokens(day.tokens)}
           </div>
         </CellBox>
-        <CellBox label="비용">
-          <div className="truncate text-lg font-bold tabular-nums">{formatCost(day.costUsd, currency)}</div>
-          {day.unpricedTokens > 0 && (
-            <div className="truncate text-xs text-faint">가격 정보 없는 토큰 {formatTokens(day.unpricedTokens)}</div>
-          )}
-        </CellBox>
-        <CellBox label="메시지">
-          <div className="truncate text-lg font-bold tabular-nums">{formatFullNumber(day.messageCount)}</div>
-        </CellBox>
-      </div>
-
-      <SubLabel>토큰 종류</SubLabel>
-      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-[10px] border border-border bg-border sm:grid-cols-5">
-        {kinds.map((row) => (
-          <CellBox key={row.kind} label={row.label} color={TOKEN_KIND_COLORS[row.kind]}>
-            <div className="truncate text-[15px] font-bold tabular-nums">{formatTokens(row.tokens)}</div>
-            {kindTotal > 0 && <div className="text-xs tabular-nums text-faint">{formatPercent(row.tokens / kindTotal)}</div>}
+        {costUsd !== undefined && (
+          <CellBox label="비용">
+            <div className="truncate text-lg font-bold tabular-nums">{formatCost(costUsd, currency)}</div>
+            {unpricedTokens > 0 && (
+              <div className="truncate text-xs text-faint">가격 정보 없는 토큰 {formatTokens(unpricedTokens)}</div>
+            )}
           </CellBox>
-        ))}
-        {/* 좁은 화면의 2열 배치에서 빈 칸이 남지 않게 마지막 칸은 두 열을 차지한다. */}
-        <CellBox label="추론" color={TOKEN_KIND_COLORS.reasoning} className="col-span-2 sm:col-span-1">
-          <div className="truncate text-[15px] font-bold tabular-nums">{formatTokens(components.reasoningTokens)}</div>
-        </CellBox>
+        )}
+        {messageCount !== undefined && (
+          <CellBox label="메시지">
+            <div className="truncate text-lg font-bold tabular-nums">{formatFullNumber(messageCount)}</div>
+          </CellBox>
+        )}
       </div>
 
-      <div className="grid gap-x-8 md:grid-cols-2">
-        <div className="min-w-0">
-          <SubLabel>모델</SubLabel>
-          <RankingList
-            items={day.models.map((m) => ({
-              name: m.model,
-              tokens: m.tokens,
-              share: m.share,
-              color: modelColor(m.model),
-              mark: <ModelMark name={m.model} />
-            }))}
-            emptyText="이 날의 모델 데이터가 없습니다."
-          />
-        </div>
-        <div className="min-w-0">
-          <SubLabel>클라이언트</SubLabel>
-          <RankingList
-            items={day.clients.map((c) => ({ name: c.client, tokens: c.tokens, share: c.share }))}
-            emptyText="이 날의 클라이언트 데이터가 없습니다."
-          />
-        </div>
-      </div>
+      {components && kinds && (
+        <>
+          <SubLabel>토큰 종류</SubLabel>
+          <div className="grid grid-cols-2 gap-px overflow-hidden rounded-[10px] border border-border bg-border sm:grid-cols-5">
+            {kinds.rows.map((row) => (
+              <CellBox key={row.kind} label={row.label} color={TOKEN_KIND_COLORS[row.kind]}>
+                <div className="truncate text-[15px] font-bold tabular-nums">{formatTokens(row.tokens)}</div>
+                {kinds.total > 0 && <div className="text-xs tabular-nums text-faint">{formatPercent(row.tokens / kinds.total)}</div>}
+              </CellBox>
+            ))}
+            {/* 좁은 화면의 2열 배치에서 빈 칸이 남지 않게 마지막 칸은 두 열을 차지한다. */}
+            <CellBox label="추론" color={TOKEN_KIND_COLORS.reasoning} className="col-span-2 sm:col-span-1">
+              <div className="truncate text-[15px] font-bold tabular-nums">{formatTokens(components.reasoningTokens)}</div>
+            </CellBox>
+          </div>
+        </>
+      )}
 
-      <SubLabel>세션</SubLabel>
-      <SessionTable sessions={day.sessions} currency={currency} isAdmin={isAdmin} emptyText="이 날에 기록된 세션이 없습니다." />
+      {(models || clients) && (
+        <div className={cn('grid gap-x-8', models && clients && 'md:grid-cols-2')}>
+          {models && (
+            <div className="min-w-0">
+              <SubLabel>모델</SubLabel>
+              <RankingList
+                items={models.map((m) => ({
+                  name: m.model,
+                  tokens: m.tokens,
+                  share: m.share,
+                  color: modelColor(m.model),
+                  mark: <ModelMark name={m.model} />
+                }))}
+                emptyText="이 날의 모델 데이터가 없습니다."
+              />
+            </div>
+          )}
+          {clients && (
+            <div className="min-w-0">
+              <SubLabel>클라이언트</SubLabel>
+              <RankingList
+                items={clients.map((c) => ({ name: c.client, tokens: c.tokens, share: c.share }))}
+                emptyText="이 날의 클라이언트 데이터가 없습니다."
+              />
+            </div>
+          )}
+        </div>
+      )}
+
+      {sessions && (
+        <>
+          <SubLabel>세션</SubLabel>
+          <SessionTable sessions={sessions} currency={currency} isAdmin={isAdmin} emptyText="이 날에 기록된 세션이 없습니다." />
+        </>
+      )}
     </>
   );
 }
@@ -147,7 +170,7 @@ export function DayBreakdownPanel({
   const failed = error !== null && !loading;
   const shownDate = stale && loading ? day.date : date;
   const shown = stale && !loading ? null : day;
-  const empty = shown === null || (shown.tokens === 0 && shown.sessions.length === 0);
+  const empty = shown === null || (shown.tokens === 0 && (shown.sessions?.length ?? 0) === 0);
   let body: ReactNode;
   if (failed) {
     body = (

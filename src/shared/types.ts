@@ -27,7 +27,7 @@ export interface ClientUsage {
 export interface DailyPoint {
   date: string;
   tokens: number;
-  costUsd: number;
+  costUsd?: number;
 }
 
 export interface TokenComponents {
@@ -40,18 +40,19 @@ export interface TokenComponents {
   measuredTokens: number;
 }
 
+/** 선택 필드는 공개 설정에서 가릴 수 있다. 값이 없으면 화면에 그리지 않는다. */
 export interface SessionSummary {
-  deviceId: string;
-  client: string;
-  sessionId: string;
-  folderLabel: string;
+  deviceId?: string;
+  client?: string;
+  sessionId?: string;
+  folderLabel?: string;
   totalTokens: number;
-  costUsd: number;
+  costUsd?: number;
   messageCount: number;
-  activeTimeMs: number | null;
+  activeTimeMs?: number | null;
   startedAt: string | null;
   lastUsedAt: string | null;
-  models: ModelUsage[];
+  models?: ModelUsage[];
 }
 
 export interface ProjectSummary {
@@ -72,6 +73,18 @@ export interface ProjectSummary {
   updatedAt: string | null;
 }
 
+/** 홈 카드가 그리는 값만 담은 프로젝트 데이터. `toProjectCardData`로 만든다. */
+export interface ProjectCardData {
+  slug: string;
+  name: string;
+  iconUpdatedAt: string | null;
+  tokens: number;
+  costUsd: number;
+  /** 토큰이 가장 많은 모델. 모델이 없으면 null. */
+  topModel: string | null;
+  daily: Pick<DailyPoint, 'date' | 'tokens'>[];
+}
+
 /** 상위 모델에 들지 못한 모델들을 묶는 이름. */
 export const OTHER_MODEL_LABEL = '기타';
 
@@ -82,16 +95,17 @@ export interface ModelTrend {
   points: { date: string; values: number[] }[];
 }
 
+/** 선택 필드는 공개 설정에서 가릴 수 있다. */
 export interface DayDetail {
   date: string;
   tokens: number;
-  costUsd: number;
-  unpricedTokens: number;
-  messageCount: number;
-  tokenComponents: TokenComponents;
-  models: ModelUsage[];
-  clients: ClientUsage[];
-  sessions: SessionSummary[];
+  costUsd?: number;
+  unpricedTokens?: number;
+  messageCount?: number;
+  tokenComponents?: TokenComponents;
+  models?: ModelUsage[];
+  clients?: ClientUsage[];
+  sessions?: SessionSummary[];
 }
 
 export interface FolderRef {
@@ -101,17 +115,28 @@ export interface FolderRef {
 
 export interface PeriodTotals {
   tokens: number;
-  costUsd: number;
+  costUsd?: number;
 }
 
-export interface ProjectDetail extends ProjectSummary {
+/** 세부 페이지에서 가릴 수 있는 요약 필드. */
+type HideableSummaryKey = 'costUsd' | 'unpricedTokens' | 'activeTimeMs' | 'models' | 'clients' | 'daily';
+
+/** 세부 페이지 데이터. 선택 필드는 공개 설정에서 가릴 수 있다. */
+export interface ProjectDetail extends Omit<ProjectSummary, HideableSummaryKey> {
+  costUsd?: number;
+  unpricedTokens?: number;
+  activeTimeMs?: number | null;
+  models?: ModelUsage[];
+  clients?: ClientUsage[];
+  /** 오늘까지의 일별 합계(오래된 순). 활동 그래프에 사용. */
+  daily?: DailyPoint[];
   periodTotals: Record<PeriodKey, PeriodTotals>;
-  tokenComponents: TokenComponents;
-  recentSessions: SessionSummary[];
+  tokenComponents?: TokenComponents;
+  recentSessions?: SessionSummary[];
   /** 선택한 기간의 일별 데이터. 추이 차트에 사용. */
-  trend: DailyPoint[];
+  trend?: DailyPoint[];
   /** `trend`와 같은 날짜 범위의 모델별 일별 추이. 누적 차트에 사용. */
-  modelTrend: ModelTrend;
+  modelTrend?: ModelTrend;
   /** 관리자에게만 포함됨. */
   folders?: FolderRef[];
 }
@@ -132,6 +157,7 @@ export interface ProjectGroupInfo {
   isPublic: boolean;
   folders: FolderRef[];
   bannerConfig: Partial<import('./bannerConfig').BannerConfig>;
+  detailVisibility: import('./detailVisibility').DetailVisibility;
   createdAt: string;
   updatedAt: string;
   /** 대표 이미지를 바꾼 시각. 이미지가 없으면 null. */

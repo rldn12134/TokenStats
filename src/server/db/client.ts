@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS project_groups (
   name TEXT NOT NULL,
   is_public INTEGER NOT NULL DEFAULT 0,
   banner_config TEXT NOT NULL DEFAULT '{}',
+  detail_visibility TEXT NOT NULL DEFAULT '{}',
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
@@ -97,6 +98,19 @@ CREATE TABLE IF NOT EXISTS project_group_icons (
 );
 `;
 
+/** `CREATE TABLE IF NOT EXISTS`로는 생기지 않는, 나중에 추가한 칸을 예전 DB에 더한다. */
+function migrate(db: Db): void {
+  const columns = db.prepare('PRAGMA table_info(project_groups)').all() as { name: string }[];
+  if (!columns.some((column) => column.name === 'detail_visibility')) {
+    try {
+      db.exec("ALTER TABLE project_groups ADD COLUMN detail_visibility TEXT NOT NULL DEFAULT '{}'");
+    } catch (error) {
+      // 확인과 추가 사이에 다른 프로세스가 같은 칸을 먼저 더한 경우만 넘어간다.
+      if (!(error instanceof Error && error.message.includes('duplicate column name'))) throw error;
+    }
+  }
+}
+
 export function createDb(file: string = ':memory:'): Db {
   if (file !== ':memory:') {
     fs.mkdirSync(path.dirname(path.resolve(/* turbopackIgnore: true */ file)), { recursive: true });
@@ -106,6 +120,7 @@ export function createDb(file: string = ':memory:'): Db {
   db.pragma('foreign_keys = ON');
   db.pragma('busy_timeout = 5000');
   db.exec(SCHEMA);
+  migrate(db);
   return db;
 }
 

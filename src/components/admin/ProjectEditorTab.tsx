@@ -9,6 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Panel } from '@/components/project/Panel';
 import { api, removeIcon, uploadIcon } from './api';
 import type { AdminProject } from './adminTabs';
+import { DetailVisibilityFields } from './DetailVisibilityFields';
 import { editorRefillMode, formFor, resyncEditorForm, sameForm, type EditorForm, type EditorTarget } from './editorForm';
 import { IconField, type PendingIcon } from './IconField';
 import { formatTokens } from '@/shared/formatters';
@@ -68,7 +69,7 @@ export function ProjectEditorTab({
     setBaseline(latest);
   }
 
-  const { selected, name, slug, isPublic } = form;
+  const { selected, name, slug, isPublic, detailVisibility } = form;
   const isCreate = editingSlug === null;
 
   const visibleFolders = useMemo(() => {
@@ -103,7 +104,7 @@ export function ProjectEditorTab({
     setError(null);
     setIconError(null);
     setNotice(null);
-    const body = JSON.stringify({ name, slug: slug || undefined, isPublic, folders: [...selected] });
+    const body = JSON.stringify({ name, slug: slug || undefined, isPublic, folders: [...selected], detailVisibility });
     let saved: ProjectGroupInfo;
     try {
       const result = await (editingSlug === null
@@ -177,6 +178,8 @@ export function ProjectEditorTab({
           세부 정보 공개
         </label>
       </div>
+
+      <DetailVisibilityFields value={detailVisibility} disabled={!isPublic} onChange={(next) => update({ detailVisibility: next })} />
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <Input value={filter} onChange={(event) => setFilter(event.target.value)} placeholder="폴더 검색…" className="min-w-0 flex-1" />

@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 import { activeDayCount } from '@/shared/contribution';
 import { formatCost, formatTokens } from '@/shared/formatters';
 import { projectIconTransitionName, projectNameTransitionName } from '@/shared/transitionNames';
-import type { ProjectSummary } from '@/shared/types';
+import type { ProjectCardData } from '@/shared/types';
 
 function Stat({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -25,12 +25,12 @@ export function ProjectCard({
   index,
   intro
 }: {
-  project: ProjectSummary;
+  project: ProjectCardData;
   todayKey: string;
   index: number;
   intro: boolean;
 }) {
-  const topModel = project.models[0]?.model;
+  const { topModel } = project;
 
   // 진입 연출은 마지막 카드(지연 160ms)까지 0.4초 안에 끝나도록 길이를 줄인다.
   return (

@@ -6,8 +6,9 @@ import { ProjectGrid, usePeriodChanged } from '@/components/home/ProjectGrid';
 import { SessionTable } from '@/components/project/SessionTable';
 import { formatCost, formatTokens } from '@/shared/formatters';
 import { shiftDateKey } from '@/shared/heatmap';
+import { toProjectCardData } from '@/shared/projectCard';
 import { modelColor } from '@/shared/modelColors';
-import type { PeriodKey, ProjectSummary } from '@/shared/types';
+import type { PeriodKey, ProjectCardData, ProjectSummary } from '@/shared/types';
 
 const TODAY = '2026-12-04';
 const USED: Record<string, number> = { '2026-12-04': 300, '2026-12-01': 200, '2026-11-20': 100 };
@@ -31,19 +32,45 @@ const summaryFixture: ProjectSummary = {
   updatedAt: null
 };
 
-function renderCard(project: ProjectSummary, index = 0, intro = true): string {
+const cardFixture = toProjectCardData(summaryFixture);
+
+function renderCard(project: ProjectCardData, index = 0, intro = true): string {
   return renderToStaticMarkup(createElement(ProjectCard, { project, todayKey: TODAY, index, intro }));
 }
 
+describe('홈 카드 데이터', () => {
+  it('카드가 그리는 값만 담는다', () => {
+    const card = toProjectCardData({
+      ...summaryFixture,
+      models: [
+        { model: 'claude-opus-4', tokens: 10, share: 0.9 },
+        { model: 'gpt-5', tokens: 1, share: 0.1 }
+      ],
+      clients: [{ client: 'claude', tokens: 10, share: 1 }]
+    });
+
+    expect(Object.keys(card).sort()).toEqual(['costUsd', 'daily', 'iconUpdatedAt', 'name', 'slug', 'tokens', 'topModel']);
+    expect(card).toMatchObject({ slug: 'app', name: 'App', iconUpdatedAt: null, tokens: 1_234_567, costUsd: 12.5 });
+    expect(card.topModel).toBe('claude-opus-4');
+    expect(card.daily).toHaveLength(summaryFixture.daily.length);
+    for (const point of card.daily) expect(Object.keys(point)).toEqual(['date', 'tokens']);
+    expect(card.daily.at(-1)).toEqual({ date: TODAY, tokens: 300 });
+  });
+
+  it('모델이 없으면 주요 모델은 null이다', () => {
+    expect(toProjectCardData({ ...summaryFixture, models: [] }).topModel).toBeNull();
+  });
+});
+
 describe('홈 프로젝트 카드', () => {
   it('이름 상자는 글자 너비에 맞춰 상세 머리말로 찌그러지지 않고 이어진다', () => {
-    const classes = renderCard(summaryFixture).match(/<h2 class="([^"]*)"/)?.[1].split(' ');
+    const classes = renderCard(cardFixture).match(/<h2 class="([^"]*)"/)?.[1].split(' ');
 
     for (const name of ['w-fit', 'max-w-full', 'truncate']) expect(classes).toContain(name);
   });
 
   it('카드는 상세 링크, 대체 타일, 토큰, 16주 잔디, 활동일, 주요 모델을 보여준다', () => {
-    const html = renderCard(summaryFixture);
+    const html = renderCard(cardFixture);
 
     expect(html).toContain('href="/p/app"');
     expect(html).toContain('>/app<');
@@ -86,11 +113,11 @@ describe('홈 프로젝트 카드', () => {
 
     expect(table).toContain('data-provider="openai"');
     expect(table).not.toContain('rounded-[2px]');
-    expect(renderCard(summaryFixture)).toContain('data-provider="claude"');
+    expect(renderCard(cardFixture)).toContain('data-provider="claude"');
   });
 
   it('주요 모델이 없으면 대시를 보여준다', () => {
-    const html = renderCard({ ...summaryFixture, tokens: 0, costUsd: 0, models: [], daily: [] });
+    const html = renderCard({ ...cardFixture, tokens: 0, costUsd: 0, topModel: null, daily: [] });
 
     expect(html).toContain('>—<');
     expect(html).toContain('>0일<');
@@ -100,15 +127,15 @@ describe('홈 프로젝트 카드', () => {
 
   it('카드는 240ms 동안 순서대로 40ms씩 늦게 나타나고 지연은 다섯 번째부터 늘지 않는다', () => {
     const delayOf = (index: number) =>
-      renderCard(summaryFixture, index).match(/^<a[^>]*style="animation-delay:(\d+)ms;animation-duration:240ms"/)?.[1];
+      renderCard(cardFixture, index).match(/^<a[^>]*style="animation-delay:(\d+)ms;animation-duration:240ms"/)?.[1];
 
-    expect(renderCard(summaryFixture)).toMatch(/^<a[^>]*class="[^"]*animate-fade-up/);
+    expect(renderCard(cardFixture)).toMatch(/^<a[^>]*class="[^"]*animate-fade-up/);
     expect([0, 1, 4, 9].map(delayOf)).toEqual(['0', '40', '160', '160']);
   });
 
   it('진입 연출이 끝나면 카드와 잔디에 애니메이션을 붙이지 않는다', () => {
-    const during = renderCard(summaryFixture, 2, true);
-    const after = renderCard(summaryFixture, 2, false);
+    const during = renderCard(cardFixture, 2, true);
+    const after = renderCard(cardFixture, 2, false);
 
     expect(during).toContain('animate-fade-up');
     expect(during).toContain('data-slot="reveal-mask"');
@@ -119,7 +146,7 @@ describe('홈 프로젝트 카드', () => {
   });
 
   it('카드 목록은 서버 렌더에서 진입 연출을 켠 채 받은 순서대로 그린다', () => {
-    const projects = [summaryFixture, { ...summaryFixture, slug: 'second' }];
+    const projects = [cardFixture, { ...cardFixture, slug: 'second' }];
     const html = renderToStaticMarkup(createElement(ProjectGrid, { projects, todayKey: TODAY, period: 'allTime' }));
 
     expect([...html.matchAll(/href="\/p\/([a-z]+)"/g)].map((match) => match[1])).toEqual(['app', 'second']);

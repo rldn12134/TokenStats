@@ -144,7 +144,9 @@ export function ProjectDetailView({
 
   // 기간을 바꾼 뒤의 차트와 막대는 진입 연출 대신 교차 전환만 한다.
   const chartIntro = intro && !periodChanged;
-  const components = detail.tokenComponents;
+  const { tokenComponents: components, models, clients } = detail;
+  // 아래쪽 패널이 모두 가려지면 묶음도 두지 않는다. 빈 묶음은 위아래 간격만 남긴다.
+  const hasLowerPanels = Boolean(detail.modelTrend || components || models || clients || detail.recentSessions);
 
   return (
     <div className="space-y-4">
@@ -154,91 +156,109 @@ export function ProjectDetailView({
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SegmentedControl value={period} options={PERIOD_OPTIONS} onValueChange={changePeriod} aria-label="기간" />
-        <Select value={currency} onValueChange={(value) => changeCurrency(value as CurrencyCode)}>
-          <SelectTrigger aria-label="화폐">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {CURRENCY_CODES.map((code) => (
-              <SelectItem key={code} value={code}>
-                {code}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        {detail.costUsd !== undefined && (
+          <Select value={currency} onValueChange={(value) => changeCurrency(value as CurrencyCode)}>
+            <SelectTrigger aria-label="화폐">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {CURRENCY_CODES.map((code) => (
+                <SelectItem key={code} value={code}>
+                  {code}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
       </div>
 
       {error && <p className="text-sm text-destructive">{error}</p>}
 
-      <ActivityPanel
-        daily={detail.daily}
-        todayKey={todayKey}
-        mode={heatmapMode}
-        onModeChange={changeMode}
-        selectedDate={selectedDate}
-        onSelectDate={selectDate}
-        intro={intro && !modeChanged}
-      />
+      {detail.daily && (
+        <>
+          <ActivityPanel
+            daily={detail.daily}
+            todayKey={todayKey}
+            mode={heatmapMode}
+            onModeChange={changeMode}
+            selectedDate={selectedDate}
+            onSelectDate={selectDate}
+            intro={intro && !modeChanged}
+          />
 
-      <DayBreakdownPanel
-        day={day}
-        date={selectedDate}
-        loading={dayLoading}
-        currency={currency}
-        isAdmin={isAdmin}
-        error={dayError}
-        onRetry={() => selectDate(selectedDate)}
-      />
-
-      <div className={cn('space-y-4 transition-opacity', loading && 'opacity-60')}>
-        <ModelTrendPanel trend={detail.modelTrend} period={detail.period} intro={chartIntro} />
-
-        <Panel
-          title="토큰 구성"
-          description="입력, 출력, 캐시, 추론 토큰의 비율"
-          right={
-            <span className="text-xs text-muted-foreground">
-              세션 데이터 {formatTokens(components.measuredTokens)} 토큰 기준
-            </span>
-          }
-        >
-          <div key={detail.period} className="animate-fade-in">
-            <TokenMixBar components={components} intro={chartIntro} />
-          </div>
-        </Panel>
-
-        <div className="grid gap-4 lg:grid-cols-2">
-          <Panel title="모델">
-            <RankingList
-              items={detail.models.map((m) => ({
-                name: m.model,
-                tokens: m.tokens,
-                share: m.share,
-                color: modelColor(m.model),
-                mark: <ModelMark name={m.model} />
-              }))}
-              emptyText="이 기간의 데이터가 없습니다."
-              intro={chartIntro}
-            />
-          </Panel>
-          <Panel title="클라이언트">
-            <RankingList
-              items={detail.clients.map((c) => ({ name: c.client, tokens: c.tokens, share: c.share }))}
-              emptyText="이 기간의 데이터가 없습니다."
-              intro={chartIntro}
-            />
-          </Panel>
-        </div>
-
-        <Panel title="최근 세션">
-          <SessionTable
-            sessions={detail.recentSessions}
+          <DayBreakdownPanel
+            day={day}
+            date={selectedDate}
+            loading={dayLoading}
             currency={currency}
             isAdmin={isAdmin}
-            emptyText="이 기간에 기록된 세션이 없습니다."
+            error={dayError}
+            onRetry={() => selectDate(selectedDate)}
           />
-        </Panel>
-      </div>
+        </>
+      )}
+
+      {hasLowerPanels && (
+        <div className={cn('space-y-4 transition-opacity', loading && 'opacity-60')}>
+          {detail.modelTrend && <ModelTrendPanel trend={detail.modelTrend} period={detail.period} intro={chartIntro} />}
+
+          {components && (
+            <Panel
+              title="토큰 구성"
+              description="입력, 출력, 캐시, 추론 토큰의 비율"
+              right={
+                <span className="text-xs text-muted-foreground">
+                  세션 데이터 {formatTokens(components.measuredTokens)} 토큰 기준
+                </span>
+              }
+            >
+              <div key={detail.period} className="animate-fade-in">
+                <TokenMixBar components={components} intro={chartIntro} />
+              </div>
+            </Panel>
+          )}
+
+          {(models || clients) && (
+            <div className={cn('grid gap-4', models && clients && 'lg:grid-cols-2')}>
+              {models && (
+                <Panel title="모델">
+                  <RankingList
+                    items={models.map((m) => ({
+                      name: m.model,
+                      tokens: m.tokens,
+                      share: m.share,
+                      color: modelColor(m.model),
+                      mark: <ModelMark name={m.model} />
+                    }))}
+                    emptyText="이 기간의 데이터가 없습니다."
+                    intro={chartIntro}
+                  />
+                </Panel>
+              )}
+              {clients && (
+                <Panel title="클라이언트">
+                  <RankingList
+                    items={clients.map((c) => ({ name: c.client, tokens: c.tokens, share: c.share }))}
+                    emptyText="이 기간의 데이터가 없습니다."
+                    intro={chartIntro}
+                  />
+                </Panel>
+              )}
+            </div>
+          )}
+
+          {detail.recentSessions && (
+            <Panel title="최근 세션">
+              <SessionTable
+                sessions={detail.recentSessions}
+                currency={currency}
+                isAdmin={isAdmin}
+                emptyText="이 기간에 기록된 세션이 없습니다."
+              />
+            </Panel>
+          )}
+        </div>
+      )}
 
       {isAdmin && detail.folders && (
         <Panel title="원본 폴더 (관리자 전용)">
