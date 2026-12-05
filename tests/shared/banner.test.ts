@@ -272,6 +272,32 @@ describe('renderBannerSvg', () => {
     }
   });
 
+  it('전체형에서 모든 항목을 끄면 높이는 문구 있음 91, 없음 68이다', () => {
+    const allOff = Object.fromEntries(Object.keys(DEFAULT_BANNER_CONFIG.show).map((key) => [key, false]));
+    const cfg = { ...DEFAULT_BANNER_CONFIG, show: { ...DEFAULT_BANNER_CONFIG.show, ...allOff } };
+    expect(renderBannerSvg(base, cfg, { todayKey: TODAY })).toContain('height="91"');
+    expect(renderBannerSvg(base, { ...cfg, footerText: '' }, { todayKey: TODAY })).toContain('height="68"');
+  });
+
+  it('카드형에서 아래 줄을 모두 끄면 가운데 줄 끝을 기준으로 높이를 정한다', () => {
+    const middleOnly = { ...DEFAULT_BANNER_CONFIG.show, cost: false, activeTime: false, models: false };
+    const h = (s: string) => Number(s.match(/height="([\d.]+)"/)![1]);
+    const render = (show: typeof middleOnly, footerText?: string) =>
+      renderBannerSvg(base, { ...DEFAULT_BANNER_CONFIG, layout: 'card', show, ...(footerText === undefined ? {} : { footerText }) }, { todayKey: TODAY });
+    // 잔디 있음: 내용 끝 = 64 + 20 + 7 * (8 + 2) - 2 = 152 → 문구 있음 152 + 21 + 18, 없음 152 + 18
+    const withGraph = render(middleOnly);
+    expect(withGraph).toContain('data-testid="mini-heatmap"');
+    expect(withGraph).not.toContain('주요 모델');
+    expect(h(withGraph)).toBe(191);
+    expect(h(render(middleOnly, ''))).toBe(170);
+    // 토큰만: 내용 끝 = 64 + 67 = 131 → 문구 있음 131 + 21 + 18, 없음 131 + 18
+    const tokensOnly = { ...middleOnly, graph: false };
+    const tokens = render(tokensOnly);
+    expect(tokens).not.toContain('mini-heatmap');
+    expect(h(tokens)).toBe(170);
+    expect(h(render(tokensOnly, ''))).toBe(149);
+  });
+
   it('하단 문구도 이스케이프하고 폭에 맞게 줄인다', () => {
     const svg = renderBannerSvg(base, { ...DEFAULT_BANNER_CONFIG, footerText: '<b>&' + 'W'.repeat(55) }, { todayKey: TODAY });
     expect(svg).toContain('&lt;b&gt;&amp;');
