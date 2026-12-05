@@ -27,7 +27,7 @@ export function num(value: number): string {
   return String(Math.round(value * 10) / 10);
 }
 
-/** 글자 하나의 폭(em). Figtree와 한글 글꼴의 대략적인 값이다. */
+/** 글자 하나의 폭(em). Pretendard의 대략적인 값이다. */
 function charWidth(char: string): number {
   const code = char.codePointAt(0) ?? 0;
   const wide =

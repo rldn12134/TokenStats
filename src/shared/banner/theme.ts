@@ -1,12 +1,11 @@
 import { BANNER_ACCENTS, type BannerAccent } from '../bannerAccents';
 import type { BannerTheme } from '../bannerConfig';
-import { BANNER_FONT_CSS } from '../bannerFont';
 import type { ModelProvider } from '../modelProviders';
 
 export type ThemeName = 'dark' | 'light';
 
 export const BANNER_FONT_FAMILY =
-  "Figtree, Pretendard, -apple-system, 'Segoe UI', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif";
+  "Pretendard, -apple-system, 'Segoe UI', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif";
 
 /** 배너 테마 색. 사이트(검정 패널)와 같은 값이다. */
 export const BANNER_THEME_COLORS = {
@@ -69,9 +68,14 @@ function themeRules(name: ThemeName, accent: BannerAccent, providers: readonly M
   );
 }
 
-/** 배너의 `<style>`: 글꼴(data: 주소), 테마 색, `auto`면 밝은 배경용 미디어 쿼리. */
-export function bannerStyle(theme: BannerTheme, accent: BannerAccent, providers: readonly ModelProvider[] = []): string {
-  let css = BANNER_FONT_CSS + themeRules(baseTheme(theme), accent, providers);
+/** 배너의 `<style>`: 글꼴(`fontCss`, 서버가 만든 data: 주소 규칙), 테마 색, `auto`면 밝은 배경용 미디어 쿼리. */
+export function bannerStyle(
+  theme: BannerTheme,
+  accent: BannerAccent,
+  providers: readonly ModelProvider[] = [],
+  fontCss = ''
+): string {
+  let css = fontCss + themeRules(baseTheme(theme), accent, providers);
   if (theme === 'auto') {
     css += `@media (prefers-color-scheme: light){${themeRules('light', accent, providers)}}`;
   }
