@@ -6,6 +6,12 @@
 </p>
 
 <p align="center">
+  <em>AI와 일한 흔적, README에 박제해보세요!</em>
+</p>
+
+---
+
+<p align="center">
   <picture>
     <img alt="Series" src="https://img.shields.io/badge/Needed%20It.%20Built%20It.-%231-blue">
   </picture>
@@ -17,16 +23,12 @@
   </picture>
 </p>
 
----
 
-<p align="center">
-  <em>AI와 일한 흔적, README에 박제해보세요!</em>
-</p>
 <br />
 
 ## TokenStats 소개
 
-[Token Monitor](https://github.com/Javis603/token-monitor)에서 수집한 데이터를 이용해, 프로젝트별 AI 토큰 사용량과 임베드용 배너, 통계 페이지를 제공하는 프로젝트입니다.
+[Token Monitor](https://github.com/Javis603/token-monitor)가 수집한 데이터를 바탕으로 프로젝트별 AI 사용 통계를 보여주고, README에 넣을 수 있는 배너를 만들어주는 서비스입니다.
 
 Token Monitor는 여러 기기의 사용량을 Hub를 통해 동기화합니다.<br>
 TokenStats는 Hub에 모인 폴더별 데이터를 수집해 저장합니다.
