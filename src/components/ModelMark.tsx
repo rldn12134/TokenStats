@@ -24,21 +24,23 @@ export function ModelMark({ name, size = 12, className }: ModelMarkProps) {
         viewBox="0 0 24 24"
         fill={color}
         fillRule="evenodd"
-        className={cn('shrink-0', className)}
+        className={cn('inline-block shrink-0', className)}
         // 저장소에 고정해 둔 경로 마크업만 넣는다(사용자 입력 아님).
         dangerouslySetInnerHTML={{ __html: MODEL_ICON_PATHS[provider.key] }}
       />
     );
   }
 
-  // 점은 아이콘보다 작게 그리되, 여백을 더해 아이콘과 같은 자리를 차지한다.
+  // 아이콘과 같은 size×size 상자를 차지하고, 점은 그보다 작게 가운데에 그린다.
   const dot = Math.round((size * 2) / 3);
   return (
     <span
       aria-hidden="true"
       data-provider="none"
-      className={cn('inline-block shrink-0 rounded-full', className)}
-      style={{ width: dot, height: dot, margin: (size - dot) / 2, background: color }}
-    />
+      className={cn('inline-flex shrink-0 items-center justify-center', className)}
+      style={{ width: size, height: size }}
+    >
+      <span className="rounded-full" style={{ width: dot, height: dot, background: color }} />
+    </span>
   );
 }
