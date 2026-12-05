@@ -73,6 +73,18 @@ export interface ProjectSummary {
   updatedAt: string | null;
 }
 
+/** 홈 카드가 그리는 값만 담은 프로젝트 데이터. `toProjectCardData`로 만든다. */
+export interface ProjectCardData {
+  slug: string;
+  name: string;
+  iconUpdatedAt: string | null;
+  tokens: number;
+  costUsd: number;
+  /** 토큰이 가장 많은 모델. 모델이 없으면 null. */
+  topModel: string | null;
+  daily: Pick<DailyPoint, 'date' | 'tokens'>[];
+}
+
 /** 상위 모델에 들지 못한 모델들을 묶는 이름. */
 export const OTHER_MODEL_LABEL = '기타';
 
