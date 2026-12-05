@@ -1,5 +1,5 @@
 import sharp from 'sharp';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ADMIN_COOKIE, createSessionToken, verifyAdminPassword, verifySessionToken } from '@/server/auth/session';
 import { createDb, type Db } from '@/server/db/client';
 import {
@@ -95,6 +95,20 @@ describe('HTTP 핸들러', () => {
     expect(svg).toContain('₩1,380');
     expect(svg).toContain('@font-face{font-family:Pretendard');
     expect(svg.length).toBeLessThan(80_000);
+  });
+
+  it('글꼴을 넣은 배너는 공개 캐시를 허용한다', async () => {
+    const response = await handleGetBannerSvg(db, 'app', new Request('http://x/embed/app'));
+    expect(response.headers.get('cache-control')).toBe('public, max-age=300, s-maxage=300, stale-while-revalidate=600');
+  });
+
+  it('글꼴을 넣지 못한 배너는 캐시하지 않게 한다', async () => {
+    const fontCss = vi.fn(async () => '');
+    const response = await handleGetBannerSvg(db, 'app', new Request('http://x/embed/app'), fontCss);
+    expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(await response.text()).not.toContain('@font-face');
+    expect(fontCss).toHaveBeenCalledTimes(1);
   });
 
   it('없는 프로젝트는 안내용 SVG를 반환한다', async () => {

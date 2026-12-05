@@ -12,7 +12,7 @@ const nextConfig: NextConfig = {
   agentRules: false,
   // Docker 이미지는 standalone 서버를, `npm start`는 `next start`를 사용한다.
   output: process.env.NEXT_STANDALONE === '1' ? 'standalone' : undefined,
-  serverExternalPackages: ['better-sqlite3', 'subset-font'],
+  serverExternalPackages: ['better-sqlite3', 'subset-font', 'fontverter'],
   // 배너 글꼴을 자를 때 실행 중에 읽는 파일(standalone 출력에도 넣는다).
   // 키는 picomatch 글롭이라 `[slug]`의 대괄호를 이스케이프해야 경로 그대로 맞는다.
   outputFileTracingIncludes: {
