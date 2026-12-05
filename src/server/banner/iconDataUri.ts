@@ -14,7 +14,7 @@ export interface BannerIcon {
   /** 배너에 넣을 data: 주소. */
   href: string;
   /**
-   * sharp가 기본 검사를 통과해 줄였는지 여부. false면 관용 모드로 줄였거나 원본을 그대로 담은 것이라
+   * sharp가 기본 검사를 통과해 줄였는지 여부. false면 관용 모드로 줄인 JPEG이거나 원본을 그대로 담은 것이라
    * 비어 보이거나 그려지지 않을 수 있다.
    */
   verified: boolean;
@@ -41,16 +41,18 @@ async function buildIcon(db: Db, slug: string): Promise<BannerIcon | null> {
   try {
     return { href: await shrink(icon.data), verified: true };
   } catch (error) {
-    console.error(`[tokenstats] 배너용 대표 이미지에 문제가 있어 관용 모드로 다시 줄입니다 (${slug})`, error);
+    console.error(`[tokenstats] 배너용 대표 이미지를 기본 검사로 줄이지 못했습니다 (${slug})`, error);
   }
-  try {
-    // 사이트의 <img>에는 보이는 조금 깨진 이미지(끝이 잘린 JPEG 등)도 줄인다. 다만 심하게 깨지면
-    // 오류 없이 투명하거나 검은 그림이 나올 수 있어 확인되지 않은 이미지로 돌려준다.
-    return { href: await shrink(icon.data, { failOn: 'none' }), verified: false };
-  } catch (error) {
-    console.error(`[tokenstats] 배너용 대표 이미지를 줄이지 못했습니다 (${slug})`, error);
-    return icon.data.length <= MAX_RAW_BYTES ? { href: dataUri(icon.mime, icon.data), verified: false } : null;
+  // 사이트의 <img>에는 보이는 조금 깨진 JPEG(끝이 잘린 파일 등)는 관용 모드로 다시 줄인다. 다른 형식은
+  // 심하게 깨져도 오류 없이 투명하거나 검은 그림이 나와 원본보다 못하므로 쓰지 않는다.
+  if (icon.mime === 'image/jpeg') {
+    try {
+      return { href: await shrink(icon.data, { failOn: 'none' }), verified: false };
+    } catch (error) {
+      console.error(`[tokenstats] 배너용 대표 이미지를 관용 모드로도 줄이지 못했습니다 (${slug})`, error);
+    }
   }
+  return icon.data.length <= MAX_RAW_BYTES ? { href: dataUri(icon.mime, icon.data), verified: false } : null;
 }
 
 /** 배너 SVG에 넣을 대표 이미지. 이미지가 없거나 쓸 수 없으면 null. */
