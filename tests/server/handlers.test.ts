@@ -4,6 +4,7 @@ import { createDb, type Db } from '@/server/db/client';
 import {
   handleAdminCreateProject,
   handleAdminListFolders,
+  handleAdminUpdateProject,
   handleGetBannerSvg,
   handleGetProjectDayApi,
   handleGetProjectDetailApi,
@@ -154,5 +155,30 @@ describe('HTTP 핸들러', () => {
       })
     );
     expect(conflict.status).toBe(409);
+  });
+
+  it('관리자 생성·수정 API가 공개 항목 설정을 저장한다', async () => {
+    const request = (method: string, url: string, body: unknown) =>
+      new Request(url, { method, headers: { cookie: adminCookie() }, body: JSON.stringify(body) });
+    const created = await handleAdminCreateProject(
+      db,
+      request('POST', 'http://x/api/admin/projects', { name: 'Other', folders: ['other'], detailVisibility: { cost: false } })
+    );
+    expect(created.status).toBe(201);
+    expect((await created.json()).project.detailVisibility.cost).toBe(false);
+
+    const kept = await handleAdminUpdateProject(
+      db,
+      'other',
+      request('PATCH', 'http://x/api/admin/projects/other', { isPublic: true })
+    );
+    expect((await kept.json()).project.detailVisibility.cost).toBe(false);
+
+    const merged = await handleAdminUpdateProject(
+      db,
+      'other',
+      request('PATCH', 'http://x/api/admin/projects/other', { detailVisibility: { daily: false } })
+    );
+    expect((await merged.json()).project.detailVisibility).toMatchObject({ cost: false, daily: false, models: true });
   });
 });

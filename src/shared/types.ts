@@ -132,6 +132,7 @@ export interface ProjectGroupInfo {
   isPublic: boolean;
   folders: FolderRef[];
   bannerConfig: Partial<import('./bannerConfig').BannerConfig>;
+  detailVisibility: import('./detailVisibility').DetailVisibility;
   createdAt: string;
   updatedAt: string;
   /** 대표 이미지를 바꾼 시각. 이미지가 없으면 null. */
