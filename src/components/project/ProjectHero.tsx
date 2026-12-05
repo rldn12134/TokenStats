@@ -21,7 +21,15 @@ function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: st
   );
 }
 
-/** 상세 페이지 머리말: 대표 이미지, 이름, 공개 여부, 마지막 동기화와 수치 4칸. */
+/** 넓은 화면의 열 수. Tailwind가 소스에서 찾을 수 있게 클래스를 그대로 적는다. */
+const STAT_COLUMNS: Record<number, string> = {
+  1: 'lg:grid-cols-1',
+  2: 'lg:grid-cols-2',
+  3: 'lg:grid-cols-3',
+  4: 'lg:grid-cols-4'
+};
+
+/** 상세 페이지 머리말: 대표 이미지, 이름, 공개 여부, 마지막 동기화와 수치(최대 4칸). */
 export function ProjectHero({
   detail,
   todayKey,
@@ -33,7 +41,10 @@ export function ProjectHero({
   currency: CurrencyCode;
   intro: boolean;
 }) {
-  const activeDays = activeDayCount(detail.daily, todayKey);
+  const { costUsd, activeTimeMs, daily } = detail;
+  const unpricedTokens = detail.unpricedTokens ?? 0;
+  // 토큰 칸은 항상 있고, 나머지는 값이 있을 때만 더한다.
+  const statCount = 1 + [costUsd, daily, activeTimeMs].filter((value) => value !== undefined).length;
 
   return (
     <section data-slot="panel" className="overflow-hidden rounded-[14px] border border-border bg-panel">
@@ -61,34 +72,45 @@ export function ProjectHero({
           </div>
         </div>
       </div>
-      {/* 칸 사이 1px 간격에 비치는 배경을 구분선으로 쓴다. */}
-      <div className="grid grid-cols-2 gap-px border-t border-border bg-border lg:grid-cols-4">
+      {/* 칸 사이 1px 간격에 비치는 배경을 구분선으로 쓴다. 좁은 화면에서 칸 수가 홀수면 마지막 칸이 두 열을 차지한다. */}
+      <div
+        className={cn(
+          'grid grid-cols-2 gap-px border-t border-border bg-border [&>*:last-child:nth-child(odd)]:col-span-2 lg:[&>*:last-child:nth-child(odd)]:col-span-1',
+          STAT_COLUMNS[statCount]
+        )}
+      >
         <Stat
           label={`${PERIOD_LABELS[detail.period]} 토큰`}
           value={<AnimatedNumber value={detail.tokens} format={(n) => formatTokens(n)} animateOnMount={intro} className="text-primary-bright" />}
           sub={formatTokens(detail.tokens, 'full')}
         />
-        <Stat
-          label="비용"
-          value={<AnimatedNumber value={detail.costUsd} format={(n) => formatCost(n, currency)} animateOnMount={intro} />}
-          sub={detail.unpricedTokens > 0 ? `가격 정보 없는 토큰 ${formatTokens(detail.unpricedTokens)}` : undefined}
-        />
-        <Stat
-          label="활동일"
-          value={<AnimatedNumber value={activeDays} format={(n) => formatFullNumber(n)} animateOnMount={intro} />}
-          sub="최근 1년"
-        />
-        <Stat
-          label="활성 시간"
-          value={
-            detail.activeTimeMs === null ? (
-              formatDuration(null)
-            ) : (
-              <AnimatedNumber value={detail.activeTimeMs} format={formatDuration} animateOnMount={intro} />
-            )
-          }
-          sub={detail.activeTimeMs === null ? '세션 시간 데이터 없음' : '세션 기반 추정치'}
-        />
+        {costUsd !== undefined && (
+          <Stat
+            label="비용"
+            value={<AnimatedNumber value={costUsd} format={(n) => formatCost(n, currency)} animateOnMount={intro} />}
+            sub={unpricedTokens > 0 ? `가격 정보 없는 토큰 ${formatTokens(unpricedTokens)}` : undefined}
+          />
+        )}
+        {daily && (
+          <Stat
+            label="활동일"
+            value={<AnimatedNumber value={activeDayCount(daily, todayKey)} format={(n) => formatFullNumber(n)} animateOnMount={intro} />}
+            sub="최근 1년"
+          />
+        )}
+        {activeTimeMs !== undefined && (
+          <Stat
+            label="활성 시간"
+            value={
+              activeTimeMs === null ? (
+                formatDuration(null)
+              ) : (
+                <AnimatedNumber value={activeTimeMs} format={formatDuration} animateOnMount={intro} />
+              )
+            }
+            sub={activeTimeMs === null ? '세션 시간 데이터 없음' : '세션 기반 추정치'}
+          />
+        )}
       </div>
     </section>
   );

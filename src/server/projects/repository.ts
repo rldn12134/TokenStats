@@ -732,7 +732,7 @@ export function getProjectDetail(
   if (options.includeAdminFields) {
     detail.folders = group.folders as FolderRef[];
   } else {
-    detail.recentSessions = hideAdminFields(detail.recentSessions);
+    detail.recentSessions = hideAdminFields(detail.recentSessions!);
   }
   return detail;
 }
