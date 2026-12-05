@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { AccentSwatches } from '@/components/admin/AccentSwatches';
+import { BannerBuilder } from '@/components/admin/BannerBuilder';
 import { filterAdminProjects, parseAdminTab, type AdminProject } from '@/components/admin/adminTabs';
 import { SyncStatusBar } from '@/components/admin/SyncStatusBar';
 import { validateIconFile } from '@/components/admin/IconField';
@@ -146,5 +147,53 @@ describe('프로젝트 편집 폼', () => {
     // 사라진 프로젝트는 새 프로젝트로 돌린다
     expect(refreshEditingSlug('gone', exists)).toBeNull();
     expect(refreshEditingSlug('b', exists)).toBe('b');
+  });
+});
+
+describe('배너 생성기', () => {
+  function builder(bannerConfig: AdminProject['bannerConfig']): string {
+    return renderToStaticMarkup(
+      createElement(BannerBuilder, {
+        projects: [{ ...project('App', 'app', ['app']), bannerConfig }],
+        slug: 'app',
+        onSelect: () => {},
+        onSaved: () => {},
+        publicBaseUrl: 'http://x'
+      })
+    );
+  }
+  /** 설정 라벨 바로 뒤의 입력이 비활성인지 본다. */
+  const sliderDisabled = (html: string, label: string) =>
+    new RegExp(`${label}[^<]*</span><input[^>]*disabled=""`).test(html);
+  const checkboxDisabled = (html: string, label: string) =>
+    new RegExp(`<input type="checkbox"[^>]*disabled=""[^>]*/>${label}<`).test(html);
+  const CARD_NOTICE = '카드형은 폭에 맞는 만큼만(최대 3개) 보입니다';
+
+  it('배너 모양과 모델 표시를 고르는 컨트롤이 있다', () => {
+    const html = builder({ layout: 'card', modelMarker: 'color' });
+    expect(html).toContain('aria-label="배너 모양"');
+    expect(html).toContain('aria-label="모델 표시"');
+    expect(html).toMatch(/aria-pressed="true"[^>]*>카드형</);
+    expect(html).toMatch(/aria-pressed="false"[^>]*>전체형</);
+    expect(html).toMatch(/aria-pressed="true"[^>]*>색</);
+    expect(html).toMatch(/aria-pressed="false"[^>]*>로고</);
+  });
+
+  it('카드형은 잔디 기간, 모델 순위, 모델별 토큰을 끄고 안내를 보여준다', () => {
+    const html = builder({ layout: 'card' });
+    expect(sliderDisabled(html, '잔디 기간')).toBe(true);
+    expect(sliderDisabled(html, '표시할 모델 수')).toBe(false);
+    expect(checkboxDisabled(html, '모델 순위')).toBe(true);
+    expect(checkboxDisabled(html, '모델별 토큰')).toBe(true);
+    expect(checkboxDisabled(html, '사용 모델')).toBe(false);
+    expect(html).toContain(CARD_NOTICE);
+  });
+
+  it('전체형은 모든 설정을 쓸 수 있고 안내가 없다', () => {
+    const html = builder({});
+    expect(sliderDisabled(html, '잔디 기간')).toBe(false);
+    expect(checkboxDisabled(html, '모델 순위')).toBe(false);
+    expect(checkboxDisabled(html, '모델별 토큰')).toBe(false);
+    expect(html).not.toContain(CARD_NOTICE);
   });
 });

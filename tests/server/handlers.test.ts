@@ -1,3 +1,4 @@
+import sharp from 'sharp';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ADMIN_COOKIE, createSessionToken, verifyAdminPassword, verifySessionToken } from '@/server/auth/session';
 import { createDb, type Db } from '@/server/db/client';
@@ -10,6 +11,7 @@ import {
   handleLogin,
   normalizeEmbedSlug
 } from '@/server/http/handlers';
+import { setProjectIcon } from '@/server/projects/icons';
 import { createProjectGroup, todayKeyFor, updateProjectGroup } from '@/server/projects/repository';
 import { ingestHubStatsSnapshot } from '@/server/sync/hubIngestor';
 
@@ -85,7 +87,7 @@ describe('HTTP 핸들러', () => {
   });
 
   it('비공개 프로젝트도 저장된 기본값과 쿼리 값으로 배너를 렌더링한다', async () => {
-    const response = handleGetBannerSvg(db, 'app.svg', new Request('http://x/embed/app.svg?tokens=full'));
+    const response = await handleGetBannerSvg(db, 'app.svg', new Request('http://x/embed/app.svg?tokens=full'));
     expect(response.status).toBe(200);
     expect(response.headers.get('content-type')).toMatch(/image\/svg\+xml/);
     const svg = await response.text();
@@ -93,8 +95,53 @@ describe('HTTP 핸들러', () => {
     expect(svg).toContain('₩1,380');
   });
 
-  it('없는 프로젝트는 안내용 SVG를 반환한다', () => {
-    expect(handleGetBannerSvg(db, 'nope', new Request('http://x/embed/nope')).status).toBe(404);
+  it('없는 프로젝트는 안내용 SVG를 반환한다', async () => {
+    expect((await handleGetBannerSvg(db, 'nope', new Request('http://x/embed/nope'))).status).toBe(404);
+  });
+
+  const banner = (slug: string, query = '') =>
+    handleGetBannerSvg(db, `${slug}.svg`, new Request(`http://x/embed/${slug}.svg${query}`));
+
+  // 대표 이미지 캐시는 슬러그와 변경 시각으로 구분하므로 이미지를 넣는 테스트마다 다른 프로젝트를 쓴다.
+  async function projectWithIcon(slug: string, isPublic: boolean, bytes?: Uint8Array) {
+    createProjectGroup(db, { name: slug, slug, folders: [slug], isPublic });
+    const png = await sharp({ create: { width: 120, height: 120, channels: 3, background: '#2f7bff' } })
+      .png()
+      .toBuffer();
+    setProjectIcon(db, slug, bytes ?? png);
+  }
+
+  it('배너에 대표 이미지가 data 주소로 들어가고 CSP가 data 이미지와 글꼴을 허용한다', async () => {
+    await projectWithIcon('pictured', true);
+    const res = await banner('pictured');
+    expect(res.status).toBe(200);
+    expect(await res.text()).toContain('href="data:image/png;base64,');
+    expect(res.headers.get('content-security-policy')).toBe(
+      "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:"
+    );
+  });
+
+  it('비공개 프로젝트 배너에도 대표 이미지가 들어간다', async () => {
+    await projectWithIcon('hidden', false);
+    const res = await banner('hidden');
+    expect(res.status).toBe(200);
+    expect(await res.text()).toContain('<image href="data:image/png;base64,');
+  });
+
+  it('대표 이미지가 깨져 있어도 배너는 200이고 첫 글자 타일이다', async () => {
+    const broken = new Uint8Array(200 * 1024);
+    broken.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    await projectWithIcon('broken', true, broken);
+    const res = await banner('broken');
+    expect(res.status).toBe(200);
+    const svg = await res.text();
+    expect(svg).not.toContain('<image');
+    expect(svg).toContain('>B<');
+  });
+
+  it('카드형 쿼리를 따른다', async () => {
+    expect(await (await banner('app', '?layout=card')).text()).toContain('data-testid="mini-heatmap"');
+    expect(await (await banner('app')).text()).not.toContain('data-testid="mini-heatmap"');
   });
 
   it('인증하지 않은 사용자에게 비공개 세부 정보를 숨긴다', async () => {

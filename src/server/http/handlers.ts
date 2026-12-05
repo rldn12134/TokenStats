@@ -9,6 +9,7 @@ import {
   sessionCookie,
   verifyAdminPassword
 } from '../auth/session';
+import { bannerIconDataUri } from '../banner/iconDataUri';
 import { deleteProjectIcon, getProjectIcon, setProjectIcon } from '../projects/icons';
 import {
   RepositoryError,
@@ -66,11 +67,12 @@ export function normalizeEmbedSlug(raw: string): string {
 const SVG_HEADERS = {
   'content-type': 'image/svg+xml; charset=utf-8',
   'x-content-type-options': 'nosniff',
-  'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'"
+  // 대표 이미지와 글꼴은 SVG 안의 data: 주소만 허용한다.
+  'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:"
 };
 
 /** 배너는 세부 정보 공개 여부와 관계없이 항상 임베드할 수 있다. */
-export function handleGetBannerSvg(db: Db, rawSlug: string, request: Request): Response {
+export async function handleGetBannerSvg(db: Db, rawSlug: string, request: Request): Promise<Response> {
   const url = new URL(request.url);
   const group = getProjectGroup(db, normalizeEmbedSlug(rawSlug));
   if (!group) {
@@ -81,7 +83,8 @@ export function handleGetBannerSvg(db: Db, rawSlug: string, request: Request): R
   }
   const config = parseBannerQuery(url.searchParams, getBannerDefaults(group));
   const summary = getProjectSummary(db, group.slug, config.period)!;
-  return new Response(renderBannerSvg(summary, config), {
+  const iconHref = await bannerIconDataUri(db, group.slug, summary.iconUpdatedAt);
+  return new Response(renderBannerSvg(summary, config, { iconHref }), {
     status: 200,
     headers: { ...SVG_HEADERS, 'cache-control': 'public, max-age=300, s-maxage=300, stale-while-revalidate=600' }
   });

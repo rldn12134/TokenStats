@@ -2,12 +2,18 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { SegmentedControl } from '@/components/ui/segmented';
 import { cn } from '@/lib/utils';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AccentSwatches } from './AccentSwatches';
 import { api } from './api';
 import type { AdminProject } from './adminTabs';
+import { useIconDataUri } from './useIconDataUri';
 import {
+  BANNER_LAYOUTS,
+  BANNER_LAYOUT_LABELS,
+  BANNER_MODEL_MARKERS,
+  BANNER_MODEL_MARKER_LABELS,
   BANNER_SECTIONS,
   BANNER_SECTION_LABELS,
   BANNER_THEMES,
@@ -17,10 +23,12 @@ import {
   MIN_WEEKS,
   bannerConfigToQuery,
   normalizeBannerConfig,
-  type BannerConfig
+  type BannerConfig,
+  type BannerSection
 } from '@/shared/bannerConfig';
 import { renderBannerSvg } from '@/shared/bannerSvg';
 import { CURRENCY_CODES, type CurrencyCode, type NumberFormat } from '@/shared/formatters';
+import { projectIconUrl } from '@/shared/projectIcon';
 import { PERIOD_KEYS, PERIOD_LABELS, type PeriodKey, type ProjectSummary } from '@/shared/types';
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
@@ -31,6 +39,9 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
     </label>
   );
 }
+
+/** 카드형 배너에는 자리가 없어 쓰지 않는 표시 항목. */
+const FULL_ONLY_SECTIONS: readonly BannerSection[] = ['modelRank', 'modelTokens'];
 
 const THEME_LABELS: Record<BannerConfig['theme'], string> = {
   dark: '다크',
@@ -75,11 +86,14 @@ export function BannerBuilder({
     };
   }, [slug, config.period]);
 
+  const iconHref = useIconDataUri(project ? projectIconUrl(project.slug, project.iconUpdatedAt) : null);
+  const isCard = config.layout === 'card';
+
   const previewSrc = useMemo(() => {
     if (!summary || summary.slug !== slug) return null;
-    const svg = renderBannerSvg({ ...summary, period: config.period }, config);
+    const svg = renderBannerSvg({ ...summary, period: config.period }, config, { iconHref });
     return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-  }, [summary, config, slug]);
+  }, [summary, config, slug, iconHref]);
 
   if (!projects.length) {
     return (
@@ -146,6 +160,28 @@ export function BannerBuilder({
           <div className="space-y-3">
             <div className="grid grid-cols-2 gap-3">
               <div className="text-sm">
+                <span className="mb-1 block text-xs text-muted-foreground">배너 모양</span>
+                <SegmentedControl
+                  aria-label="배너 모양"
+                  value={config.layout}
+                  options={BANNER_LAYOUTS.map((value) => ({ value, label: BANNER_LAYOUT_LABELS[value] }))}
+                  onValueChange={(value) => update('layout', value)}
+                />
+              </div>
+              <div className="text-sm">
+                <span className="mb-1 block text-xs text-muted-foreground">모델 표시</span>
+                <SegmentedControl
+                  aria-label="모델 표시"
+                  value={config.modelMarker}
+                  options={BANNER_MODEL_MARKERS.map((value) => ({ value, label: BANNER_MODEL_MARKER_LABELS[value] }))}
+                  onValueChange={(value) => update('modelMarker', value)}
+                />
+              </div>
+              <div className="col-span-2 text-sm">
+                <span className="mb-1 block text-xs text-muted-foreground">강조 색</span>
+                <AccentSwatches value={config.accent} onValueChange={(value) => update('accent', value)} />
+              </div>
+              <div className="col-span-2 text-sm">
                 <span className="mb-1 block text-xs text-muted-foreground">테마</span>
                 <Select value={config.theme} onValueChange={(value) => update('theme', value as BannerConfig['theme'])}>
                   <SelectTrigger className="w-full">
@@ -226,29 +262,33 @@ export function BannerBuilder({
                   min={MIN_WEEKS}
                   max={MAX_WEEKS}
                   value={config.weeks}
+                  disabled={isCard}
                   onChange={(event) => update('weeks', Number(event.target.value))}
-                  className="w-full accent-primary"
+                  className="w-full accent-primary disabled:opacity-50"
                 />
               </Field>
-              <div className="col-span-2 text-sm">
-                <span className="mb-1 block text-xs text-muted-foreground">강조 색</span>
-                <AccentSwatches value={config.accent} onValueChange={(value) => update('accent', value)} />
-              </div>
+              {isCard && (
+                <p className="col-span-2 text-xs text-muted-foreground">카드형은 폭에 맞는 만큼만(최대 3개) 보입니다</p>
+              )}
             </div>
 
             <fieldset className="space-y-1.5">
               <legend className="mb-1 text-xs text-muted-foreground">표시 항목</legend>
-              {BANNER_SECTIONS.map((section) => (
-                <label key={section} className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={config.show[section]}
-                    onChange={(event) => update('show', { ...config.show, [section]: event.target.checked })}
-                    className="accent-primary"
-                  />
-                  {BANNER_SECTION_LABELS[section]}
-                </label>
-              ))}
+              {BANNER_SECTIONS.map((section) => {
+                const disabled = isCard && FULL_ONLY_SECTIONS.includes(section);
+                return (
+                  <label key={section} className={cn('flex items-center gap-2 text-sm', disabled && 'opacity-50')}>
+                    <input
+                      type="checkbox"
+                      checked={config.show[section]}
+                      disabled={disabled}
+                      onChange={(event) => update('show', { ...config.show, [section]: event.target.checked })}
+                      className="accent-primary"
+                    />
+                    {BANNER_SECTION_LABELS[section]}
+                  </label>
+                );
+              })}
             </fieldset>
 
             <div className="flex flex-wrap gap-2 pt-2">
