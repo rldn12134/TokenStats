@@ -20,6 +20,15 @@ async function realPng(width: number, height: number): Promise<Buffer> {
     .toBuffer();
 }
 
+/** 머리는 정상이지만 IDAT 중간에서 잘린 RGBA PNG. */
+async function truncatedPng(): Promise<Buffer> {
+  const pixels = Buffer.from(Array.from({ length: 120 * 120 * 4 }, (_, i) => (i * 7919 + (i >> 3) * 104_729) % 256));
+  const png = await sharp(pixels, { raw: { width: 120, height: 120, channels: 4 } })
+    .png()
+    .toBuffer();
+  return png.subarray(0, png.indexOf('IDAT') + 4 + 200);
+}
+
 function decode(uri: string): Buffer {
   return Buffer.from(uri.split(',')[1], 'base64');
 }
@@ -78,7 +87,7 @@ describe('배너 대표 이미지', () => {
     expect(new Uint8Array(decode(icon!.href))).toEqual(small);
   });
 
-  it('끝이 조금 잘린 큰 JPEG도 줄인다', async () => {
+  it('끝이 조금 잘린 큰 JPEG도 줄이지만 확인되지 않은 이미지로 돌려준다', async () => {
     const jpeg = await sharp({
       create: { width: 500, height: 500, channels: 3, background: '#000000', noise: { type: 'gaussian', mean: 128, sigma: 60 } }
     })
@@ -88,10 +97,17 @@ describe('배너 대표 이미지', () => {
     expect(cut.length).toBeGreaterThan(131_072);
     expect(jpeg.length).toBeLessThanOrEqual(512 * 1024);
     const icon = await bannerIconDataUri(db, 'truncated', upload('truncated', cut));
-    expect(icon!.verified).toBe(true);
+    expect(icon!.verified).toBe(false);
     expect(icon!.href).toMatch(/^data:image\/png;base64,/);
     const meta = await sharp(decode(icon!.href)).metadata();
     expect([meta.width, meta.height]).toEqual([96, 96]);
+  });
+
+  it('IDAT에서 잘린 PNG는 관용 모드로 줄여도 확인되지 않은 이미지다', async () => {
+    const icon = await bannerIconDataUri(db, 'cut-png', upload('cut-png', await truncatedPng()));
+    expect(icon!.verified).toBe(false);
+    const meta = await sharp(decode(icon!.href)).metadata();
+    expect([meta.format, meta.width, meta.height]).toEqual(['png', 96, 96]);
   });
 
   it('원본을 그대로 쓰는 한도는 131,072바이트다', async () => {

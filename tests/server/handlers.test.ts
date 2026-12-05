@@ -156,6 +156,21 @@ describe('HTTP 핸들러', () => {
     expect(svg.indexOf('>C<')).toBeLessThan(svg.indexOf('<image'));
   });
 
+  it('IDAT에서 잘린 대표 이미지는 아래에 첫 글자 타일을 둔다', async () => {
+    const pixels = Buffer.from(Array.from({ length: 120 * 120 * 4 }, (_, i) => (i * 7919 + (i >> 3) * 104_729) % 256));
+    const png = await sharp(pixels, { raw: { width: 120, height: 120, channels: 4 } })
+      .png()
+      .toBuffer();
+    await projectWithIcon('severed', true, png.subarray(0, png.indexOf('IDAT') + 4 + 200));
+    const res = await banner('severed');
+    expect(res.status).toBe(200);
+    const svg = await res.text();
+    expect(svg).toContain('<image href="data:image/png;base64,');
+    expect(svg).toContain('>S<');
+    expect(svg.indexOf('url(#tsb-tile)')).toBeGreaterThan(-1);
+    expect(svg.indexOf('>S<')).toBeLessThan(svg.indexOf('<image'));
+  });
+
   it('카드형 쿼리를 따른다', async () => {
     expect(await (await banner('app', '?layout=card')).text()).toContain('data-testid="mini-heatmap"');
     expect(await (await banner('app')).text()).not.toContain('data-testid="mini-heatmap"');

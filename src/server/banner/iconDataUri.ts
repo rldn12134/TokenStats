@@ -13,7 +13,10 @@ const cache = new Map<string, BannerIcon | null>();
 export interface BannerIcon {
   /** 배너에 넣을 data: 주소. */
   href: string;
-  /** sharp가 읽어 줄이는 데 성공했는지 여부. false면 원본을 그대로 담은 것이라 그려지지 않을 수 있다. */
+  /**
+   * sharp가 기본 검사를 통과해 줄였는지 여부. false면 관용 모드로 줄였거나 원본을 그대로 담은 것이라
+   * 비어 보이거나 그려지지 않을 수 있다.
+   */
   verified: boolean;
 }
 
@@ -21,19 +24,29 @@ function dataUri(mime: string, bytes: Buffer): string {
   return `data:${mime};base64,${bytes.toString('base64')}`;
 }
 
+async function shrink(data: Buffer, options?: { failOn: 'none' }): Promise<string> {
+  // sharp를 불러오지 못하는 환경에서도 배너와 다른 API는 동작해야 하므로 여기에서 불러온다.
+  const { default: sharp } = await import('sharp');
+  const png = await sharp(data, options)
+    .rotate() // 사이트의 <img>처럼 EXIF 방향을 따른다.
+    .resize(ICON_SIZE, ICON_SIZE, { fit: 'cover' })
+    .png()
+    .toBuffer();
+  return dataUri('image/png', png);
+}
+
 async function buildIcon(db: Db, slug: string): Promise<BannerIcon | null> {
   const icon = getProjectIcon(db, slug);
   if (!icon) return null;
   try {
-    // sharp를 불러오지 못하는 환경에서도 배너와 다른 API는 동작해야 하므로 여기에서 불러온다.
-    const { default: sharp } = await import('sharp');
-    // 사이트의 <img>에는 보이는 조금 깨진 이미지(끝이 잘린 JPEG 등)도 줄인다.
-    const png = await sharp(icon.data, { failOn: 'none' })
-      .rotate() // 사이트의 <img>처럼 EXIF 방향을 따른다.
-      .resize(ICON_SIZE, ICON_SIZE, { fit: 'cover' })
-      .png()
-      .toBuffer();
-    return { href: dataUri('image/png', png), verified: true };
+    return { href: await shrink(icon.data), verified: true };
+  } catch (error) {
+    console.error(`[tokenstats] 배너용 대표 이미지에 문제가 있어 관용 모드로 다시 줄입니다 (${slug})`, error);
+  }
+  try {
+    // 사이트의 <img>에는 보이는 조금 깨진 이미지(끝이 잘린 JPEG 등)도 줄인다. 다만 심하게 깨지면
+    // 오류 없이 투명하거나 검은 그림이 나올 수 있어 확인되지 않은 이미지로 돌려준다.
+    return { href: await shrink(icon.data, { failOn: 'none' }), verified: false };
   } catch (error) {
     console.error(`[tokenstats] 배너용 대표 이미지를 줄이지 못했습니다 (${slug})`, error);
     return icon.data.length <= MAX_RAW_BYTES ? { href: dataUri(icon.mime, icon.data), verified: false } : null;
