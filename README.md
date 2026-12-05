@@ -64,7 +64,9 @@ ADMIN_PASSWORD=change-me HUB_URL=http://hub-host:17321 HUB_SECRET=... docker com
 | 파라미터 | 값 | 기본값 |
 | --- | --- | --- |
 | `theme` | `dark`, `light`, `auto` (보는 사람의 시스템 테마를 따름) | `dark` |
-| `accent` | `#` 없는 hex 색상 (예: `ff7a00`) | `39d353` |
+| `layout` | `full` (전체형), `card` (카드형) | `full` |
+| `models` | 모델 앞 표시: `icon` (제공사 로고), `color` (색 점) | `icon` |
+| `accent` | `blue`, `sky`, `teal`, `green`, `lime`, `yellow`, `orange`, `red`, `pink`, `purple`, `indigo`, `gray` 중 하나. 예전 hex 값은 가장 가까운 색으로 바뀜 (예전 기본값 `39d353`은 `blue`) | `blue` |
 | `period` | `today`, `month`, `last30`, `allTime` | `allTime` |
 | `tokens` | `compact` (1.2M) 또는 `full` (1,234,567) | `compact` |
 | `cost` | `compact` ($1.2K) 또는 `full` ($1,234.50) | `full` |
@@ -73,7 +75,10 @@ ADMIN_PASSWORD=change-me HUB_URL=http://hub-host:17321 HUB_SECRET=... docker com
 | `weeks` | 활동 그래프 기간 4–53주 | `26` |
 | `show` / `hide` | `tokens,cost,activeTime,models,modelRank,modelTokens,graph` 중 쉼표로 구분 | 모두 표시 |
 
-예시: `/embed/tokenstats.svg?theme=auto&currency=KRW&hide=cost,modelTokens`
+카드형은 모델을 폭에 맞는 만큼만(최대 3개) 보여 주며 `weeks`, `modelRank`, `modelTokens`는 쓰지 않습니다.
+프로젝트에 대표 이미지가 있으면 배너에도 들어갑니다(세부 정보가 비공개여도 같습니다).
+
+예시: `/embed/tokenstats.svg?layout=card&theme=auto&accent=purple&currency=KRW`
 
 화폐 환산에는 token-monitor와 같은 고정 환율을 사용합니다.
 
