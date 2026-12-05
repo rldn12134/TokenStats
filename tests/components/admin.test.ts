@@ -210,6 +210,8 @@ describe('배너 생성기', () => {
     const input = match![1];
     expect(input).toMatch(/maxlength="60"/i);
     expect(input).toContain('value="내 문구"');
+    // 빈 칸을 기본 문구로 착각하지 않게 자리 표시 글자는 기본 문구가 아니다.
+    expect(input).toContain('placeholder="하단 문구 없음"');
     expect(html).toContain('비우면 하단 문구를 숨깁니다');
   });
 });

@@ -19,13 +19,13 @@ import {
   BANNER_SECTION_LABELS,
   BANNER_THEMES,
   DEFAULT_BANNER_CONFIG,
-  DEFAULT_FOOTER_TEXT,
   MAX_FOOTER_CHARS,
   MAX_MODELS_LIMIT,
   MAX_WEEKS,
   MIN_WEEKS,
   bannerConfigToQuery,
   normalizeBannerConfig,
+  normalizeFooterText,
   type BannerConfig,
   type BannerSection
 } from '@/shared/bannerConfig';
@@ -81,6 +81,14 @@ export function BannerBuilder({
   const query = bannerConfigToQuery(config, savedConfig);
   const previewSlug = project?.slug ?? null;
   const previewIconStamp = project?.iconUpdatedAt ?? null;
+  const [previewFor, setPreviewFor] = useState(previewSlug);
+
+  // 프로젝트를 바꾸면 이전 프로젝트의 배너가 남아 보이지 않게 미리보기를 바로 비운다.
+  if (previewFor !== previewSlug) {
+    setPreviewFor(previewSlug);
+    setPreviewSrc(null);
+    setPreviewFailed(false);
+  }
 
   useEffect(() => {
     if (!previewSlug) return;
@@ -270,9 +278,10 @@ export function BannerBuilder({
                   <Input
                     type="text"
                     value={config.footerText}
-                    placeholder={DEFAULT_FOOTER_TEXT}
+                    placeholder="하단 문구 없음"
                     maxLength={MAX_FOOTER_CHARS}
                     onChange={(event) => update('footerText', event.target.value)}
+                    onBlur={(event) => update('footerText', normalizeFooterText(event.target.value) ?? '')}
                   />
                 </Field>
                 <p className="mt-1 text-xs text-muted-foreground">비우면 하단 문구를 숨깁니다</p>
