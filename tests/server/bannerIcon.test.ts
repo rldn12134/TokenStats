@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import sharp from 'sharp';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { bannerIconDataUri } from '@/server/banner/iconDataUri';
@@ -20,13 +21,12 @@ async function realPng(width: number, height: number): Promise<Buffer> {
     .toBuffer();
 }
 
-/** 머리는 정상이지만 IDAT 중간에서 잘린 RGBA PNG. */
-async function truncatedPng(): Promise<Buffer> {
-  const pixels = Buffer.from(Array.from({ length: 120 * 120 * 4 }, (_, i) => (i * 7919 + (i >> 3) * 104_729) % 256));
-  const png = await sharp(pixels, { raw: { width: 120, height: 120, channels: 4 } })
+/** 머리는 정상이지만 IDAT에서 `kept`바이트만 남기고 잘린 PNG. */
+async function truncatedPng(channels: 3 | 4, side = 120, kept = 200): Promise<Buffer> {
+  const png = await sharp(randomBytes(side * side * channels), { raw: { width: side, height: side, channels } })
     .png()
     .toBuffer();
-  return png.subarray(0, png.indexOf('IDAT') + 4 + 200);
+  return png.subarray(0, png.indexOf('IDAT') + 4 + kept);
 }
 
 function decode(uri: string): Buffer {
@@ -103,11 +103,21 @@ describe('배너 대표 이미지', () => {
     expect([meta.width, meta.height]).toEqual([96, 96]);
   });
 
-  it('IDAT에서 잘린 PNG는 관용 모드로 줄여도 확인되지 않은 이미지다', async () => {
-    const icon = await bannerIconDataUri(db, 'cut-png', upload('cut-png', await truncatedPng()));
+  it.each([
+    ['RGB', 3],
+    ['RGBA', 4]
+  ] as const)('IDAT에서 잘린 %s PNG는 관용 모드로 줄이지 않고 확인되지 않은 원본을 쓴다', async (label, channels) => {
+    const cut = await truncatedPng(channels);
+    const slug = `cut-${label.toLowerCase()}`;
+    const icon = await bannerIconDataUri(db, slug, upload(slug, cut));
     expect(icon!.verified).toBe(false);
-    const meta = await sharp(decode(icon!.href)).metadata();
-    expect([meta.format, meta.width, meta.height]).toEqual(['png', 96, 96]);
+    expect(decode(icon!.href).equals(cut)).toBe(true);
+  });
+
+  it('IDAT에서 잘렸고 원본 한도를 넘는 PNG는 null이다', async () => {
+    const cut = await truncatedPng(3, 300, 150_000);
+    expect(cut.length).toBeGreaterThan(131_072);
+    expect(await bannerIconDataUri(db, 'cut-big', upload('cut-big', cut))).toBeNull();
   });
 
   it('원본을 그대로 쓰는 한도는 131,072바이트다', async () => {
