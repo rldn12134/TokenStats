@@ -36,7 +36,10 @@ GitHub Release가 함께 만들어지게 한다. 서버에서는 `docker pull`�
 - 트리거: `push` on `main`, 그리고 수동 실행용 `workflow_dispatch`
 - `concurrency: release` (`cancel-in-progress: false`): 연속 push를 순서대로 처리해 버전 충돌을 막음
 - job `verify`: Node 22, `npm ci`, `npm run lint`, `npm test`
-- job `release` (`needs: verify`, 권한 `contents: write`, `packages: write`)
+- job `check` (`main`에서만 실행): 현재 커밋이 `origin/main`의 최신 커밋이고 아직 `vX.Y.Z` 태그가 없을 때만
+  릴리즈함. 오래된 run을 다시 실행해 `latest`가 예전 코드로 돌아가거나, 같은 커밋이 두 번 릴리즈되는 일을 막음
+  (최종 리뷰에서 추가)
+- job `release` (`needs: [verify, check]`, `check`가 허용할 때만 실행, 권한 `contents: write`, `packages: write`)
   1. 태그까지 받도록 `fetch-depth: 0`으로 checkout하고, 위 규칙대로 다음 버전을 계산함
   2. buildx 설정, `GITHUB_TOKEN`으로 GHCR 로그인
   3. `docker/metadata-action`으로 이미지 태그 `X.Y.Z`, `X.Y`, `latest`, `sha-<짧은 SHA>`와 OCI 라벨을 만듦

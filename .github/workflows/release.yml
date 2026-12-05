@@ -30,9 +30,28 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: bash .github/scripts/next-version.test.sh
+      - run: bash .github/scripts/should-release.test.sh
+
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      release: ${{ steps.check.outputs.release }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Check this commit should be released
+        id: check
+        run: |
+          mapfile -t tags < <(git tag --points-at "$GITHUB_SHA")
+          release="$(bash .github/scripts/should-release.sh "$GITHUB_SHA" "$(git rev-parse origin/main)" "${tags[@]}")"
+          echo "release=$release" >> "$GITHUB_OUTPUT"
 
   release:
-    needs: verify
+    needs: [verify, check]
+    if: needs.check.outputs.release == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
