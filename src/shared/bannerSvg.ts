@@ -1,3 +1,4 @@
+import { BANNER_ACCENTS } from './bannerAccents';
 import type { BannerConfig } from './bannerConfig';
 import { formatCost, formatDuration, formatPercent, formatTokens } from './formatters';
 import { buildHeatmapGrid } from './heatmap';
@@ -36,7 +37,7 @@ function themeVars(theme: (typeof THEMES)['dark' | 'light']): string {
 
 function styleBlock(config: BannerConfig): string {
   const base = config.theme === 'light' ? THEMES.light : THEMES.dark;
-  let css = `.tsb{${themeVars(base)};--accent:${config.accent}}`;
+  let css = `.tsb{${themeVars(base)};--accent:${BANNER_ACCENTS[config.accent].color}}`;
   if (config.theme === 'auto') {
     css += `@media (prefers-color-scheme: light){.tsb{${themeVars(THEMES.light)}}}`;
   }
