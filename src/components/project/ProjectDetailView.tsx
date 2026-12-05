@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { RankingList } from '@/components/charts/RankingList';
+import { ModelMark } from '@/components/ModelMark';
 import { TokenMixBar } from '@/components/charts/TokenMixBar';
 import { useIntroPhase } from '@/components/motion/useIntroPhase';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -209,7 +210,13 @@ export function ProjectDetailView({
         <div className="grid gap-4 lg:grid-cols-2">
           <Panel title="모델">
             <RankingList
-              items={detail.models.map((m) => ({ name: m.model, tokens: m.tokens, share: m.share, color: modelColor(m.model) }))}
+              items={detail.models.map((m) => ({
+                name: m.model,
+                tokens: m.tokens,
+                share: m.share,
+                color: modelColor(m.model),
+                mark: <ModelMark name={m.model} />
+              }))}
               emptyText="이 기간의 데이터가 없습니다."
               intro={chartIntro}
             />

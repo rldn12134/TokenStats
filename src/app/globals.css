@@ -106,6 +106,59 @@ html {
   background: var(--color-canvas);
   /* 스크롤바 자리를 늘 비워 둔다. 짧은 페이지와 긴 페이지를 오갈 때 내용이 옆으로 밀리지 않는다. */
   scrollbar-gutter: stable;
+  /* 스크롤바는 어두운 손잡이에 투명한 길로 통일한다. 아래 규칙들이 이 두 색을 함께 쓴다. */
+  --scrollbar-thumb: #272b33;
+  --scrollbar-thumb-hover: #3a3f49;
+}
+
+/*
+ * 크롬·사파리는 ::-webkit-scrollbar로 모양을 그린다. 손잡이에 마우스를 올리면 색이 밝아진다.
+ * 크롬은 scrollbar-width나 scrollbar-color가 기본값이 아니면 이 규칙을 통째로 무시하므로,
+ * 표준 속성은 아래의 파이어폭스 전용 블록에만 둔다.
+ */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scrollbar-thumb-hover);
+}
+
+/*
+ * 선택 상자 목록은 Radix가 scrollbar-width: none과 ::-webkit-scrollbar { display: none }으로 스크롤바를 숨긴다.
+ * 페이지와 같은 스크롤바가 보이도록 선택자를 한 단계 더 구체적으로 써서 되돌린다.
+ * 크롬에서는 scrollbar-width가 auto여야 위의 ::-webkit-scrollbar 모양이 적용된다.
+ */
+html [data-radix-select-viewport] {
+  scrollbar-width: auto;
+}
+
+html [data-radix-select-viewport]::-webkit-scrollbar {
+  display: block;
+}
+
+/* 파이어폭스는 ::-webkit-scrollbar를 모르므로 표준 속성으로 얇은 스크롤바와 같은 색을 쓴다. 손잡이 hover 색은 지원하지 않는다. */
+@supports (-moz-appearance: none) {
+  html {
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+  }
+
+  *,
+  html [data-radix-select-viewport] {
+    scrollbar-width: thin;
+  }
 }
 
 /*
@@ -114,6 +167,17 @@ html {
  */
 html body[data-scroll-locked] {
   margin-right: 0 !important;
+}
+
+/*
+ * 같은 라이브러리가 body를 overflow: hidden으로 바꾸면 그 값이 화면 전체로 번져 페이지 스크롤바가 사라졌다 다시 생긴다.
+ * 선택 상자만 열려 있을 때는 overflow를 되돌려 스크롤바를 남긴다. 휠·터치 스크롤은 라이브러리가 이벤트로 따로 막는다.
+ * 대화상자가 열려 있으면 되돌리지 않는다. 되돌리면 키보드나 스크롤바 끌기로 뒤쪽 페이지가 움직이기 때문이다.
+ * Radix 대화상자 내용은 aria-modal 없이 role="dialog"와 data-state="open"만 붙이므로 그 두 속성으로 찾는다.
+ * :not(:has(...))가 안쪽 선택자의 구체성을 더해 라이브러리의 body[data-scroll-locked] 규칙보다 우선한다.
+ */
+html body[data-scroll-locked]:not(:has([role='dialog'][data-state='open'])) {
+  overflow: visible !important;
 }
 
 body {

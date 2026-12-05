@@ -9,6 +9,8 @@ import {
   sessionCookie,
   verifyAdminPassword
 } from '../auth/session';
+import { bannerFontCss } from '../banner/bannerFont';
+import { bannerIconDataUri } from '../banner/iconDataUri';
 import { deleteProjectIcon, getProjectIcon, setProjectIcon } from '../projects/icons';
 import {
   RepositoryError,
@@ -66,11 +68,20 @@ export function normalizeEmbedSlug(raw: string): string {
 const SVG_HEADERS = {
   'content-type': 'image/svg+xml; charset=utf-8',
   'x-content-type-options': 'nosniff',
-  'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'"
+  // 대표 이미지와 글꼴은 SVG 안의 data: 주소만 허용한다.
+  'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:"
 };
 
-/** 배너는 세부 정보 공개 여부와 관계없이 항상 임베드할 수 있다. */
-export function handleGetBannerSvg(db: Db, rawSlug: string, request: Request): Response {
+/**
+ * 배너는 세부 정보 공개 여부와 관계없이 항상 임베드할 수 있다.
+ * 글꼴을 넣지 못한 배너(동시 작업 상한·실패)는 GitHub camo나 CDN이 붙잡아 두지 않게 캐시를 막는다.
+ */
+export async function handleGetBannerSvg(
+  db: Db,
+  rawSlug: string,
+  request: Request,
+  fontCssFor: (svg: string) => Promise<string> = bannerFontCss
+): Promise<Response> {
   const url = new URL(request.url);
   const group = getProjectGroup(db, normalizeEmbedSlug(rawSlug));
   if (!group) {
@@ -81,9 +92,20 @@ export function handleGetBannerSvg(db: Db, rawSlug: string, request: Request): R
   }
   const config = parseBannerQuery(url.searchParams, getBannerDefaults(group));
   const summary = getProjectSummary(db, group.slug, config.period)!;
-  return new Response(renderBannerSvg(summary, config), {
+  const icon = await bannerIconDataUri(db, group.slug, summary.iconUpdatedAt);
+  // 두 번 그리는 사이에 날짜가 바뀌어 쓰인 글자가 달라지지 않게 오늘 날짜를 한 번만 정한다.
+  const todayKey = summary.daily.at(-1)?.date ?? new Date().toISOString().slice(0, 10);
+  const options = { iconHref: icon?.href, iconVerified: icon?.verified, todayKey };
+  // 한 번 그려 쓰인 글자를 모으고, 그 글자만 자른 글꼴을 넣어 다시 그린다.
+  const first = renderBannerSvg(summary, config, options);
+  const fontCss = await fontCssFor(first);
+  const svg = fontCss ? renderBannerSvg(summary, config, { ...options, fontCss }) : first;
+  return new Response(svg, {
     status: 200,
-    headers: { ...SVG_HEADERS, 'cache-control': 'public, max-age=300, s-maxage=300, stale-while-revalidate=600' }
+    headers: {
+      ...SVG_HEADERS,
+      'cache-control': fontCss ? 'public, max-age=300, s-maxage=300, stale-while-revalidate=600' : 'no-store'
+    }
   });
 }
 

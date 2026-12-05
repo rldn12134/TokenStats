@@ -1,11 +1,11 @@
 import { ViewTransition, type ReactNode } from 'react';
 import { MiniHeatmap } from '@/components/charts/MiniHeatmap';
+import { ModelMark } from '@/components/ModelMark';
 import { AppLink } from '@/components/nav/AppLink';
 import { ProjectIcon } from '@/components/ProjectIcon';
 import { cn } from '@/lib/utils';
 import { activeDayCount } from '@/shared/contribution';
 import { formatCost, formatTokens } from '@/shared/formatters';
-import { modelColor } from '@/shared/modelColors';
 import { projectIconTransitionName, projectNameTransitionName } from '@/shared/transitionNames';
 import type { ProjectSummary } from '@/shared/types';
 
@@ -71,7 +71,7 @@ export function ProjectCard({
         <Stat label="주요 모델">
           {topModel ? (
             <span className="flex items-center gap-2" title={topModel}>
-              <span aria-hidden="true" className="size-2 shrink-0 rounded-[2px]" style={{ background: modelColor(topModel) }} />
+              <ModelMark name={topModel} />
               <span className="truncate">{topModel}</span>
             </span>
           ) : (
