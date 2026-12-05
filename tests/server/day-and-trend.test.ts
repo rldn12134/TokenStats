@@ -291,7 +291,11 @@ describe('하루 상세', () => {
     const { sessions } = dayFor('2026-12-01');
 
     expect(sessions).toHaveLength(2);
-    expect(sessions!.every((s) => s.folderLabel === '' && s.deviceId === '')).toBe(true);
+    for (const session of sessions!) {
+      expect(session).not.toHaveProperty('sessionId');
+      expect(session).not.toHaveProperty('folderLabel');
+      expect(session).not.toHaveProperty('deviceId');
+    }
   });
 
   it('기록이 없는 날은 0과 빈 목록이다', () => {
