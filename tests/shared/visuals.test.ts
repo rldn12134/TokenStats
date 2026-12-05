@@ -8,12 +8,12 @@ import { OTHER_MODEL_LABEL } from '@/shared/types';
 
 describe('모델 색', () => {
   it('같은 이름은 항상 같은 색이고 팔레트 안의 색이다', () => {
-    expect(modelColor('claude-opus-4')).toBe(modelColor('claude-opus-4'));
-    expect(MODEL_PALETTE).toContain(modelColor('gpt-5'));
+    expect(modelColor('local-llm')).toBe(modelColor('local-llm'));
+    expect(MODEL_PALETTE).toContain(modelColor('local-llm'));
   });
   it("'기타'는 전용 색이다", () => expect(modelColor(OTHER_MODEL_LABEL)).toBe('#8a7dff'));
   it('이름이 다르면 색이 갈린다', () =>
-    expect(new Set(['a', 'b', 'c', 'd', 'e', 'f'].map(modelColor)).size).toBeGreaterThan(1));
+    expect(new Set(['a', 'b', 'c', 'd', 'e', 'f'].map((name) => modelColor(name))).size).toBeGreaterThan(1));
 });
 describe('잔디 단계', () => {
   it('비율에 따라 0~5단계를 고른다', () => {
