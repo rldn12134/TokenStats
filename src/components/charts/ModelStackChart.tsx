@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type MouseEvent } from 'react';
+import { ModelMark } from '@/components/ModelMark';
 import { RevealMask } from '@/components/motion/RevealMask';
 import { cn } from '@/lib/utils';
 import { buildStackLayers, stackMax } from '@/shared/chartMath';
@@ -75,7 +76,7 @@ export function ModelStackChart({
           {layers.map((layer, i) => (
             <div key={layer.model} className="flex items-center justify-between gap-4 py-px text-muted-foreground">
               <span className="flex min-w-0 items-center gap-1.5">
-                <span className="size-[7px] shrink-0 rounded-full" style={{ background: layer.color }} />
+                <ModelMark name={layer.model} />
                 <span className="truncate">{layer.model}</span>
               </span>
               <span className="font-semibold tabular-nums text-foreground">{formatTokens(values[i] ?? 0)}</span>
@@ -176,7 +177,7 @@ export function ModelStackChart({
       <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
         {layers.map((layer) => (
           <li key={layer.model} className="flex min-w-0 items-center gap-1.5">
-            <span className="size-2 shrink-0 rounded-full" style={{ background: layer.color }} />
+            <ModelMark name={layer.model} />
             <span className="truncate">{layer.model}</span>
           </li>
         ))}
