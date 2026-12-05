@@ -15,6 +15,8 @@ export interface RenderBannerOptions {
   iconHref?: string | null;
   /** `iconHref`가 그릴 수 있다고 확인한 이미지인지 여부(기본 false). false면 첫 글자 타일을 아래에 깐다. */
   iconVerified?: boolean;
+  /** `<style>` 맨 앞에 넣을 글꼴 규칙(`@font-face`). 없으면 글꼴을 담지 않는다. */
+  fontCss?: string;
 }
 
 /** 임베드 배너 SVG. `config.layout`에 따라 전체형 또는 카드형으로 그린다. */
@@ -31,7 +33,7 @@ export function renderBannerSvg(summary: ProjectSummary, config: BannerConfig, o
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${BANNER_WIDTH}" height="${height}" viewBox="0 0 ${BANNER_WIDTH} ${height}" class="tsb" font-family="${BANNER_FONT_FAMILY}" role="img" aria-label="${escapeXml(title)}">` +
     `<title>${escapeXml(title)}</title>` +
-    bannerStyle(config.theme, config.accent, providers) +
+    bannerStyle(config.theme, config.accent, providers, options.fontCss) +
     `<rect x="0.5" y="0.5" width="${BANNER_WIDTH - 1}" height="${height - 1}" rx="14" class="bg"/>` +
     body +
     `</svg>`

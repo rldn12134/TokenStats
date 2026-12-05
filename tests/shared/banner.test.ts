@@ -230,10 +230,17 @@ describe('renderBannerSvg', () => {
     expect(svg).toContain('preserveAspectRatio="xMidYMid slice"');
     expect(svg.match(/data-model-row/g)).toHaveLength(5);
     expect(svg).toContain('data-testid="activity-heatmap"');
-    expect(svg).toContain('@font-face{font-family:Figtree');
+    expect(svg).not.toContain('@font-face');
+    expect(svg).toContain('font-family="Pretendard,');
     expect(svg).toContain('최근 26주 · 2일');
     expect(svg).toContain('>TokenStats (Made By. rldn12134)<');
     expect(svg).not.toMatch(/href="https?:/);
+  });
+
+  it('fontCss를 주면 <style> 맨 앞에 그대로 넣는다', () => {
+    const svg = renderBannerSvg(summaryWith6Models, DEFAULT_BANNER_CONFIG, { todayKey: TODAY, fontCss: '@font-face{x}' });
+    expect(svg).toContain('<style>@font-face{x}');
+    expect(svg).toContain('font-family="Pretendard,');
   });
 
   it('카드형 높이는 문구 있음 247, 없음 226이고 문구를 오른쪽 아래에 쓴다', () => {
@@ -448,7 +455,7 @@ describe('renderBannerSvg', () => {
   });
 
   it('넓은 글자만 있는 긴 이름도 기간 알약과 겹치지 않게 줄인다', () => {
-    // 굵은 Figtree의 W와 @는 1em에 가깝다.
+    // 굵은 글꼴의 W와 @는 1em에 가깝다.
     expect(textWidth('W', 100)).toBeGreaterThanOrEqual(100);
     expect(textWidth('@', 100)).toBeGreaterThanOrEqual(100);
     const svg = renderBannerSvg({ ...base, name: 'W'.repeat(40) }, DEFAULT_BANNER_CONFIG, { todayKey: TODAY });

@@ -93,6 +93,8 @@ describe('HTTP 핸들러', () => {
     const svg = await response.text();
     expect(svg).toContain('4,321');
     expect(svg).toContain('₩1,380');
+    expect(svg).toContain('@font-face{font-family:Pretendard');
+    expect(svg.length).toBeLessThan(80_000);
   });
 
   it('없는 프로젝트는 안내용 SVG를 반환한다', async () => {

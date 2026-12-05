@@ -9,6 +9,7 @@ import {
   sessionCookie,
   verifyAdminPassword
 } from '../auth/session';
+import { bannerFontCss } from '../banner/bannerFont';
 import { bannerIconDataUri } from '../banner/iconDataUri';
 import { deleteProjectIcon, getProjectIcon, setProjectIcon } from '../projects/icons';
 import {
@@ -84,7 +85,12 @@ export async function handleGetBannerSvg(db: Db, rawSlug: string, request: Reque
   const config = parseBannerQuery(url.searchParams, getBannerDefaults(group));
   const summary = getProjectSummary(db, group.slug, config.period)!;
   const icon = await bannerIconDataUri(db, group.slug, summary.iconUpdatedAt);
-  return new Response(renderBannerSvg(summary, config, { iconHref: icon?.href, iconVerified: icon?.verified }), {
+  const options = { iconHref: icon?.href, iconVerified: icon?.verified };
+  // 한 번 그려 쓰인 글자를 모으고, 그 글자만 자른 글꼴을 넣어 다시 그린다.
+  const first = renderBannerSvg(summary, config, options);
+  const fontCss = await bannerFontCss(first);
+  const svg = fontCss ? renderBannerSvg(summary, config, { ...options, fontCss }) : first;
+  return new Response(svg, {
     status: 200,
     headers: { ...SVG_HEADERS, 'cache-control': 'public, max-age=300, s-maxage=300, stale-while-revalidate=600' }
   });
