@@ -13,6 +13,40 @@ import { FolderPicker, FolderTotal, type FolderPickerValue } from './FolderPicke
 import { selectedTotal } from './folderPicker';
 import { fieldForError, type ProjectErrorField } from './projectErrors';
 
+/** 폴더가 없을 때 팝업 안에서 바로 Hub 동기화를 돌리는 안내. 모달 뒤의 동기화 줄은 누를 수 없다. */
+function EmptyFoldersHint({ onSynced }: { onSynced?: () => void }) {
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function syncNow() {
+    setPending(true);
+    setError(null);
+    try {
+      const result = await api<{ report: { ok: boolean; error?: string } }>('/api/admin/sync', { method: 'POST' });
+      if (!result.report.ok) setError(result.report.error ?? '동기화에 실패했습니다');
+      onSynced?.();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <div data-slot="empty-folders-hint" className="flex flex-col items-center gap-3 px-2 py-7 text-center">
+      <p className="text-sm text-dim">
+        아직 동기화된 폴더가 없습니다.
+        <br />
+        Hub에서 폴더를 불러오면 여기에 나타납니다.
+      </p>
+      <Button type="button" variant="outline" size="sm" onClick={syncNow} disabled={pending}>
+        {pending ? '동기화 중…' : '지금 동기화'}
+      </Button>
+      <FieldError>{error ?? undefined}</FieldError>
+    </div>
+  );
+}
+
 const EMPTY_VALUE: FolderPickerValue = { selected: [], moveFrom: [] };
 
 function FieldError({ children }: { children: string | undefined }) {
@@ -29,12 +63,15 @@ export function CreateProjectForm({
   folders,
   todayKey,
   onCreated,
-  onCancel
+  onCancel,
+  onSynced
 }: {
   folders: DiscoveredFolder[];
   todayKey: string;
   onCreated: (slug: string) => void;
   onCancel: () => void;
+  /** 팝업 안에서 동기화가 끝났을 때(폴더 목록을 다시 불러오라는 신호). */
+  onSynced?: () => void;
 }) {
   const nameId = useId();
   const [name, setName] = useState('');
@@ -128,7 +165,14 @@ export function CreateProjectForm({
         </div>
       </div>
       <div className="flex min-h-0 flex-1 flex-col px-6 pt-4 pb-3">
-        <FolderPicker folders={folders} value={value} onChange={changeFolders} editingSlug={null} todayKey={todayKey} />
+        <FolderPicker
+          folders={folders}
+          value={value}
+          onChange={changeFolders}
+          editingSlug={null}
+          todayKey={todayKey}
+          emptyHint={<EmptyFoldersHint onSynced={onSynced} />}
+        />
         <FieldError>{errorFor('folders')}</FieldError>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-6 py-4">
@@ -181,6 +225,7 @@ export function CreateProjectDialog({
           folders={folders}
           todayKey={todayKey}
           onCancel={() => onOpenChange(false)}
+          onSynced={() => router.refresh()}
           onCreated={(slug) => {
             onOpenChange(false);
             router.push(`/admin/p/${slug}`);

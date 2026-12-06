@@ -209,6 +209,13 @@ describe('FolderPicker 마크업', () => {
   it('폴더가 하나도 없으면 안내한다', () => {
     const html = render({ folders: [], value: empty });
     expect(html).toContain('아직 동기화된 폴더가 없습니다');
+    expect(html).toContain('위의 ‘지금 동기화’');
+  });
+
+  it('emptyHint를 주면 기본 안내 대신 그것을 보여준다', () => {
+    const html = render({ folders: [], value: empty, emptyHint: createElement('p', null, '직접 만든 안내') });
+    expect(html).toContain('직접 만든 안내');
+    expect(html).not.toContain('위의 ‘지금 동기화’');
   });
 
   it('합계를 보여준다', () => {

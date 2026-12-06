@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Check, Search, X } from 'lucide-react';
 import { AnimatedNumber } from '@/components/motion/AnimatedNumber';
 import { usePrefersReducedMotion } from '@/components/motion/usePrefersReducedMotion';
@@ -32,6 +32,8 @@ interface FolderPickerProps {
   todayKey: string;
   /** 폴더 목록 영역(스크롤되는 부분)에 더할 클래스. */
   listClassName?: string;
+  /** 폴더가 하나도 없을 때 보여줄 안내. 없으면 기본 문구. */
+  emptyHint?: ReactNode;
 }
 
 export function FolderTotal({ tokens }: { tokens: number }) {
@@ -213,7 +215,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-export function FolderPicker({ folders, value, onChange, editingSlug, todayKey, listClassName }: FolderPickerProps) {
+export function FolderPicker({ folders, value, onChange, editingSlug, todayKey, listClassName, emptyHint }: FolderPickerProps) {
   const [query, setQuery] = useState('');
   const reducedMotion = usePrefersReducedMotion();
   const { own, linked } = sectionFolders(folders, query, editingSlug);
@@ -280,9 +282,11 @@ export function FolderPicker({ folders, value, onChange, editingSlug, todayKey, 
       )}
       <div data-slot="folder-list" className={cn('mt-3 -mr-1 min-h-0 flex-1 overflow-y-auto pr-1', listClassName)}>
         {folders.length === 0 ? (
-          <p className="px-2 py-7 text-center text-sm text-dim">
-            아직 동기화된 폴더가 없습니다. 위의 ‘지금 동기화’로 Hub에서 폴더를 불러오세요.
-          </p>
+          (emptyHint ?? (
+            <p className="px-2 py-7 text-center text-sm text-dim">
+              아직 동기화된 폴더가 없습니다. 위의 ‘지금 동기화’로 Hub에서 폴더를 불러오세요.
+            </p>
+          ))
         ) : own.length === 0 && linked.length === 0 ? (
           <p className="px-2 py-7 text-center text-sm text-dim">‘{trimmed}’와 일치하는 폴더가 없습니다</p>
         ) : (

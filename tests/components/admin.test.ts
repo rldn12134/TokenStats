@@ -261,4 +261,14 @@ describe('새 프로젝트 팝업', () => {
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>프로젝트 만들기/);
     expect(html).toContain('취소');
   });
+
+  it('폴더가 없으면 팝업 안에서 바로 동기화하게 안내한다', () => {
+    const html = renderToStaticMarkup(
+      createElement(CreateProjectForm, { folders: [], todayKey: TODAY, onCreated: () => {}, onCancel: () => {} })
+    );
+    expect(html).toContain('아직 동기화된 폴더가 없습니다.');
+    expect(html).toContain('Hub에서 폴더를 불러오면 여기에 나타납니다.');
+    expect(html).toMatch(/<button[^>]*>지금 동기화<\/button>/);
+    expect(html).not.toContain('위의 ‘지금 동기화’');
+  });
 });
