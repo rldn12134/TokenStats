@@ -1,7 +1,7 @@
 import type { Db } from '../db/client';
 import { getSyncState } from '../db/client';
 import { normalizeBannerConfig, type BannerConfig } from '@/shared/bannerConfig';
-import { DEFAULT_DETAIL_VISIBILITY, normalizeDetailVisibility, type DetailVisibility } from '@/shared/detailVisibility';
+import { DEFAULT_DETAIL_VISIBILITY, dayVisibility, normalizeDetailVisibility, type DetailVisibility } from '@/shared/detailVisibility';
 import { shiftDateKey } from '@/shared/heatmap';
 import { createModelAliasResolver, type ModelAliasResolver } from '@/shared/modelAliases';
 import { toProjectCardData } from '@/shared/projectCard';
@@ -810,6 +810,8 @@ function publicDetail(detail: ProjectDetail, visibility: DetailVisibility): Proj
     if (copy.trend) copy.trend = copy.trend.map(withoutCost);
   }
   if (copy.recentSessions) copy.recentSessions = copy.recentSessions.map((s) => publicSession(s, visibility));
+  // 잔디는 공개하고 하루 상세만 숨긴 경우, 공개 화면이 날짜 선택을 막도록 알린다.
+  if (visibility.daily && !visibility.dayDetail) copy.dayDetail = false;
   return copy;
 }
 
@@ -903,7 +905,8 @@ function dayMessageCount(db: Db, folders: string[], date: string): number {
 export function getDayDetail(db: Db, slug: string, date: string, options: DetailOptions = {}): DayDetail | null {
   const group = getProjectGroup(db, slug);
   if (!group) return null;
-  const visibility = options.includeAdminFields ? DEFAULT_DETAIL_VISIBILITY : group.detailVisibility;
+  // 공개 하루 상세는 위쪽 항목과 하루 상세 항목이 모두 켜진 것만 담는다.
+  const visibility = options.includeAdminFields ? DEFAULT_DETAIL_VISIBILITY : dayVisibility(group.detailVisibility);
   // 날짜 검사보다 먼저 거절한다.
   if (!visibility.daily) throw new RepositoryError('hidden', '일별 활동이 공개되지 않은 프로젝트입니다');
   const todayKey = options.todayKey ?? todayKeyFor(undefined, options.now);

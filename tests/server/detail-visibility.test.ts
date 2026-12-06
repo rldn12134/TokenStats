@@ -82,15 +82,25 @@ describe('공개 응답에서 빼기', () => {
     clients: ['clients', 'client'],
     tokenComponents: ['tokenComponents'],
     daily: ['daily', 'trend', 'modelTrend'],
-    sessions: ['recentSessions']
+    sessions: ['recentSessions'],
+    // 하루 상세 항목은 상세 응답에서 지우는 키가 없다(하루 상세 응답에서만 가린다).
+    dayDetail: [],
+    dayTokenComponents: [],
+    dayModels: [],
+    dayClients: [],
+    daySessions: []
   };
-  const HIDDEN_DAY_KEYS: Record<Exclude<DetailSection, 'daily'>, string[]> = {
+  const HIDDEN_DAY_KEYS: Record<Exclude<DetailSection, 'daily' | 'dayDetail'>, string[]> = {
     cost: ['costUsd', 'unpricedTokens'],
     activeTime: ['activeTimeMs'],
     models: ['models'],
     clients: ['clients', 'client'],
     tokenComponents: ['tokenComponents'],
-    sessions: ['sessions', 'messageCount']
+    sessions: ['sessions', 'messageCount'],
+    dayTokenComponents: ['tokenComponents'],
+    dayModels: ['models'],
+    dayClients: ['clients', 'client'],
+    daySessions: ['sessions', 'messageCount']
   };
   const hasKey = (json: string, key: string) => json.includes(`"${key}":`);
 
@@ -125,7 +135,7 @@ describe('공개 응답에서 빼기', () => {
     expect(hasKey(json, 'tokens')).toBe(true);
   });
 
-  it.each(DETAIL_SECTIONS.filter((s) => s !== 'daily'))('%s를 끄면 공개 하루 상세 JSON에 관련 키가 없다', (section) => {
+  it.each(DETAIL_SECTIONS.filter((s) => s !== 'daily' && s !== 'dayDetail'))('%s를 끄면 공개 하루 상세 JSON에 관련 키가 없다', (section) => {
     updateProjectGroup(db, 'app', { detailVisibility: { [section]: false } });
     const json = JSON.stringify(day());
     for (const key of HIDDEN_DAY_KEYS[section]) expect(hasKey(json, key), key).toBe(false);
@@ -143,7 +153,7 @@ describe('공개 응답에서 빼기', () => {
   });
 
   it('하루 상세는 daily만 켜면 날짜와 토큰만 남는다', () => {
-    updateProjectGroup(db, 'app', { detailVisibility: { ...ALL_OFF, daily: true } });
+    updateProjectGroup(db, 'app', { detailVisibility: { ...ALL_OFF, daily: true, dayDetail: true } });
 
     expect(Object.keys(day()).sort()).toEqual(['date', 'tokens']);
     expect(Object.keys(detail().daily![0]).sort()).toEqual(['date', 'tokens']);
@@ -161,7 +171,7 @@ describe('공개 응답에서 빼기', () => {
     expectKeys(detail().recentSessions!);
 
     // 하루 상세는 일별 활동이 꺼지면 거절되므로 여기서는 함께 켠다.
-    updateProjectGroup(db, 'app', { detailVisibility: { daily: true } });
+    updateProjectGroup(db, 'app', { detailVisibility: { daily: true, dayDetail: true, daySessions: true } });
     expectKeys(day().sessions!);
   });
 
@@ -209,6 +219,39 @@ describe('공개 응답에서 빼기', () => {
 
     expect(() => day()).toThrow(hidden);
     expect(() => getDayDetail(db, 'app', 'abc', { todayKey: TODAY })).toThrow(hidden);
+  });
+
+  it('저장된 설정에 새 키가 없으면 하루 상세는 지금처럼 모두 공개다', () => {
+    db.prepare('UPDATE project_groups SET detail_visibility = ?').run(
+      JSON.stringify({ cost: true, activeTime: true, models: true, clients: true, tokenComponents: true, daily: true, sessions: true })
+    );
+    const json = JSON.stringify(day());
+    for (const key of ['tokenComponents', 'models', 'clients', 'sessions', 'messageCount']) expect(hasKey(json, key), key).toBe(true);
+    expect(detail()).not.toHaveProperty('dayDetail');
+  });
+
+  it('하루 상세를 끄면 잔디는 남고 하루 상세는 hidden이다', () => {
+    updateProjectGroup(db, 'app', { detailVisibility: { dayDetail: false } });
+    expect(detail().daily).toBeDefined();
+    expect(detail().dayDetail).toBe(false);
+    expect(() => day()).toThrow(expect.objectContaining({ code: 'hidden' }));
+  });
+
+  it('위쪽 항목이 꺼지면 하루 상세 키가 켜져 있어도 하루 상세에서 빠진다', () => {
+    updateProjectGroup(db, 'app', { detailVisibility: { models: false, dayModels: true, sessions: false, daySessions: true } });
+    const json = JSON.stringify(day());
+    for (const key of ['models', 'sessions', 'messageCount']) expect(hasKey(json, key), key).toBe(false);
+  });
+
+  it('일별 활동이 꺼져 있으면 하루 상세 신호도 담지 않는다', () => {
+    updateProjectGroup(db, 'app', { detailVisibility: { daily: false, dayDetail: false } });
+    expect(detail()).not.toHaveProperty('dayDetail');
+  });
+
+  it('관리자 응답에는 dayDetail 신호가 없다', () => {
+    updateProjectGroup(db, 'app', { detailVisibility: { dayDetail: false } });
+    expect(detail(true)).not.toHaveProperty('dayDetail');
+    expect(day(true).sessions).toBeDefined();
   });
 
   it('상세에서 비용과 일별 활동을 꺼도 홈 카드와 배너용 요약은 그대로다', () => {

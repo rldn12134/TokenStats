@@ -147,6 +147,8 @@ export interface ProjectDetail extends Omit<ProjectSummary, HideableSummaryKey> 
   modelTrend?: ModelTrend;
   /** 관리자에게만 포함됨. */
   folders?: FolderRef[];
+  /** 공개 응답에서 잔디는 공개인데 하루 상세가 꺼졌을 때만 false로 담는다. 관리자 응답에는 없다. */
+  dayDetail?: false;
 }
 
 export interface FolderMove {
