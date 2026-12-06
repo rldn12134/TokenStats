@@ -44,6 +44,16 @@ describe('페이지 전환', () => {
     expect(css).toMatch(/::view-transition-new\(admin-chrome\):only-child \{\s*animation: 250ms [^;]*150ms both view-rise-in;/);
   });
 
+  it('대화상자는 열릴 때와 닫힐 때 서로 다른 애니메이션을 쓴다', () => {
+    const css = readFileSync('src/app/globals.css', 'utf8');
+    expect(css).toContain('@keyframes dialog-in');
+    expect(css).toContain('@keyframes dialog-out');
+    expect(css).toContain('--animate-fade-out');
+    const dialog = readFileSync('src/components/ui/dialog.tsx', 'utf8');
+    expect(dialog).toContain('data-[state=closed]:animate-dialog-out');
+    expect(dialog).toContain('data-[state=closed]:animate-fade-out');
+  });
+
   it('가림막은 동작 줄이기에서 숨는다', () => {
     const css = readFileSync('src/app/globals.css', 'utf8');
     expect(css).toMatch(/prefers-reduced-motion: reduce\)[\s\S]*\[data-slot='reveal-mask'\]\s*\{\s*display:\s*none/);

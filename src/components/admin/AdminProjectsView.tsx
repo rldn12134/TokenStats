@@ -9,18 +9,19 @@ import { cn } from '@/lib/utils';
 import type { AdminProjectCardData, DiscoveredFolder } from '@/shared/types';
 import { AdminProjectCard } from './AdminProjectCard';
 import { adminListState, filterAdminCards } from './adminProjects';
+import { CreateProjectDialog } from './CreateProjectDialog';
 
 /** 관리자 프로젝트 목록. 검색하는 툴바와 카드 그리드, 마지막 칸의 새 프로젝트 카드로 이뤄진다. */
 export function AdminProjectsView({
   projects,
+  folders,
   todayKey
 }: {
   projects: AdminProjectCardData[];
   folders: DiscoveredFolder[];
   todayKey: string;
 }) {
-  // 만들기 팝업은 다음 작업에서 이 상태에 붙는다.
-  const [, setCreating] = useState(false);
+  const [creating, setCreating] = useState(false);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('');
   const [searched, setSearched] = useState(false);
@@ -96,6 +97,7 @@ export function AdminProjectsView({
           </ul>
         )}
       </ViewTransition>
+      <CreateProjectDialog open={creating} onOpenChange={setCreating} folders={folders} todayKey={todayKey} />
     </div>
   );
 }

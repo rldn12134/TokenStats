@@ -6,6 +6,8 @@ import { BannerBuilder } from '@/components/admin/BannerBuilder';
 import { bannerPreviewPath } from '@/components/admin/bannerPreview';
 import { AdminProjectsView } from '@/components/admin/AdminProjectsView';
 import { AdminProjectCard } from '@/components/admin/AdminProjectCard';
+import { CreateProjectForm } from '@/components/admin/CreateProjectDialog';
+import { fieldForError } from '@/components/admin/projectErrors';
 import { adminListState, filterAdminCards } from '@/components/admin/adminProjects';
 import type { AdminProjectCardData, ProjectGroupInfo } from '@/shared/types';
 import { SyncStatusBar } from '@/components/admin/SyncStatusBar';
@@ -234,5 +236,29 @@ describe('배너 생성기', () => {
     // 빈 칸을 기본 문구로 착각하지 않게 자리 표시 글자는 기본 문구가 아니다.
     expect(input).toContain('placeholder="하단 문구 없음"');
     expect(html).toContain('비우면 하단 문구를 숨깁니다');
+  });
+});
+
+describe('새 프로젝트 팝업', () => {
+  it('오류 코드를 해당 입력칸으로 연결한다', () => {
+    expect(fieldForError('invalid_name')).toBe('name');
+    expect(fieldForError('invalid_slug')).toBe('slug');
+    expect(fieldForError('slug_taken')).toBe('slug');
+    expect(fieldForError('no_folders')).toBe('folders');
+    expect(fieldForError('would_empty')).toBe('folders');
+    expect(fieldForError('boom')).toBe('form');
+    expect(fieldForError(undefined)).toBe('form');
+  });
+
+  it('본문은 이름 입력, 주소 미리보기, 합계를 그리고 폴더가 없으면 만들기를 막는다', () => {
+    const html = renderToStaticMarkup(
+      createElement(CreateProjectForm, { folders: [], todayKey: TODAY, onCreated: () => {}, onCancel: () => {} })
+    );
+    expect(html).toContain('이름');
+    expect(html).toMatch(/<code[^>]*>\/…<\/code>/);
+    expect(html).toMatch(/<button[^>]*aria-label="주소 직접 입력"/);
+    expect(html).toContain('합계');
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>프로젝트 만들기/);
+    expect(html).toContain('취소');
   });
 });
