@@ -6,7 +6,7 @@ import { BannerBuilder } from '@/components/admin/BannerBuilder';
 import { bannerPreviewPath } from '@/components/admin/bannerPreview';
 import { AdminProjectsView } from '@/components/admin/AdminProjectsView';
 import { AdminProjectCard } from '@/components/admin/AdminProjectCard';
-import { filterAdminCards } from '@/components/admin/adminProjects';
+import { adminListState, filterAdminCards } from '@/components/admin/adminProjects';
 import type { AdminProjectCardData, ProjectGroupInfo } from '@/shared/types';
 import { SyncStatusBar } from '@/components/admin/SyncStatusBar';
 import { validateIconFile } from '@/components/admin/IconField';
@@ -98,6 +98,20 @@ describe('관리자 화면', () => {
     expect(html).not.toContain('data-slot="project-card"');
     expect(html.match(/data-slot="new-project-card"/g)).toHaveLength(1);
     expect(html).toContain('Hub에서 동기화된 폴더를 묶어 첫 프로젝트를 만드세요');
+    expect(html).toMatch(/<li class="[^"]*sm:col-span-2 lg:col-span-3[^"]*"><button[^>]*data-slot="new-project-card"[^>]*min-h-\[320px\]/);
+  });
+
+  it('프로젝트가 있으면 새 프로젝트 칸은 보통 크기다', () => {
+    const html = renderToStaticMarkup(withRouter(createElement(AdminProjectsView, { projects: [card()], folders: [], todayKey: TODAY })));
+    expect(html).not.toContain('col-span-3');
+    expect(html).toContain('min-h-[236px]');
+    expect(html).not.toContain('Hub에서 동기화된 폴더');
+  });
+
+  it('프로젝트가 하나도 없으면 검색어가 있어도 빈 상태이고, 있을 때만 검색 결과 없음이 된다', () => {
+    expect(adminListState(0, 0)).toBe('empty');
+    expect(adminListState(2, 0)).toBe('noMatch');
+    expect(adminListState(2, 1)).toBe('list');
   });
 
   it('동기화 상태 줄은 Hub 미설정을 알려준다', () => {
