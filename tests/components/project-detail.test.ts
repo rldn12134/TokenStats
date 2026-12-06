@@ -336,10 +336,12 @@ describe('프로젝트 상세', () => {
     // 누를 수 없는 칸은 버튼으로 알리지 않는다(손가락 커서, 탭 이동도 없음). 칸 안내 문구는 남는다.
     expect(hidden).not.toMatch(/data-date="[^"]*"[^>]*role="button"|role="button"[^>]*data-date=/);
     expect(hidden).toContain('500 토큰');
+    expect(hidden).not.toContain('cursor-pointer');
 
     const shown = renderView({ ...tokensOnly, daily: points });
     expect(shown).toContain('날짜를 누르면');
     expect(shown).toContain('선택한 날');
     expect(shown).toMatch(/role="button"/);
+    expect(shown).toContain('cursor-pointer');
   });
 });

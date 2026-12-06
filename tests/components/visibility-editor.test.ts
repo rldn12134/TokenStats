@@ -134,6 +134,10 @@ describe('공개 설정 편집 래퍼', () => {
     expect(html).toContain('data-slot="day-visibility-item"');
     expect(html).toMatch(/<button[^>]*disabled=""/);
     expect(html).toContain(reason);
+    // 화면 낭독기에서도 왜 누를 수 없는지 들린다.
+    const id = html.match(/<button[^>]*aria-describedby="([^"]+)"/)?.[1];
+    expect(id).toBeTruthy();
+    expect(html).toContain(`id="${id}">${reason}<`);
     expect(html).toContain('data-slot="hidden-value-overlay"');
   });
 

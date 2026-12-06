@@ -5,6 +5,7 @@ import { RevealMask } from '@/components/motion/RevealMask';
 import { buildContributionGrid, CONTRIBUTION_COLORS, type ContributionCell } from '@/shared/contribution';
 import { formatDayTitle, formatTokens } from '@/shared/formatters';
 import type { DailyPoint } from '@/shared/types';
+import { cn } from '@/lib/utils';
 
 type Mode = '2d' | '3d';
 
@@ -82,9 +83,11 @@ interface GraphProps {
   grid: ReturnType<typeof buildContributionGrid>;
   selectedDate: string | null;
   propsFor: (cell: ContributionCell) => CellProps;
+  /** 날짜를 고를 수 있을 때만 손가락 커서를 보인다. */
+  selectable: boolean;
 }
 
-function FlatGraph({ grid, selectedDate, propsFor }: GraphProps) {
+function FlatGraph({ grid, selectedDate, propsFor, selectable }: GraphProps) {
   const weekCount = grid.weeks.length;
   // 마지막 주에서 달이 바뀌어도 라벨이 잘리지 않게 폭을 넓힌다.
   const width = Math.max(
@@ -129,7 +132,7 @@ function FlatGraph({ grid, selectedDate, propsFor }: GraphProps) {
               fill={CONTRIBUTION_COLORS[cell.level]}
               stroke={selected ? '#fff' : undefined}
               strokeWidth={selected ? 1.6 : undefined}
-              className="cursor-pointer outline-none focus-visible:stroke-primary-bright focus-visible:stroke-2"
+              className={cn('outline-none focus-visible:stroke-primary-bright focus-visible:stroke-2', selectable && 'cursor-pointer')}
             />
           );
         })
@@ -138,7 +141,7 @@ function FlatGraph({ grid, selectedDate, propsFor }: GraphProps) {
   );
 }
 
-function SkylineGraph({ grid, selectedDate, propsFor }: GraphProps) {
+function SkylineGraph({ grid, selectedDate, propsFor, selectable }: GraphProps) {
   const weekCount = grid.weeks.length;
   const originX = PAD - 7 * SIZE * V.x;
   const originY = PAD + MAX_HEIGHT;
@@ -176,7 +179,10 @@ function SkylineGraph({ grid, selectedDate, propsFor }: GraphProps) {
             <g
               key={cell.date}
               {...propsFor(cell)}
-              className="cursor-pointer outline-none [&:focus-visible>polygon:last-child]:stroke-primary-bright [&:focus-visible>polygon:last-child]:stroke-2"
+              className={cn(
+                'outline-none [&:focus-visible>polygon:last-child]:stroke-primary-bright [&:focus-visible>polygon:last-child]:stroke-2',
+                selectable && 'cursor-pointer'
+              )}
             >
               <polygon
                 points={face(point(left, front, lift), point(right, front, lift), point(right, front, 0), point(left, front, 0))}
@@ -268,6 +274,7 @@ export function ContributionGraph({
             grid={grid}
             selectedDate={selectedDate}
             propsFor={(cell) => cellProps(cell, cell.date === selectedDate, onSelectDate, showTooltip, hideTooltip)}
+            selectable={Boolean(onSelectDate)}
           />
           {/* 마지막 줄과 열의 선택 테두리는 SVG 밖으로 조금 나가므로 여백(p-0.5)까지 덮는다. */}
           {/* 지연은 페이지 전환에서 새 화면이 나타나기 시작하는 시점(150ms)에 맞춘다. */}
