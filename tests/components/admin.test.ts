@@ -3,6 +3,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { AccentSwatches } from '@/components/admin/AccentSwatches';
 import { BannerBuilder } from '@/components/admin/BannerBuilder';
+import { BannerSection } from '@/components/admin/edit/BannerSection';
 import { bannerPreviewPath } from '@/components/admin/bannerPreview';
 import { AdminProjectsView } from '@/components/admin/AdminProjectsView';
 import { AdminProjectCard } from '@/components/admin/AdminProjectCard';
@@ -178,9 +179,7 @@ describe('배너 생성기', () => {
   function builder(bannerConfig: ProjectGroupInfo['bannerConfig']): string {
     return renderToStaticMarkup(
       createElement(BannerBuilder, {
-        projects: [{ ...project('App', 'app', ['app']), bannerConfig }],
-        slug: 'app',
-        onSelect: () => {},
+        project: { ...project('App', 'app', ['app']), bannerConfig },
         onSaved: () => {},
         publicBaseUrl: 'http://x'
       })
@@ -192,6 +191,22 @@ describe('배너 생성기', () => {
   const checkboxDisabled = (html: string, label: string) =>
     new RegExp(`<input type="checkbox"[^>]*disabled=""[^>]*/>${label}<`).test(html);
   const CARD_NOTICE = '카드형은 모델을 폭에 맞는 만큼만(최대 3개) 보여줍니다';
+
+  it('프로젝트 선택 없이 현재 프로젝트의 생성기만 그린다', () => {
+    const html = builder({});
+    expect(html).toContain('배너 생성기');
+    expect(html).not.toContain('프로젝트 선택');
+    expect(html).not.toContain('배너를 설정할 프로젝트를 선택하세요.');
+    expect(html).toContain('http://x/embed/app.svg');
+  });
+
+  it('배너 화면은 라우터 안에서 같은 생성기를 그린다', () => {
+    const html = renderToStaticMarkup(
+      withRouter(createElement(BannerSection, { project: project('App', 'app', ['app']), publicBaseUrl: 'http://x' }))
+    );
+    expect(html).toContain('배너 생성기');
+    expect(html).not.toContain('프로젝트 선택');
+  });
 
   it('배너 모양과 모델 표시를 고르는 컨트롤이 있다', () => {
     const html = builder({ layout: 'card', modelMarker: 'color' });

@@ -51,25 +51,20 @@ const THEME_LABELS: Record<BannerConfig['theme'], string> = {
 };
 
 export function BannerBuilder({
-  projects,
-  slug,
-  onSelect,
-  onSaved,
-  publicBaseUrl
+  project,
+  publicBaseUrl,
+  onSaved
 }: {
-  projects: ProjectGroupInfo[];
-  slug: string | null;
-  onSelect: (slug: string) => void;
+  project: ProjectGroupInfo;
+  publicBaseUrl: string;
   onSaved: () => Promise<void> | void;
-  publicBaseUrl: string | null;
 }) {
-  const project = projects.find((p) => p.slug === slug) ?? null;
-  const savedConfig = useMemo(() => normalizeBannerConfig(project?.bannerConfig ?? {}), [project]);
+  const savedConfig = useMemo(() => normalizeBannerConfig(project.bannerConfig), [project]);
   const [config, setConfig] = useState<BannerConfig>(savedConfig);
   const [previewSrc, setPreviewSrc] = useState<string | null>(null);
   const [previewFailed, setPreviewFailed] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const [origin, setOrigin] = useState(publicBaseUrl ?? '');
+  const [origin, setOrigin] = useState(publicBaseUrl);
 
   useEffect(() => {
     if (!publicBaseUrl) setOrigin(window.location.origin);
@@ -79,19 +74,10 @@ export function BannerBuilder({
 
   const isCard = config.layout === 'card';
   const query = bannerConfigToQuery(config, savedConfig);
-  const previewSlug = project?.slug ?? null;
-  const previewIconStamp = project?.iconUpdatedAt ?? null;
-  const [previewFor, setPreviewFor] = useState(previewSlug);
-
-  // 프로젝트를 바꾸면 이전 프로젝트의 배너가 남아 보이지 않게 미리보기를 바로 비운다.
-  if (previewFor !== previewSlug) {
-    setPreviewFor(previewSlug);
-    setPreviewSrc(null);
-    setPreviewFailed(false);
-  }
+  const previewSlug = project.slug;
+  const previewIconStamp = project.iconUpdatedAt;
 
   useEffect(() => {
-    if (!previewSlug) return;
     const timer = setTimeout(() => {
       setPreviewFailed(false);
       setPreviewSrc(bannerPreviewPath(previewSlug, query, Date.now()));
@@ -99,20 +85,10 @@ export function BannerBuilder({
     return () => clearTimeout(timer);
   }, [query, previewSlug, previewIconStamp, savedConfig]);
 
-  if (!projects.length) {
-    return (
-      <section data-slot="panel" className="rounded-[14px] border border-border bg-panel px-5 py-4 text-sm text-muted-foreground">
-        배너를 만들려면 먼저 프로젝트를 만드세요.
-      </section>
-    );
-  }
-
-  const embedUrl = project ? `${origin}/embed/${project.slug}.svg${query ? `?${query}` : ''}` : '';
-  const detailUrl = project ? `${origin}/p/${project.slug}` : '';
-  const markdown = project ? `[![${project.name} 토큰 사용량](${embedUrl})](${detailUrl})` : '';
-  const html = project
-    ? `<a href="${detailUrl}"><img src="${embedUrl.replace(/&/g, '&amp;')}" alt="${project.name.replace(/"/g, '&quot;')} 토큰 사용량" /></a>`
-    : '';
+  const embedUrl = `${origin}/embed/${project.slug}.svg${query ? `?${query}` : ''}`;
+  const detailUrl = `${origin}/p/${project.slug}`;
+  const markdown = `[![${project.name} 토큰 사용량](${embedUrl})](${detailUrl})`;
+  const html = `<a href="${detailUrl}"><img src="${embedUrl.replace(/&/g, '&amp;')}" alt="${project.name.replace(/"/g, '&quot;')} 토큰 사용량" /></a>`;
 
   function update<K extends keyof BannerConfig>(key: K, value: BannerConfig[K]) {
     setConfig((current) => ({ ...current, [key]: value }));
@@ -124,7 +100,6 @@ export function BannerBuilder({
   }
 
   async function saveDefaults() {
-    if (!project) return;
     try {
       await api(`/api/admin/projects/${encodeURIComponent(project.slug)}`, {
         method: 'PATCH',
@@ -139,26 +114,10 @@ export function BannerBuilder({
 
   return (
     <section data-slot="panel" className="min-w-0 rounded-[14px] border border-border bg-panel">
-      <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-[18px]">
+      <div className="px-5 pt-[18px]">
         <h2 className="text-[15px] font-semibold">배너 생성기</h2>
-        <Select value={slug ?? undefined} onValueChange={onSelect}>
-          <SelectTrigger className="w-auto min-w-40" aria-label="프로젝트 선택">
-            <SelectValue placeholder="프로젝트 선택" />
-          </SelectTrigger>
-          <SelectContent>
-            {projects.map((p) => (
-              <SelectItem key={p.slug} value={p.slug}>
-                {p.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
       </div>
       <div className="px-5 pt-4 pb-5">
-
-      {!project ? (
-        <p className="text-sm text-muted-foreground">배너를 설정할 프로젝트를 선택하세요.</p>
-      ) : (
         <div className="grid gap-6 lg:grid-cols-[18rem_1fr]">
           <div className="space-y-3">
             <div className="grid grid-cols-2 gap-3">
@@ -380,7 +339,6 @@ export function BannerBuilder({
             {message && <p className="text-sm text-muted-foreground">{message}</p>}
           </div>
         </div>
-      )}
       </div>
     </section>
   );
