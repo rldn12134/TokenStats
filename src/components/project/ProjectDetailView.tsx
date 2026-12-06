@@ -186,29 +186,33 @@ export function ProjectDetailView({
       {error && <p className="text-sm text-destructive">{error}</p>}
 
       {detail.daily && (
-        <VisibilitySection sections={['daily']} toggle="daily">
-          <ActivityPanel
-            daily={detail.daily}
-            todayKey={todayKey}
-            mode={heatmapMode}
-            onModeChange={changeMode}
-            selectedDate={selectedDate}
-            onSelectDate={dayDetailShown ? selectDate : undefined}
-            intro={intro && !modeChanged}
-          />
+        <>
+          <VisibilitySection sections={['daily']} toggle="daily">
+            <ActivityPanel
+              daily={detail.daily}
+              todayKey={todayKey}
+              mode={heatmapMode}
+              onModeChange={changeMode}
+              selectedDate={selectedDate}
+              onSelectDate={dayDetailShown ? selectDate : undefined}
+              intro={intro && !modeChanged}
+            />
+          </VisibilitySection>
 
           {dayDetailShown && (
-            <DayBreakdownPanel
-              day={day}
-              date={selectedDate}
-              loading={dayLoading}
-              currency={currency}
-              isAdmin={isAdmin}
-              error={dayError}
-              onRetry={() => selectDate(selectedDate)}
-            />
+            <VisibilitySection sections={['daily', 'dayDetail']} toggle="dayDetail">
+              <DayBreakdownPanel
+                day={day}
+                date={selectedDate}
+                loading={dayLoading}
+                currency={currency}
+                isAdmin={isAdmin}
+                error={dayError}
+                onRetry={() => selectDate(selectedDate)}
+              />
+            </VisibilitySection>
           )}
-        </VisibilitySection>
+        </>
       )}
 
       {hasLowerPanels && (

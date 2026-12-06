@@ -6,8 +6,8 @@ import { VisibilitySettings } from '@/components/admin/edit/VisibilitySettings';
 import { DayBreakdownPanel } from '@/components/project/DayBreakdownPanel';
 import { ProjectHero } from '@/components/project/ProjectHero';
 import { SessionTable } from '@/components/project/SessionTable';
-import { Concealed, VisibilityEditorContext, VisibilitySection } from '@/components/project/visibilityEditor';
-import { DEFAULT_DETAIL_VISIBILITY, type DetailVisibility } from '@/shared/detailVisibility';
+import { Concealed, DayVisibilityItem, DayVisibilityScope, VisibilityEditorContext, VisibilitySection } from '@/components/project/visibilityEditor';
+import { DEFAULT_DETAIL_VISIBILITY, type DaySubSection, type DetailVisibility } from '@/shared/detailVisibility';
 import type { DayDetail, ProjectDetail, ProjectGroupInfo, SessionSummary } from '@/shared/types';
 import { withRouter } from '../helpers/router';
 
@@ -117,6 +117,56 @@ describe('공개 설정 편집 래퍼', () => {
     expect(html.match(/data-slot="hidden-value"/g)).toHaveLength(2);
   });
 
+  it('컨텍스트가 없으면 하루 상세 래퍼는 아무것도 더하지 않는다', () => {
+    const plain = renderToStaticMarkup(createElement('p', null, '내용'));
+    expect(renderToStaticMarkup(createElement(DayVisibilityScope, null, createElement('p', null, '내용')))).toBe(plain);
+    expect(renderToStaticMarkup(createElement(DayVisibilityItem, { section: 'daySessions' }, createElement('p', null, '내용')))).toBe(plain);
+  });
+
+  it.each<[DaySubSection, keyof DetailVisibility, string]>([
+    ['dayTokenComponents', 'tokenComponents', '토큰 구성 패널이 꺼져 있어 숨겨짐'],
+    ['dayModels', 'models', '모델 패널이 꺼져 있어 숨겨짐'],
+    ['dayClients', 'clients', '클라이언트 패널이 꺼져 있어 숨겨짐'],
+    ['daySessions', 'sessions', '세션 목록 패널이 꺼져 있어 숨겨짐']
+  ])('하루 상세 %s는 위쪽 패널이 꺼지면 토글이 비활성이고 이유를 보여준다', (section, parent, reason) => {
+    const html = inEditor({ [parent]: false }, createElement(DayVisibilityItem, { section }, '목록'));
+    expect(html).toContain('data-slot="day-visibility-item"');
+    expect(html).toMatch(/<button[^>]*disabled=""/);
+    expect(html).toContain(reason);
+    expect(html).toContain('data-slot="hidden-value-overlay"');
+  });
+
+  it('하루 상세 항목만 끄면 그 부분만 덮이고 토글은 누를 수 있다', () => {
+    const html = inEditor({ dayModels: false }, createElement(DayVisibilityItem, { section: 'dayModels' }, '목록'));
+    expect(html).toContain('data-slot="hidden-value-overlay"');
+    expect(html).toMatch(/<button[^>]*aria-pressed="false"/);
+    expect(html).not.toMatch(/<button[^>]*disabled=""/);
+    expect(html).not.toContain('패널이 꺼져 있어 숨겨짐');
+
+    const on = inEditor({}, createElement(DayVisibilityItem, { section: 'dayModels' }, '목록'));
+    expect(on).toMatch(/<button[^>]*aria-pressed="true"/);
+    expect(on).not.toContain('data-slot="hidden-value-overlay"');
+  });
+
+  it('하루 상세 안 세션 표는 하루 상세 클라이언트가 꺼지면 클라이언트 칸을 숨김 표시한다', () => {
+    const table = createElement(SessionTable, { sessions: [session], currency: 'USD', isAdmin: false, emptyText: '없음' });
+    expect(inEditor({ dayClients: false }, createElement(DayVisibilityScope, null, table))).toMatch(
+      /data-slot="hidden-value"[^>]*>클라이언트</
+    );
+    expect(inEditor({ dayClients: false }, table)).not.toContain('data-slot="hidden-value"');
+  });
+
+  it('하루 상세 패널은 하루 상세 세션만 꺼도 메시지 칸과 세션 목록을 숨김 표시한다', () => {
+    const day: DayDetail = { date: '2026-12-01', tokens: 600, costUsd: 0.6, messageCount: 5, sessions: [session] };
+    const html = inEditor(
+      { daySessions: false },
+      createElement(DayBreakdownPanel, { day, date: '2026-12-01', loading: false, currency: 'USD', isAdmin: false })
+    );
+    expect(html).toMatch(/data-slot="hidden-value"[^>]*>5</);
+    expect(html).toContain('data-slot="day-visibility-item"');
+    expect(html).toMatch(/aria-pressed="false"/);
+  });
+
   it('머리말은 이름 전환을 끌 수 있다', () => {
     const detail = {
       slug: 'app',
@@ -186,6 +236,22 @@ describe('공개 설정 화면', () => {
   const html = renderToStaticMarkup(
     withRouter(createElement(VisibilitySettings, { project, detail, day: null, date: '2026-12-01', todayKey: '2026-12-04' }))
   );
+
+  it('미리보기는 활동과 하루 상세를 두 섹션으로 나눈다', () => {
+    const withDaily = renderToStaticMarkup(
+      withRouter(
+        createElement(VisibilitySettings, {
+          project,
+          detail: { ...detail, daily: [{ date: '2026-12-01', tokens: 10 }] },
+          day: null,
+          date: '2026-12-01',
+          todayKey: '2026-12-04'
+        })
+      )
+    );
+    expect(withDaily).toMatch(/<b[^>]*>일별 활동<\/b>/);
+    expect(withDaily).toMatch(/<b[^>]*>하루 상세<\/b>/);
+  });
 
   it('비공개면 안내를 띄우고 미리보기를 흐리며 홈 목록 스위치를 끈다', () => {
     expect(html).toContain('세부 페이지가 비공개입니다. 아래 항목 설정은 공개로 바꿀 때 적용됩니다.');

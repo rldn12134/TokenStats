@@ -3,11 +3,21 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { DETAIL_SECTION_LABELS, type DetailSection, type DetailVisibility } from '@/shared/detailVisibility';
+import {
+  DAY_SECTION_PARENT,
+  DETAIL_SECTION_LABELS,
+  dayVisibility,
+  type DaySubSection,
+  type DetailSection,
+  type DetailVisibility
+} from '@/shared/detailVisibility';
 
 export interface VisibilityEditorValue {
+  /** 이 영역에 실제로 적용되는 값. 하루 상세 안에서는 위쪽 항목과 합친 값이다. */
   visibility: DetailVisibility;
   onToggle: (section: DetailSection) => void;
+  /** 저장된 원래 값. 하루 상세 안에서만 visibility와 다르다. */
+  raw?: DetailVisibility;
 }
 
 /** 공개 설정 화면의 미리보기에서만 값이 있다. 실제 공개 페이지에는 없어서 아래 래퍼들이 아무것도 더하지 않는다. */
@@ -93,6 +103,11 @@ export function Concealed({ section, block = false, children }: { section: Detai
       </span>
     );
   }
+  return <HiddenBlock>{children}</HiddenBlock>;
+}
+
+/** 꺼진 블록: 내용을 흐리고 빗금 덮개를 씌운다. */
+function HiddenBlock({ children }: { children?: ReactNode }) {
   return (
     <div data-slot="hidden-value" title={HIDDEN_TEXT} className="relative animate-fade-in">
       <div className="opacity-25">{children}</div>
@@ -105,6 +120,62 @@ export function Concealed({ section, block = false, children }: { section: Detai
         <EyeOff className="size-3.5 shrink-0" aria-hidden />
         <span className="hidden min-w-0 truncate text-xs @min-[9rem]:block">{HIDDEN_TEXT}</span>
       </div>
+    </div>
+  );
+}
+
+/**
+ * 하루 상세 영역. 안쪽의 숨김 표시가 서버와 같은 하루 상세 규칙(dayVisibility)을 따르게 한다.
+ * 이미 하루 상세 영역 안이면 다시 합치지 않는다.
+ */
+export function DayVisibilityScope({ children }: { children?: ReactNode }) {
+  const editor = useContext(VisibilityEditorContext);
+  if (!editor) return <>{children}</>;
+  if (editor.raw) return <>{children}</>;
+  return (
+    <VisibilityEditorContext.Provider
+      value={{ visibility: dayVisibility(editor.visibility), onToggle: editor.onToggle, raw: editor.visibility }}
+    >
+      {children}
+    </VisibilityEditorContext.Provider>
+  );
+}
+
+/**
+ * 하루 상세 안의 한 부분(토큰 종류·모델·클라이언트·세션). 위에 작은 눈 토글을 둔다.
+ * 위쪽 패널이 꺼져 있으면 토글을 누를 수 없고 이유를 보여준다.
+ */
+export function DayVisibilityItem({ section, children }: { section: DaySubSection; children?: ReactNode }) {
+  const editor = useContext(VisibilityEditorContext);
+  if (!editor) return <>{children}</>;
+
+  const raw = editor.raw ?? editor.visibility;
+  const parent = DAY_SECTION_PARENT[section];
+  const parentOn = raw[parent];
+  const on = raw[section];
+  const label = DETAIL_SECTION_LABELS[section].replace(/^하루 상세 · /, '');
+
+  return (
+    <div data-slot="day-visibility-item" className="relative min-w-0">
+      {/* 각 부분의 작은 제목 줄 오른쪽에 겹쳐 두어 위아래 간격을 늘리지 않는다. */}
+      <div className="absolute top-3 right-0 z-10 flex items-center gap-2 text-xs text-dim">
+        {!parentOn && <span>{DETAIL_SECTION_LABELS[parent]} 패널이 꺼져 있어 숨겨짐</span>}
+        <button
+          type="button"
+          aria-pressed={parentOn && on}
+          aria-label={`하루 상세 ${label} ${parentOn && on ? '공개' : '비공개'}`}
+          disabled={!parentOn}
+          onClick={() => editor.onToggle(section)}
+          className={cn(
+            'inline-flex h-6 items-center gap-1 rounded-full border px-2 text-xs font-medium transition-[background-color,color,border-color,scale] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-50',
+            parentOn && on ? 'border-primary/35 bg-primary-soft text-primary-bright' : 'border-line-strong bg-transparent text-faint'
+          )}
+        >
+          {parentOn && on ? <Eye className="size-3" aria-hidden /> : <EyeOff className="size-3" aria-hidden />}
+          {parentOn && on ? '공개' : '비공개'}
+        </button>
+      </div>
+      {parentOn && on ? children : <HiddenBlock>{children}</HiddenBlock>}
     </div>
   );
 }
