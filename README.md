@@ -23,6 +23,10 @@
   </picture>
 </p>
 
+<p align="center">
+  <a href="https://tokenstats.rldn.xyz/p/tokenstats"><img src="https://tokenstats.rldn.xyz/embed/tokenstats.svg?theme=auto" alt="TokenStats 토큰 사용량" /></a>
+</p>
+
 
 <br />
 
