@@ -11,11 +11,18 @@ import { cn } from '@/lib/utils';
 import type { DetailSection, DetailVisibility } from '@/shared/detailVisibility';
 import type { DayDetail, ProjectDetail, ProjectGroupInfo } from '@/shared/types';
 import { api } from '../api';
+import { beginChange, createSaveTracker, settleChange } from './visibilitySave';
 
 const SAVED_MS = 1500;
 
 /** 토글 하나의 변경. 실패하면 이 값만 되돌린다. */
 type Change = { kind: 'isPublic'; value: boolean } | { kind: 'listed'; value: boolean } | { kind: 'section'; section: DetailSection; value: boolean };
+
+type ChangeKey = 'isPublic' | 'listed' | DetailSection;
+
+function keyOf(change: Change): ChangeKey {
+  return change.kind === 'section' ? change.section : change.kind;
+}
 
 function patchFor(change: Change): Record<string, unknown> {
   if (change.kind === 'section') return { detailVisibility: { [change.section]: change.value } };
@@ -70,6 +77,10 @@ export function VisibilitySettings({
   // 저장 요청은 앞 요청이 끝난 뒤에 보내 서버에 도착하는 순서가 누른 순서와 같게 한다.
   const queue = useRef<Promise<void>>(Promise.resolve());
   const savedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  // 실패하면 서버가 마지막으로 확인한 값으로 되돌린다. 같은 토글의 더 새 변경이 남아 있으면 기다린다.
+  const tracker = useRef(
+    createSaveTracker<ChangeKey>({ ...project.detailVisibility, isPublic: project.isPublic, listed: project.listed })
+  );
 
   useEffect(() => () => clearTimeout(savedTimer.current), []);
 
@@ -88,16 +99,20 @@ export function VisibilitySettings({
   }
 
   function commit(change: Change) {
+    const key = keyOf(change);
+    const id = beginChange(tracker.current, key);
     apply(change, change.value);
     setError(null);
     queue.current = queue.current.then(async () => {
       try {
         await api(projectUrl, { method: 'PATCH', body: JSON.stringify(patchFor(change)) });
       } catch (err) {
-        apply(change, !change.value);
+        const shown = settleChange(tracker.current, key, id, change.value, false);
+        if (shown !== null) apply(change, shown);
         setError(err instanceof Error ? err.message : String(err));
         return;
       }
+      settleChange(tracker.current, key, id, change.value, true);
       flashSaved();
       // 머리글의 공개 배지를 새 값으로 다시 그린다.
       if (change.kind !== 'section') router.refresh();
