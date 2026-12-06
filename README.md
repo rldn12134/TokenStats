@@ -36,14 +36,22 @@
 
 ## 시작하기
 
-**준비:** Docker와 Docker Compose, 사용량이 동기화된 Token Monitor Hub가 필요합니다. Hub는 [별도로 설치](https://github.com/Javis603/token-monitor)하세요.
+**준비:** Docker와 Docker Compose, 사용량이 동기화된 Token Monitor Hub가 필요합니다. Hub는 [별도로 설치](https://github.com/Javis603/token-monitor#multi-device-sync)하세요.
 
-### 1. 저장소 준비
+### 1. 설치 파일 준비
+
+배포된 Docker 이미지를 사용합니다. 소스를 직접 빌드할 필요는 없습니다.
 
 ```bash
 git clone https://github.com/rldn12134/TokenStats.git
 cd TokenStats
 cp .env.example .env
+```
+
+`docker-compose.yml`의 `build: .`을 다음 항목으로 바꾸세요.
+
+```yaml
+image: ghcr.io/rldn12134/tokenstats:latest
 ```
 
 ### 2. Hub와 관리자 설정
@@ -59,7 +67,8 @@ cp .env.example .env
 ### 3. 실행
 
 ```bash
-docker compose up -d --build
+docker compose pull
+docker compose up -d
 ```
 
 [관리자 화면](http://localhost:3000/admin)에 접속해 설정한 비밀번호로 로그인하세요.
@@ -107,7 +116,7 @@ GitHub에서 보이려면 외부 접속이 가능한 HTTPS 주소가 필요합�
 
 ## 상세 가이드
 
-- [Node.js 실행 · 배포 이미지](docs/guide.md#설치와-실행)
+- [Node.js 실행 · 소스 빌드](docs/guide.md#설치와-실행)
 - [환경 변수](docs/guide.md#환경-변수) · [배너 옵션](docs/guide.md#배너-설정)
 - [공개 설정](docs/guide.md#공개-설정) · [운영과 백업](docs/guide.md#운영과-백업)
 - [문제 해결](docs/guide.md#문제-해결) · [개발](docs/guide.md#개발)

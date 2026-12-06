@@ -24,9 +24,13 @@ TokenStats는 사용 기록을 직접 수집하지 않습니다. 먼저 [Token M
 
 서버는 시작 시 데이터를 가져옵니다. 이후 실시간 변경 알림과 주기적 조회로 갱신합니다. 실시간 연결이 끊겨도 주기적 조회는 계속됩니다. 관리자 화면의 **지금 동기화**로 수동 갱신할 수도 있습니다.
 
-### Docker로 소스 빌드
+### 배포 이미지 사용
 
-[README의 설치 절차](../README.md#시작하기)를 따르세요. Docker와 Docker Compose가 필요합니다. 기본 Compose 설정은 TokenStats만 실행하며 Hub는 포함하지 않습니다.
+[README의 설치 절차](../README.md#시작하기)는 배포 이미지를 사용합니다. Docker와 Docker Compose가 필요하며, Hub는 별도로 실행해야 합니다.
+
+이미지 주소는 `ghcr.io/rldn12134/tokenstats`입니다. 사용 가능한 태그는 [릴리스 페이지](https://github.com/rldn12134/TokenStats/releases)에서 확인하세요. 현재 빌드 대상은 `linux/amd64`입니다.
+
+운영 환경에서는 `latest` 대신 특정 릴리스 버전 태그를 권장합니다.
 
 **Hub 주소는 컨테이너 기준입니다.** Docker 내부의 `localhost`는 호스트가 아니라 컨테이너 자신입니다.
 
@@ -35,22 +39,21 @@ TokenStats는 사용 기록을 직접 수집하지 않습니다. 먼저 [Token M
 
 Hub도 컨테이너에서 오는 연결을 받을 수 있어야 합니다.
 
-### 배포 이미지 사용
+### Docker로 소스 빌드
 
-릴리스 워크플로는 `ghcr.io/rldn12134/tokenstats`에 이미지를 게시하도록 구성되어 있습니다. 사용 가능한 태그는 [릴리스 페이지](https://github.com/rldn12134/TokenStats/releases)에서 확인하세요. 현재 빌드 대상은 `linux/amd64`입니다.
-
-`docker-compose.yml`의 `build: .`을 아래 항목으로 바꾸고 나머지는 유지합니다.
-
-```yaml
-image: ghcr.io/rldn12134/tokenstats:latest
-```
+직접 수정한 코드를 실행하려면 소스에서 빌드할 수 있습니다.
 
 ```bash
-docker compose pull
-docker compose up -d
+git clone https://github.com/rldn12134/TokenStats.git
+cd TokenStats
+cp .env.example .env
 ```
 
-운영 환경에서는 `latest` 대신 특정 릴리스 버전 태그를 권장합니다.
+`.env`에 Hub 연결 정보와 관리자 비밀번호를 설정하세요. 저장소의 `docker-compose.yml`은 `build: .`으로 소스를 빌드하도록 되어 있습니다. 이미 `image:`로 바꿨다면 해당 항목을 `build: .`으로 되돌리세요.
+
+```bash
+docker compose up -d --build
+```
 
 ### Node.js로 실행
 
