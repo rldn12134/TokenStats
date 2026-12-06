@@ -4,7 +4,10 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { AccentSwatches } from '@/components/admin/AccentSwatches';
 import { BannerBuilder } from '@/components/admin/BannerBuilder';
 import { bannerPreviewPath } from '@/components/admin/bannerPreview';
-import { filterAdminProjects, parseAdminTab, type AdminProject } from '@/components/admin/adminTabs';
+import { parseAdminTab, type AdminProject } from '@/components/admin/adminTabs';
+import { AdminProjectCard } from '@/components/admin/AdminProjectCard';
+import { filterAdminCards } from '@/components/admin/adminProjects';
+import type { AdminProjectCardData } from '@/shared/types';
 import { SyncStatusBar } from '@/components/admin/SyncStatusBar';
 import { validateIconFile } from '@/components/admin/IconField';
 import { DetailVisibilityFields } from '@/components/admin/DetailVisibilityFields';
@@ -30,6 +33,25 @@ function project(name: string, slug: string, labels: string[]): AdminProject {
   };
 }
 
+const TODAY = '2026-12-04';
+
+function card(overrides: Partial<AdminProjectCardData> = {}): AdminProjectCardData {
+  return {
+    slug: 'app',
+    name: 'App',
+    iconUpdatedAt: null,
+    tokens: 1234,
+    costUsd: 1.5,
+    topModel: null,
+    daily: [{ date: TODAY, tokens: 1234 }],
+    isPublic: false,
+    listed: true,
+    folderCount: 1,
+    folderLabels: ['app'],
+    ...overrides
+  };
+}
+
 describe('관리자 화면', () => {
   it('탭 값을 읽고 모르는 값은 프로젝트 탭으로 돌린다', () => {
     expect(parseAdminTab('projects')).toBe('projects');
@@ -40,14 +62,37 @@ describe('관리자 화면', () => {
     expect(parseAdminTab(['edit'])).toBe('projects');
   });
 
-  it('프로젝트를 이름, 슬러그, 폴더 라벨로 찾는다', () => {
-    const projects = [project('App', 'app', ['app']), project('Stats', 'stats', ['TokenStats', 'token-stats-old'])];
-    expect(filterAdminProjects(projects, 'APP').map((p) => p.slug)).toEqual(['app']);
-    expect(filterAdminProjects(projects, 'old').map((p) => p.slug)).toEqual(['stats']);
-    expect(filterAdminProjects(projects, 'STATS').map((p) => p.slug)).toEqual(['stats']);
-    expect(filterAdminProjects(projects, '')).toEqual(projects);
-    expect(filterAdminProjects(projects, '   ')).toEqual(projects);
-    expect(filterAdminProjects(projects, '없는값')).toEqual([]);
+  it('프로젝트 카드를 이름, 슬러그, 폴더 라벨로 찾는다', () => {
+    const projects = [
+      card({ name: 'App', slug: 'app', folderLabels: ['app'] }),
+      card({ name: 'Stats', slug: 'stats', folderLabels: ['TokenStats', 'token-stats-old'], folderCount: 2 })
+    ];
+    expect(filterAdminCards(projects, 'APP').map((p) => p.slug)).toEqual(['app']);
+    expect(filterAdminCards(projects, 'old').map((p) => p.slug)).toEqual(['stats']);
+    expect(filterAdminCards(projects, 'STATS').map((p) => p.slug)).toEqual(['stats']);
+    expect(filterAdminCards(projects, '')).toBe(projects);
+    expect(filterAdminCards(projects, '   ')).toBe(projects);
+    expect(filterAdminCards(projects, '없는값')).toEqual([]);
+  });
+
+  it('관리자 카드는 관리자 상세로 잇고 공개 상태와 폴더 수를 배지로 보여준다', () => {
+    const render = (overrides: Partial<AdminProjectCardData>) =>
+      renderToStaticMarkup(createElement(AdminProjectCard, { project: card(overrides), todayKey: TODAY, index: 0, intro: false }));
+
+    const hidden = render({ isPublic: true, listed: false, folderCount: 3 });
+    expect(hidden).toContain('href="/admin/p/app"');
+    expect(hidden).toContain('홈에서 숨김');
+    expect(hidden).not.toContain('비공개');
+    expect(hidden).toContain('폴더 3개');
+
+    const priv = render({ isPublic: false, listed: false });
+    expect(priv).toContain('비공개');
+    expect(priv).not.toContain('홈에서 숨김');
+
+    const shown = render({ isPublic: true, listed: true });
+    expect(shown).not.toContain('비공개');
+    expect(shown).not.toContain('홈에서 숨김');
+    expect(shown).toContain('폴더 1개');
   });
 
   it('동기화 상태 줄은 Hub 미설정을 알려준다', () => {

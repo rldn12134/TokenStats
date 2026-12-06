@@ -15,6 +15,7 @@ import {
   getProjectDetail,
   getProjectGroup,
   getProjectSummary,
+  listAdminProjectCards,
   listDiscoveredFolders,
   listProjectGroups,
   updateProjectGroup
@@ -248,6 +249,26 @@ describe('수집 + 저장소', () => {
     expect(listProjectGroups(db, { publicOnly: true, listedOnly: true }).map((g) => g.slug)).toEqual(['a']);
     updateProjectGroup(db, 'b', { isPublic: false });
     expect(getProjectGroup(db, 'b')!.listed).toBe(false); // 비공개로 바꿔도 listed 값은 그대로
+  });
+
+  it('관리자 카드는 비공개 프로젝트까지 토큰 많은 순(같으면 이름순)으로 담는다', () => {
+    createProjectGroup(db, { name: 'Bee', folders: ['other'] });
+    createProjectGroup(db, { name: 'Ant', folders: ['other'], isPublic: true });
+    createProjectGroup(db, { name: 'Stats', folders: ['tokenstats', 'token-stats-old'], isPublic: true });
+    updateProjectGroup(db, 'ant', { listed: false });
+    const cards = listAdminProjectCards(db, TODAY);
+    expect(cards.map((c) => c.slug)).toEqual(['stats', 'ant', 'bee']);
+    expect(cards[0]).toMatchObject({
+      name: 'Stats',
+      tokens: 9000 + 1000 + 500,
+      isPublic: true,
+      listed: true,
+      folderCount: 2,
+      folderLabels: ['token-stats-old', 'TokenStats']
+    });
+    expect(cards[1]).toMatchObject({ isPublic: true, listed: false, folderCount: 1, folderLabels: ['other'] });
+    expect(cards[2]).toMatchObject({ isPublic: false, listed: true });
+    expect(cards[0].daily.at(-1)?.date).toBe(TODAY);
   });
 
   it('토큰 구성, 세션, 관리자 전용 폴더를 포함한 세부 정보를 반환한다', () => {

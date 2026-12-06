@@ -85,6 +85,14 @@ export interface ProjectCardData {
   daily: Pick<DailyPoint, 'date' | 'tokens'>[];
 }
 
+/** 관리자 목록 카드가 그리는 값. 홈 카드 값에 공개 상태와 폴더 정보를 더한다. */
+export type AdminProjectCardData = ProjectCardData & {
+  isPublic: boolean;
+  listed: boolean;
+  folderCount: number;
+  folderLabels: string[];
+};
+
 /** 상위 모델에 들지 못한 모델들을 묶는 이름. */
 export const OTHER_MODEL_LABEL = '기타';
 

@@ -4,11 +4,13 @@ import { normalizeBannerConfig, type BannerConfig } from '@/shared/bannerConfig'
 import { DEFAULT_DETAIL_VISIBILITY, normalizeDetailVisibility, type DetailVisibility } from '@/shared/detailVisibility';
 import { shiftDateKey } from '@/shared/heatmap';
 import { createModelAliasResolver, type ModelAliasResolver } from '@/shared/modelAliases';
+import { toProjectCardData } from '@/shared/projectCard';
 import { canonicalProjectKey, isValidSlug, slugify } from '@/shared/projectKey';
 import { getModelAliasSettings } from '../sync/modelAliasSettings';
 import {
   OTHER_MODEL_LABEL,
   PERIOD_KEYS,
+  type AdminProjectCardData,
   type ClientUsage,
   type DailyPoint,
   type DayDetail,
@@ -234,6 +236,19 @@ export function listAdminProjects(db: Db): AdminProjectInfo[] {
     const summary = buildSummary(db, group, 'allTime', { resolveModel: null });
     return { ...group, allTimeTokens: summary.tokens, allTimeCostUsd: summary.costUsd };
   });
+}
+
+/** 관리자 목록 카드용 데이터. 비공개 프로젝트까지 전체 기간 토큰 많은 순(같으면 이름순)이다. */
+export function listAdminProjectCards(db: Db, todayKey: string): AdminProjectCardData[] {
+  return listProjectGroups(db)
+    .map((group) => ({
+      ...toProjectCardData(getProjectSummary(db, group.slug, 'allTime', { todayKey })!),
+      isPublic: group.isPublic,
+      listed: group.listed,
+      folderCount: group.folders.length,
+      folderLabels: group.folders.map((folder) => folder.label)
+    }))
+    .sort((a, b) => b.tokens - a.tokens || a.name.localeCompare(b.name));
 }
 
 export function getProjectGroup(db: Db, slug: string): ProjectGroupInfo | null {
