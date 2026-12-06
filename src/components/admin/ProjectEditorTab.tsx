@@ -76,7 +76,7 @@ export function ProjectEditorTab({
     const needle = filter.trim().toLowerCase();
     return folders.filter((folder) => {
       if (needle && !folder.key.includes(needle) && !folder.label.toLowerCase().includes(needle)) return false;
-      if (!showAssigned && folder.groupSlug && folder.groupSlug !== editingSlug && !selected.has(folder.key)) return false;
+      if (!showAssigned && folder.projects[0]?.slug && folder.projects[0]?.slug !== editingSlug && !selected.has(folder.key)) return false;
       return true;
     });
   }, [folders, filter, showAssigned, editingSlug, selected]);
@@ -219,7 +219,7 @@ export function ProjectEditorTab({
               </TableRow>
             )}
             {visibleFolders.map((folder) => {
-              const lockedBy = folder.groupSlug && folder.groupSlug !== editingSlug ? folder.groupSlug : null;
+              const lockedBy = folder.projects[0]?.slug && folder.projects[0]?.slug !== editingSlug ? folder.projects[0]?.slug : null;
               return (
                 <TableRow key={folder.key}>
                   <TableCell>
@@ -240,7 +240,7 @@ export function ProjectEditorTab({
                   <TableCell className="text-right tabular-nums">{formatTokens(folder.last30Tokens)}</TableCell>
                   <TableCell className="text-muted-foreground tabular-nums">{folder.lastActiveDate ?? '—'}</TableCell>
                   <TableCell className="text-muted-foreground">
-                    {folder.groupSlug ? <Badge variant="secondary">{folder.groupSlug}</Badge> : '—'}
+                    {folder.projects[0]?.slug ? <Badge variant="secondary">{folder.projects[0]?.slug}</Badge> : '—'}
                   </TableCell>
                 </TableRow>
               );

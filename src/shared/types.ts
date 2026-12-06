@@ -141,13 +141,25 @@ export interface ProjectDetail extends Omit<ProjectSummary, HideableSummaryKey> 
   folders?: FolderRef[];
 }
 
+export interface FolderMove {
+  folder: string;
+  /** 폴더를 가져올 프로젝트의 슬러그. */
+  from: string;
+}
+
+export interface FolderProject {
+  slug: string;
+  name: string;
+}
+
 export interface DiscoveredFolder {
   key: string;
   label: string;
   allTimeTokens: number;
   last30Tokens: number;
   lastActiveDate: string | null;
-  groupSlug: string | null;
+  /** 이 폴더를 가진 프로젝트들 (이름순). */
+  projects: FolderProject[];
 }
 
 export interface ProjectGroupInfo {
@@ -155,6 +167,8 @@ export interface ProjectGroupInfo {
   slug: string;
   name: string;
   isPublic: boolean;
+  /** 홈 목록에 보일지 여부. 공개 프로젝트에만 의미가 있다. */
+  listed: boolean;
   folders: FolderRef[];
   bannerConfig: Partial<import('./bannerConfig').BannerConfig>;
   detailVisibility: import('./detailVisibility').DetailVisibility;

@@ -18,6 +18,7 @@ function project(name: string, slug: string, labels: string[]): AdminProject {
     slug,
     name,
     isPublic: false,
+    listed: true,
     folders: labels.map((label) => ({ key: label.toLowerCase(), label })),
     bannerConfig: {},
     detailVisibility: DEFAULT_DETAIL_VISIBILITY,

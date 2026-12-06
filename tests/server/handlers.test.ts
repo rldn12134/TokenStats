@@ -256,15 +256,31 @@ describe('HTTP 핸들러', () => {
     expect(handleAdminListFolders(db, new Request('http://x/api/admin/folders')).status).toBe(401);
     const ok = handleAdminListFolders(db, new Request('http://x/api/admin/folders', { headers: { cookie: adminCookie() } }));
     expect(ok.status).toBe(200);
-    const conflict = await handleAdminCreateProject(
+  });
+
+  it('옮기면 원래 프로젝트의 폴더가 0개가 될 때 409 would_empty다', async () => {
+    const response = await handleAdminCreateProject(
       db,
       new Request('http://x/api/admin/projects', {
         method: 'POST',
         headers: { cookie: adminCookie() },
-        body: JSON.stringify({ name: 'Other', folders: ['APP'] })
+        body: JSON.stringify({ name: 'Other', folders: ['APP'], moveFrom: [{ folder: 'APP', from: 'app' }] })
       })
     );
-    expect(conflict.status).toBe(409);
+    expect(response.status).toBe(409);
+    expect((await response.json()).error).toBe('would_empty');
+  });
+
+  it('PATCH listed를 반영하고 잘못된 moveFrom은 무시한다', async () => {
+    const request = (body: unknown) =>
+      new Request('http://x/api/admin/projects/app', { method: 'PATCH', headers: { cookie: adminCookie() }, body: JSON.stringify(body) });
+    const hidden = await handleAdminUpdateProject(db, 'app', request({ listed: false }));
+    expect(hidden.status).toBe(200);
+    expect((await hidden.json()).project.listed).toBe(false);
+    for (const moveFrom of [[{ folder: 1 }], 'x']) {
+      const response = await handleAdminUpdateProject(db, 'app', request({ moveFrom }));
+      expect(response.status).toBe(200);
+    }
   });
 
   it('관리자 생성·수정 API가 공개 항목 설정을 저장한다', async () => {

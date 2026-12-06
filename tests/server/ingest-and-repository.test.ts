@@ -13,8 +13,10 @@ import {
   createProjectGroup,
   deleteProjectGroup,
   getProjectDetail,
+  getProjectGroup,
   getProjectSummary,
   listDiscoveredFolders,
+  listProjectGroups,
   updateProjectGroup
 } from '@/server/projects/repository';
 
@@ -159,7 +161,7 @@ describe('수집 + 저장소', () => {
     const main = folders.find((f) => f.key === 'tokenstats');
     expect(main?.label).toBe('TokenStats');
     expect(main?.allTimeTokens).toBe(9500);
-    expect(main?.groupSlug).toBeNull();
+    expect(main?.projects).toEqual([]);
   });
 
   it('여러 폴더를 한 프로젝트로 묶고 모든 기간을 집계한다', () => {
@@ -195,10 +197,57 @@ describe('수집 + 저장소', () => {
     expect(getProjectSummary(db, 'ts', 'allTime', { todayKey: TODAY, now: new Date(NOW) })!.tokens).toBe(10500);
   });
 
-  it('다른 프로젝트에 속한 폴더는 거부한다', () => {
+  it('한 폴더를 여러 프로젝트에 넣을 수 있고 각각 전부 집계한다', () => {
     createProjectGroup(db, { name: 'A', folders: ['tokenstats'] });
-    expect(() => createProjectGroup(db, { name: 'B', folders: ['TokenStats'] })).toThrow(RepositoryError);
+    createProjectGroup(db, { name: 'B', folders: ['TokenStats', 'other'] });
+    expect(getProjectSummary(db, 'a', 'allTime', { todayKey: TODAY, now: new Date(NOW) })!.tokens).toBe(9500);
+    expect(listDiscoveredFolders(db, TODAY).find((f) => f.key === 'tokenstats')?.projects)
+      .toEqual([{ slug: 'a', name: 'A' }, { slug: 'b', name: 'B' }]);
     expect(() => createProjectGroup(db, { name: 'A', folders: ['other'] })).toThrow(/이미 사용 중/);
+  });
+
+  it('moveFrom으로 다른 프로젝트에서 폴더를 옮긴다', () => {
+    createProjectGroup(db, { name: 'A', folders: ['tokenstats', 'other'] });
+    createProjectGroup(db, { name: 'B', folders: ['token-stats-old'], moveFrom: [{ folder: 'TokenStats', from: 'a' }] });
+    // moveFrom은 최종 folders에 든 폴더만 받아들인다. 위 호출은 tokenstats가 folders에 없으므로 무시된다.
+    expect(getProjectGroup(db, 'a')!.folders.map((f) => f.key)).toEqual(['other', 'tokenstats']);
+    updateProjectGroup(db, 'b', { folders: ['token-stats-old', 'tokenstats'], moveFrom: [{ folder: 'tokenstats', from: 'a' }] });
+    expect(getProjectGroup(db, 'a')!.folders.map((f) => f.key)).toEqual(['other']);
+    expect(getProjectGroup(db, 'b')!.folders.map((f) => f.key)).toEqual(['token-stats-old', 'tokenstats']);
+  });
+
+  it('이미 가진 폴더도 moveFrom으로 다른 프로젝트에서 뺄 수 있다', () => {
+    createProjectGroup(db, { name: 'A', folders: ['tokenstats', 'other'] });
+    createProjectGroup(db, { name: 'B', folders: ['tokenstats'] });
+    updateProjectGroup(db, 'b', { folders: ['tokenstats'], moveFrom: [{ folder: 'tokenstats', from: 'a' }] });
+    expect(getProjectGroup(db, 'a')!.folders.map((f) => f.key)).toEqual(['other']);
+  });
+
+  it('moveFrom만 보내도 현재 폴더 기준으로 옮긴다', () => {
+    createProjectGroup(db, { name: 'A', folders: ['tokenstats', 'other'] });
+    createProjectGroup(db, { name: 'B', folders: ['tokenstats'] });
+    updateProjectGroup(db, 'b', { moveFrom: [{ folder: 'tokenstats', from: 'a' }] });
+    expect(getProjectGroup(db, 'a')!.folders.map((f) => f.key)).toEqual(['other']);
+  });
+
+  it('옮겨서 폴더가 0개가 되면 전체를 거절한다', () => {
+    createProjectGroup(db, { name: 'A', folders: ['tokenstats'] });
+    expect(() =>
+      createProjectGroup(db, { name: 'B', folders: ['tokenstats'], moveFrom: [{ folder: 'tokenstats', from: 'a' }] })
+    ).toThrow(expect.objectContaining({ code: 'would_empty', details: [{ project: 'a', folders: ['tokenstats'] }] }));
+    expect(getProjectGroup(db, 'b')).toBeNull();
+    expect(getProjectGroup(db, 'a')!.folders.map((f) => f.key)).toEqual(['tokenstats']);
+  });
+
+  it('listed는 기본으로 켜져 있고 홈 목록은 공개이면서 listed인 것만 고른다', () => {
+    createProjectGroup(db, { name: 'A', folders: ['tokenstats'], isPublic: true });
+    createProjectGroup(db, { name: 'B', folders: ['other'], isPublic: true });
+    createProjectGroup(db, { name: 'C', folders: ['token-stats-old'] });
+    expect(getProjectGroup(db, 'a')!.listed).toBe(true);
+    updateProjectGroup(db, 'b', { listed: false });
+    expect(listProjectGroups(db, { publicOnly: true, listedOnly: true }).map((g) => g.slug)).toEqual(['a']);
+    updateProjectGroup(db, 'b', { isPublic: false });
+    expect(getProjectGroup(db, 'b')!.listed).toBe(false); // 비공개로 바꿔도 listed 값은 그대로
   });
 
   it('토큰 구성, 세션, 관리자 전용 폴더를 포함한 세부 정보를 반환한다', () => {
