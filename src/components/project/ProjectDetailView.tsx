@@ -44,7 +44,8 @@ export function ProjectDetailView({
   initialDate,
   todayKey,
   isAdmin,
-  heroMorphNames = true
+  heroMorphNames = true,
+  forcePublicBadge = false
 }: {
   initial: ProjectDetail;
   initialDay: DayDetail | null;
@@ -53,6 +54,8 @@ export function ProjectDetailView({
   isAdmin: boolean;
   /** 머리말 아이콘과 이름의 전환 이름. 같은 화면에 프로젝트 머리글이 따로 있으면 끈다. */
   heroMorphNames?: boolean;
+  /** 기간을 바꿔 다시 불러온 상세에도 머리말 배지를 공개로 보인다. 관리자 미리보기용. */
+  forcePublicBadge?: boolean;
 }) {
   // 이 컴포넌트는 기간과 날짜가 바뀌어도 그대로 남아 있으므로 진입 연출은 페이지를 열 때 한 번만 재생된다.
   const intro = useIntroPhase();
@@ -155,7 +158,7 @@ export function ProjectDetailView({
   return (
     <div className="space-y-4">
       <div className={cn('transition-opacity', loading && 'opacity-60')}>
-        <ProjectHero detail={detail} todayKey={todayKey} currency={currency} intro={intro} morphNames={heroMorphNames} />
+        <ProjectHero detail={forcePublicBadge ? { ...detail, isPublic: true } : detail} todayKey={todayKey} currency={currency} intro={intro} morphNames={heroMorphNames} />
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">

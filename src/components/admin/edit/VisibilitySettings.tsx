@@ -199,12 +199,13 @@ export function VisibilitySettings({
         <VisibilityEditorContext.Provider value={editor}>
           {/* 방문자는 공개된 페이지만 볼 수 있으므로 머리말 배지는 항상 공개로 보인다. */}
           <ProjectDetailView
-            initial={{ ...detail, isPublic: true }}
+            initial={detail}
             initialDay={day}
             initialDate={date}
             todayKey={todayKey}
             isAdmin={false}
             heroMorphNames={false}
+            forcePublicBadge
           />
         </VisibilityEditorContext.Provider>
       </div>

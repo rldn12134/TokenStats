@@ -12,6 +12,7 @@ import { api, ApiError } from './api';
 import { FolderPicker, FolderTotal, type FolderPickerValue } from './FolderPicker';
 import { selectedTotal } from './folderPicker';
 import { fieldForError, type ProjectErrorField } from './projectErrors';
+import { slugFieldState } from './slugField';
 
 /** 폴더가 없을 때 팝업 안에서 바로 Hub 동기화를 돌리는 안내. 모달 뒤의 동기화 줄은 누를 수 없다. */
 function EmptyFoldersHint({ onSynced }: { onSynced?: () => void }) {
@@ -81,7 +82,8 @@ export function CreateProjectForm({
   const [error, setError] = useState<{ field: ProjectErrorField; message: string } | null>(null);
 
   const total = selectedTotal(folders, value.selected);
-  const canSubmit = name.trim() !== '' && value.selected.length > 0 && !submitting;
+  const slug = slugFieldState(name, customSlug);
+  const canSubmit = name.trim() !== '' && slug.valid && value.selected.length > 0 && !submitting;
   const errorFor = (field: ProjectErrorField) => (error?.field === field ? error.message : undefined);
 
   function changeFolders(next: FolderPickerValue) {
@@ -133,7 +135,7 @@ export function CreateProjectForm({
           <FieldError>{errorFor('name')}</FieldError>
         </div>
         <div className="sm:pt-[22px]">
-          {customSlug === null ? (
+          {!slug.open ? (
             <div className="flex h-9 items-center gap-1.5 text-[13px] text-dim">
               주소
               <code className="rounded-md border border-border bg-panel-2 px-2 py-0.5 text-ink">/{slugify(name) || '…'}</code>
@@ -150,16 +152,21 @@ export function CreateProjectForm({
             <div className="flex h-9 items-center gap-1.5 text-[13px] text-dim sm:w-52">
               <span>/</span>
               <Input
-                value={customSlug}
+                value={customSlug ?? ''}
                 onChange={(event) => setCustomSlug(event.target.value.toLowerCase())}
                 onBlur={() => {
-                  if (customSlug.trim() === '') setCustomSlug(null);
+                  // 이름에서 주소를 만들 수 없으면 비어 있어도 닫지 않는다.
+                  if (customSlug !== null && customSlug.trim() === '' && !slug.needsAddress) setCustomSlug(null);
                 }}
+                placeholder="영문 소문자·숫자·-"
                 aria-label="주소"
-                aria-invalid={errorFor('slug') ? true : undefined}
-                autoFocus
+                aria-invalid={errorFor('slug') || slug.needsAddress ? true : undefined}
+                autoFocus={customSlug !== null}
               />
             </div>
+          )}
+          {slug.open && slug.needsAddress && !errorFor('slug') && (
+            <p className="mt-1.5 text-xs text-dim">이름에서 주소를 만들 수 없습니다. 영문 주소를 입력하세요.</p>
           )}
           <FieldError>{errorFor('slug')}</FieldError>
         </div>

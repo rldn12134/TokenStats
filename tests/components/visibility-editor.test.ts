@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -117,10 +118,16 @@ describe('공개 설정 편집 래퍼', () => {
       updatedAt: null
     } as unknown as ProjectDetail;
     const props = { detail, todayKey: '2026-12-04', currency: 'USD' as const, intro: false };
-    const withNames = renderToStaticMarkup(createElement(ProjectHero, props));
-    const without = renderToStaticMarkup(createElement(ProjectHero, { ...props, morphNames: false }));
-    // 정적 마크업에는 ViewTransition이 흔적을 남기지 않으므로 둘이 같아야 한다.
-    expect(without).toBe(withNames);
+    // 정적 마크업에는 ViewTransition이 흔적을 남기지 않으므로 소스로 확인한다.
+    const hero = readFileSync('src/components/project/ProjectHero.tsx', 'utf8');
+    expect(hero).toMatch(/morphNames\s*=\s*true/);
+    expect(hero).toMatch(/\{morphNames \? \(\s*<ViewTransition name=\{projectIconTransitionName/);
+    expect(hero).toMatch(/\{morphNames \? \(\s*<ViewTransition name=\{projectNameTransitionName/);
+    // 이름 전환은 morphNames 분기 안에만 있다.
+    expect(hero.match(/<ViewTransition/g)).toHaveLength(2);
+    expect(readFileSync('src/components/project/ProjectDetailView.tsx', 'utf8')).toContain('morphNames={heroMorphNames}');
+    expect(readFileSync('src/components/admin/edit/VisibilitySettings.tsx', 'utf8')).toContain('heroMorphNames={false}');
+    expect(renderToStaticMarkup(createElement(ProjectHero, { ...props, morphNames: false }))).toContain('앱');
     const hidden = inEditor({ cost: false, activeTime: false }, createElement(ProjectHero, { ...props, morphNames: false }));
     // 비용 값(부제 없음) 하나와 활성 시간 값·부제 둘
     expect(hidden.match(/data-slot="hidden-value"/g)).toHaveLength(3);

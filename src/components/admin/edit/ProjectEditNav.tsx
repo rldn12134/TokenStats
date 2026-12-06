@@ -45,7 +45,7 @@ export function ProjectEditNav({ slug, active }: { slug: string; active: EditSec
       ref={ref}
       data-slot="project-edit-nav"
       aria-label="프로젝트 수정 메뉴"
-      className="relative flex gap-1 overflow-x-auto lg:flex-col lg:overflow-visible"
+      className="relative -m-1 flex gap-1 overflow-x-auto p-1 lg:flex-col lg:overflow-visible"
       style={{ viewTransitionName: 'admin-project-nav' }}
     >
       <span
