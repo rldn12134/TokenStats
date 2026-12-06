@@ -44,6 +44,26 @@ describe('페이지 전환', () => {
     expect(css).toMatch(/::view-transition-new\(admin-chrome\):only-child \{\s*animation: 250ms [^;]*150ms both view-rise-in;/);
   });
 
+  it('프로젝트 수정 머리글과 메뉴는 고정하고, 메뉴 방향과 섹션 전환 규칙을 갖는다', () => {
+    const css = readFileSync('src/app/globals.css', 'utf8');
+    for (const name of ['admin-project-header', 'admin-project-nav']) {
+      expect(css).toMatch(new RegExp(`::view-transition-group\\(${name}\\) \\{\\s*animation: none;`));
+      expect(css).toMatch(new RegExp(`::view-transition-old\\(${name}\\) \\{\\s*display: none;`));
+      expect(css).toMatch(new RegExp(`::view-transition-new\\(${name}\\) \\{\\s*animation: none;`));
+      expect(css).toMatch(new RegExp(`::view-transition-old\\(${name}\\):only-child \\{\\s*display: block;\\s*animation: 150ms [^;]*view-fade-out;`));
+      expect(css).toMatch(new RegExp(`::view-transition-new\\(${name}\\):only-child \\{\\s*animation: 250ms [^;]*150ms both view-rise-in;`));
+    }
+    for (const s of [
+      '::view-transition-new(.menu-enter-up)',
+      '::view-transition-new(.menu-enter-down)',
+      '::view-transition-old(.menu-exit-up)',
+      '::view-transition-old(.menu-exit-down)',
+      '::view-transition-new(.section-enter)',
+      '::view-transition-old(.section-exit)'
+    ])
+      expect(css).toContain(s);
+  });
+
   it('대화상자는 열릴 때와 닫힐 때 서로 다른 애니메이션을 쓴다', () => {
     const css = readFileSync('src/app/globals.css', 'utf8');
     expect(css).toContain('@keyframes dialog-in');
