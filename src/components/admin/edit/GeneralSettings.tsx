@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState, useTransition } from 'react';
+import { useEffect, useId, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Panel } from '@/components/project/Panel';
 import { Button } from '@/components/ui/button';
@@ -13,8 +13,29 @@ import { FolderPicker, FolderTotal } from '../FolderPicker';
 import { selectedTotal } from '../folderPicker';
 import { IconField } from '../IconField';
 import { fieldForError, type ProjectErrorField } from '../projectErrors';
-import { generalFormFor, generalPatch, isGeneralDirty, type GeneralForm } from './generalForm';
+import { generalFormFor, generalPatch, isGeneralDirty, postSaveOutcome, type GeneralForm } from './generalForm';
 import { SaveBar } from './SaveBar';
+
+const iconErrorKey = (slug: string) => `tokenstats:icon-error:${slug}`;
+
+/** 저장 뒤 새로 고침(또는 주소 이동)으로 폼이 다시 만들어져도 안내가 남도록 한 번만 읽을 값을 맡겨 둔다. */
+function stashIconError(slug: string, message: string) {
+  try {
+    sessionStorage.setItem(iconErrorKey(slug), message);
+  } catch {
+    // 저장소를 쓸 수 없으면 안내만 놓친다.
+  }
+}
+
+function takeIconError(slug: string): string | null {
+  try {
+    const message = sessionStorage.getItem(iconErrorKey(slug));
+    if (message !== null) sessionStorage.removeItem(iconErrorKey(slug));
+    return message;
+  } catch {
+    return null;
+  }
+}
 
 type FieldErrors = Partial<Record<ProjectErrorField, string>>;
 
@@ -28,7 +49,7 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 
 /** 프로젝트 수정 ① 기본 정보. 바뀐 것이 있으면 아래에 저장 막대가 올라온다. */
 export function GeneralSettings({
-  project: initialProject,
+  project,
   folders,
   todayKey
 }: {
@@ -38,14 +59,19 @@ export function GeneralSettings({
 }) {
   const router = useRouter();
   const ids = useId();
-  const [project, setProject] = useState(initialProject);
-  const [form, setForm] = useState<GeneralForm>(() => generalFormFor(initialProject));
+  const [form, setForm] = useState<GeneralForm>(() => generalFormFor(project));
   const [saving, setSaving] = useState(false);
   const [navigating, startNavigation] = useTransition();
   const [errors, setErrors] = useState<FieldErrors>({});
   const [iconError, setIconError] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  // 서버에서 그린 마크업과 맞도록 마운트된 뒤에 읽는다.
+  useEffect(() => {
+    const carried = takeIconError(project.slug);
+    if (carried) setIconError(carried);
+  }, [project.slug]);
 
   const dirty = isGeneralDirty(form, project);
   const pending = saving || navigating;
@@ -89,17 +115,16 @@ export function GeneralSettings({
       failure = err instanceof Error ? err.message : String(err);
     }
 
-    const slugChanged = saved.slug !== project.slug;
-    if (failure && !slugChanged) {
-      // 새로 고치면 폼이 다시 만들어져 오류 문구가 사라지므로, 저장된 값을 기준으로 두고 이미지만 다시 시도하게 한다.
-      setProject(saved);
-      setForm({ ...generalFormFor(saved), icon: form.icon });
-      setIconError(`프로젝트는 저장했지만 대표 이미지를 바꾸지 못했습니다. ${failure}`);
-      setSaving(false);
-      return;
-    }
+    const outcome = postSaveOutcome({
+      patched: Object.keys(patch).length > 0,
+      previousSlug: project.slug,
+      savedSlug: saved.slug,
+      iconFailure: failure
+    });
+    if (outcome.carry) stashIconError(saved.slug, outcome.carry);
+    if (outcome.show) setIconError(outcome.show);
     startNavigation(() => {
-      if (slugChanged) router.replace(`/admin/p/${encodeURIComponent(saved.slug)}`);
+      if (outcome.navigation.kind === 'replace') router.replace(`/admin/p/${encodeURIComponent(outcome.navigation.slug)}`);
       else router.refresh();
     });
     setSaving(false);

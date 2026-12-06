@@ -5,7 +5,7 @@ import { EDIT_SECTIONS, editSectionHref, menuTransitionType, sectionFromSegment 
 import { ProjectEditNav } from '@/components/admin/edit/ProjectEditNav';
 import { GeneralSettings } from '@/components/admin/edit/GeneralSettings';
 import { SaveBar } from '@/components/admin/edit/SaveBar';
-import { deleteConfirmMatches, generalFormFor, generalPatch, isGeneralDirty } from '@/components/admin/edit/generalForm';
+import { deleteConfirmMatches, generalFormFor, generalPatch, isGeneralDirty, postSaveOutcome } from '@/components/admin/edit/generalForm';
 import { DeleteProjectDialog } from '@/components/admin/DeleteProjectDialog';
 import type { ProjectGroupInfo } from '@/shared/types';
 import { withRouter } from '../helpers/router';
@@ -113,6 +113,35 @@ describe('기본 정보 폼', () => {
     expect(deleteConfirmMatches('  Demo ', 'Demo')).toBe(true);
     expect(deleteConfirmMatches('demo', 'Demo')).toBe(false);
     expect(deleteConfirmMatches('', 'Demo')).toBe(false);
+  });
+});
+
+describe('저장 뒤 처리', () => {
+  const base = { patched: true, previousSlug: 'demo', savedSlug: 'demo', iconFailure: null };
+
+  it('주소가 같으면 새로 고치고 바뀌었으면 새 주소로 옮긴다', () => {
+    expect(postSaveOutcome(base).navigation).toEqual({ kind: 'refresh' });
+    expect(postSaveOutcome({ ...base, savedSlug: 'next' }).navigation).toEqual({ kind: 'replace', slug: 'next' });
+  });
+
+  it('이미지가 성공하면 안내가 없다', () => {
+    expect(postSaveOutcome(base)).toMatchObject({ carry: null, show: null });
+  });
+
+  it('프로젝트 값이 바뀌었으면 이미지 실패 안내를 다시 만들어진 폼으로 넘긴다', () => {
+    const message = '프로젝트는 저장했지만 대표 이미지를 바꾸지 못했습니다. 이미지는 512KB 이하여야 합니다';
+    for (const savedSlug of ['demo', 'next']) {
+      const outcome = postSaveOutcome({ ...base, savedSlug, iconFailure: '이미지는 512KB 이하여야 합니다' });
+      expect(outcome.carry).toBe(message);
+      expect(outcome.show).toBeNull();
+      expect(outcome.navigation.kind).toBe(savedSlug === 'demo' ? 'refresh' : 'replace');
+    }
+  });
+
+  it('이미지만 바꾸다 실패하면 폼이 남으므로 바로 보여준다', () => {
+    const outcome = postSaveOutcome({ ...base, patched: false, iconFailure: '실패' });
+    expect(outcome.show).toBe('프로젝트는 저장했지만 대표 이미지를 바꾸지 못했습니다. 실패');
+    expect(outcome.carry).toBeNull();
   });
 });
 
