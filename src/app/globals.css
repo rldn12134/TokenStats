@@ -1,0 +1,352 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: var(--font-figtree), var(--font-pretendard), sans-serif;
+
+  --color-background: #000000;
+  --color-foreground: #f4f6f9;
+  --color-card: #08090b;
+  --color-card-foreground: #f4f6f9;
+  --color-popover: #0e1014;
+  --color-popover-foreground: #f4f6f9;
+  --color-primary: #2f7bff;
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #0e1014;
+  --color-secondary-foreground: #f4f6f9;
+  --color-muted: #0e1014;
+  --color-muted-foreground: #8d939e;
+  --color-accent: #1b1e24;
+  --color-accent-foreground: #f4f6f9;
+  --color-destructive: #fb7185;
+  --color-destructive-foreground: #fff1f2;
+  --color-border: #1b1e24;
+  --color-input: #272b33;
+  --color-ring: #2f7bff;
+
+  --color-canvas: #000000;
+  --color-panel: #08090b;
+  --color-panel-2: #0e1014;
+  --color-edge: #1b1e24;
+  --color-line-strong: #272b33;
+  --color-ink: #f4f6f9;
+  --color-dim: #8d939e;
+  --color-faint: #5f6570;
+  --color-brand: #2f7bff;
+  --color-primary-soft: rgba(47, 123, 255, 0.14);
+  --color-primary-bright: #6aa6ff;
+
+  --animate-fade-up: fade-up 300ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-reveal-mask: reveal-mask 900ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-grow-x: grow-x 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-fade-in: fade-in 250ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  /* 가림막이 가장자리 그라데이션(48px)까지 완전히 빠져나간다. */
+  @keyframes reveal-mask {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(calc(100% + 48px));
+    }
+  }
+
+  @keyframes grow-x {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: none;
+    }
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+
+/* SVG 요소도 자기 상자를 기준으로 커지도록 변형 기준점을 정한다. */
+@utility animate-grow-x {
+  transform-box: fill-box;
+  transform-origin: left;
+}
+
+/*
+ * Tailwind v4는 버튼의 기본 커서를 화살표로 둔다. 누를 수 있는 요소에는 손가락 커서를 보여준다.
+ * 비활성 요소는 빼고, 컴포넌트에서 cursor-* 유틸리티를 주면 그쪽이 이긴다(base 층이 더 낮다).
+ */
+@layer base {
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  input:is([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file']):not(:disabled),
+  label:has(> input:is([type='checkbox'], [type='radio']):not(:disabled), > [role='switch']:not(:disabled)),
+  select:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+}
+
+html {
+  color-scheme: dark;
+  background: var(--color-canvas);
+  /* 스크롤바 자리를 늘 비워 둔다. 짧은 페이지와 긴 페이지를 오갈 때 내용이 옆으로 밀리지 않는다. */
+  scrollbar-gutter: stable;
+  /* 스크롤바는 어두운 손잡이에 투명한 길로 통일한다. 아래 규칙들이 이 두 색을 함께 쓴다. */
+  --scrollbar-thumb: #272b33;
+  --scrollbar-thumb-hover: #3a3f49;
+}
+
+/*
+ * 크롬·사파리는 ::-webkit-scrollbar로 모양을 그린다. 손잡이에 마우스를 올리면 색이 밝아진다.
+ * 크롬은 scrollbar-width나 scrollbar-color가 기본값이 아니면 이 규칙을 통째로 무시하므로,
+ * 표준 속성은 아래의 파이어폭스 전용 블록에만 둔다.
+ */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scrollbar-thumb-hover);
+}
+
+/*
+ * 선택 상자 목록은 Radix가 scrollbar-width: none과 ::-webkit-scrollbar { display: none }으로 스크롤바를 숨긴다.
+ * 페이지와 같은 스크롤바가 보이도록 선택자를 한 단계 더 구체적으로 써서 되돌린다.
+ * 크롬에서는 scrollbar-width가 auto여야 위의 ::-webkit-scrollbar 모양이 적용된다.
+ */
+html [data-radix-select-viewport] {
+  scrollbar-width: auto;
+}
+
+html [data-radix-select-viewport]::-webkit-scrollbar {
+  display: block;
+}
+
+/* 파이어폭스는 ::-webkit-scrollbar를 모르므로 표준 속성으로 얇은 스크롤바와 같은 색을 쓴다. 손잡이 hover 색은 지원하지 않는다. */
+@supports (-moz-appearance: none) {
+  html {
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+  }
+
+  *,
+  html [data-radix-select-viewport] {
+    scrollbar-width: thin;
+  }
+}
+
+/*
+ * 대화상자·선택 상자가 열릴 때 스크롤 잠금 라이브러리가 스크롤바 너비만큼 body에 오른쪽 여백을 더한다.
+ * 위에서 자리를 이미 비워 두었으므로 그 여백이 겹치면 내용이 왼쪽으로 밀린다. 선택자를 한 단계 더 구체적으로 써서 덮는다.
+ */
+html body[data-scroll-locked] {
+  margin-right: 0 !important;
+}
+
+/*
+ * 같은 라이브러리가 body를 overflow: hidden으로 바꾸면 그 값이 화면 전체로 번져 페이지 스크롤바가 사라졌다 다시 생긴다.
+ * 선택 상자만 열려 있을 때는 overflow를 되돌려 스크롤바를 남긴다. 휠·터치 스크롤은 라이브러리가 이벤트로 따로 막는다.
+ * 대화상자가 열려 있으면 되돌리지 않는다. 되돌리면 키보드나 스크롤바 끌기로 뒤쪽 페이지가 움직이기 때문이다.
+ * Radix 대화상자 내용은 aria-modal 없이 role="dialog"와 data-state="open"만 붙이므로 그 두 속성으로 찾는다.
+ * :not(:has(...))가 안쪽 선택자의 구체성을 더해 라이브러리의 body[data-scroll-locked] 규칙보다 우선한다.
+ */
+html body[data-scroll-locked]:not(:has([role='dialog'][data-state='open'])) {
+  overflow: visible !important;
+}
+
+body {
+  /* 화면 위쪽의 파란 빛 번짐. 좁은 화면에서도 상자 끝에서 잘리지 않도록 너비에 하한을 둔다. */
+  background: radial-gradient(ellipse at top, rgba(47, 123, 255, 0.16), transparent 40rem) top center / max(100%, 80rem) 48rem
+    no-repeat;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-brand) 35%, transparent);
+}
+
+/*
+ * 머리글 맨 아래의 이동 진행 막대. 움직이는 것은 transform과 opacity뿐이다.
+ * 동작 줄이기에서는 아래의 전역 규칙이 전환을 꺼서 움직임 없이 나타났다 사라진다.
+ */
+[data-slot='navigation-progress'] {
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: var(--color-primary);
+  box-shadow: 0 0 8px rgba(47, 123, 255, 0.6);
+  pointer-events: none;
+  opacity: 0;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+[data-slot='navigation-progress'][data-state='loading'] {
+  opacity: 1;
+  transform: scaleX(0.85);
+  transition: transform 8s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+[data-slot='navigation-progress'][data-state='done'] {
+  opacity: 0;
+  transform: scaleX(1);
+  transition:
+    transform 200ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    opacity 200ms linear 200ms;
+}
+
+/*
+ * 페이지 전환(View Transitions). 이전 화면이 짧게 사라진 뒤 새 화면이 살짝 올라오며 나타난다.
+ * 지원하지 않는 브라우저에서는 즉시 바뀐다.
+ */
+::view-transition-old(.page-exit) {
+  animation: 150ms cubic-bezier(0.2, 0.7, 0.2, 1) both view-fade-out;
+}
+
+::view-transition-new(.page-enter) {
+  animation: 250ms cubic-bezier(0.2, 0.7, 0.2, 1) 150ms both view-rise-in;
+}
+
+/*
+ * 홈 카드의 대표 이미지와 이름이 상세 머리말로 이어진다.
+ * 새 화면·목록의 그룹이 뒤에 붙어 위에 그려지므로, 가려지지 않게 한 단계 올린다(머리글의 100보다는 아래).
+ */
+::view-transition-group(.morph) {
+  z-index: 1;
+  animation-duration: 400ms;
+  animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* 홈의 기간 전환과 관리자 탭은 같은 자리에서 교차 전환한다. */
+::view-transition-old(.fade-swap),
+::view-transition-old(.tab-swap) {
+  animation: 150ms cubic-bezier(0.2, 0.7, 0.2, 1) both view-fade-out;
+}
+
+::view-transition-new(.fade-swap),
+::view-transition-new(.tab-swap) {
+  animation: 250ms cubic-bezier(0.2, 0.7, 0.2, 1) both view-fade-in;
+}
+
+/* 머리글은 움직이지 않는다. 이전 스냅숏을 숨겨 두 머리글이 겹쳐 보이지 않게 한다. */
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 100;
+}
+
+::view-transition-old(site-header) {
+  display: none;
+}
+
+::view-transition-new(site-header) {
+  animation: none;
+}
+
+/*
+ * 관리자 탭 목록도 머리글처럼 고정한다. 이전 스냅숏에 남은 옛 밑줄이 새 밑줄과 둘로 보이지 않게 하고,
+ * 밑줄 이동은 새 화면의 CSS 전환으로 보인다.
+ */
+::view-transition-group(admin-tabs) {
+  animation: none;
+}
+
+::view-transition-old(admin-tabs) {
+  display: none;
+}
+
+::view-transition-new(admin-tabs) {
+  animation: none;
+}
+
+/* 관리자 화면에 들어오거나 나갈 때(한쪽 화면에만 있을 때)는 페이지 전환과 같은 시간으로 함께 사라지고 나타난다. */
+::view-transition-old(admin-tabs):only-child {
+  display: block;
+  animation: 150ms cubic-bezier(0.2, 0.7, 0.2, 1) both view-fade-out;
+}
+
+::view-transition-new(admin-tabs):only-child {
+  animation: 250ms cubic-bezier(0.2, 0.7, 0.2, 1) 150ms both view-rise-in;
+}
+
+/* 전환 중에도 클릭이 페이지에 전달되게 한다. */
+::view-transition {
+  pointer-events: none;
+}
+
+@keyframes view-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes view-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes view-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  /* 애니메이션이 꺼지면 가림막이 내용을 덮은 채 남으므로 숨긴다. */
+  [data-slot='reveal-mask'] {
+    display: none;
+  }
+
+  /* 전환 의사 요소는 위 선택자에 잡히지 않으므로 시간을 0으로 만들어 즉시 바꾼다. */
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}

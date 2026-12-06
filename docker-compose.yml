@@ -1,0 +1,21 @@
+services:
+  tokenstats:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      HUB_URL: ${HUB_URL:-http://host.docker.internal:17321}
+      HUB_SECRET: ${HUB_SECRET:-}
+      HUB_POLL_INTERVAL_MS: ${HUB_POLL_INTERVAL_MS:-60000}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD}
+      SESSION_SECRET: ${SESSION_SECRET:-}
+      STATS_TIMEZONE: ${STATS_TIMEZONE:-UTC}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - tokenstats-data:/data
+
+volumes:
+  tokenstats-data:
