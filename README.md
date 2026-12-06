@@ -28,9 +28,94 @@
 
 ## TokenStats 소개
 
-[Token Monitor](https://github.com/Javis603/token-monitor)가 수집한 데이터를 바탕으로 프로젝트별 AI 사용 통계를 보여주고, README에 넣을 수 있는 배너를 만들어주는 서비스입니다.
+[Token Monitor](https://github.com/Javis603/token-monitor)의 AI 사용 기록을 프로젝트별 통계와 README용 SVG 배너로 보여주는 서비스입니다.
 
-Token Monitor는 여러 기기의 사용량을 Hub를 통해 동기화합니다.<br>
-TokenStats는 Hub에 모인 폴더별 데이터를 수집해 저장합니다.
-관리자는 폴더를 묶어 프로젝트를 만들 수 있고,
-각 프로젝트에는 꾸밀 수 있는 SVG 배너와 상세 페이지가 제공됩니다.
+- 여러 기기와 폴더의 사용량을 하나의 프로젝트로 묶습니다.
+- 토큰·비용·활동 시간과 모델별 사용량을 확인합니다.
+- 배너 디자인과 상세 페이지의 공개 항목을 설정합니다.
+
+## 시작하기
+
+**준비:** Docker와 Docker Compose, 사용량이 동기화된 Token Monitor Hub가 필요합니다. Hub는 [별도로 설치](https://github.com/Javis603/token-monitor)하세요.
+
+### 1. 저장소 준비
+
+```bash
+git clone https://github.com/rldn12134/TokenStats.git
+cd TokenStats
+cp .env.example .env
+```
+
+### 2. Hub와 관리자 설정
+
+`.env`에서 다음 값을 설정하세요.
+
+- `HUB_URL`: 컨테이너에서 접근할 수 있는 Hub 주소
+- `HUB_SECRET`: Hub의 인증 시크릿. 인증을 쓰지 않으면 비워 둡니다.
+- `ADMIN_PASSWORD`: 관리자 로그인 비밀번호
+
+> Hub가 호스트에서 실행 중이면 `http://host.docker.internal:17321`을 사용하세요. Docker 안의 `localhost`는 호스트가 아닙니다.
+
+### 3. 실행
+
+```bash
+docker compose up -d --build
+```
+
+[관리자 화면](http://localhost:3000/admin)에 접속해 설정한 비밀번호로 로그인하세요.
+
+다른 실행 방법은 [상세 가이드](docs/guide.md#설치와-실행), 외부 공개 전 설정은 [공개 설정](docs/guide.md#공개-설정)을 참고하세요.
+
+## 프로젝트 만들기
+
+스크린샷은 예시 데이터입니다.
+
+### 1. 동기화 확인
+
+**지금 동기화**를 누릅니다. 결과가 **성공**이면 **새 프로젝트**를 누르세요.
+
+![동기화 성공 상태와 새 프로젝트 버튼](docs/images/project-create-01-sync.png)
+
+### 2. 폴더 선택 후 저장
+
+1. 이름과 슬러그(URL에 쓰일 이름)를 입력합니다.
+2. 같은 프로젝트에 속하는 폴더를 선택합니다.
+3. 상세 페이지를 공유하려면 **세부 정보 공개**를 켭니다.
+4. **프로젝트 만들기**를 누릅니다.
+
+![이름·슬러그를 입력하고 두 폴더를 선택한 화면](docs/images/project-create-02-settings.png)
+
+### 3. 프로젝트 확인
+
+**프로젝트** 탭에서 생성 결과를 확인하세요. **보기**로 상세 페이지를, **배너**로 배너 생성기를 엽니다.
+
+![생성된 프로젝트와 보기·배너·수정 버튼](docs/images/project-create-03-result.png)
+
+> **배너는 상세 페이지 공개 여부와 관계없이 공개됩니다.** 항목 숨김은 접근 제한이 아닙니다. 민감한 통계는 등록하지 마세요. [공개 범위 자세히 보기](docs/guide.md#공개-설정)
+
+## README에 배너 넣기
+
+**배너** 탭에서 디자인을 고른 뒤 **Markdown** 코드를 복사해 README에 붙여 넣으세요.
+
+예시의 서버 주소와 `my-project`를 본인의 주소와 슬러그로 바꾸세요.
+
+```markdown
+[![프로젝트 AI 사용 통계](https://stats.example.com/embed/my-project.svg)](https://stats.example.com/p/my-project)
+```
+
+GitHub에서 보이려면 외부 접속이 가능한 HTTPS 주소가 필요합니다. `PUBLIC_BASE_URL`에 해당 주소를 설정하세요.
+
+## 상세 가이드
+
+- [Node.js 실행 · 배포 이미지](docs/guide.md#설치와-실행)
+- [환경 변수](docs/guide.md#환경-변수) · [배너 옵션](docs/guide.md#배너-설정)
+- [공개 설정](docs/guide.md#공개-설정) · [운영과 백업](docs/guide.md#운영과-백업)
+- [문제 해결](docs/guide.md#문제-해결) · [개발](docs/guide.md#개발)
+
+## 라이선스
+
+[MIT](LICENSE) 라이선스로 배포됩니다.
+
+## 관련 프로젝트
+
+- [Token Monitor](https://github.com/Javis603/token-monitor): AI 사용량 수집과 여러 기기 간 Hub 동기화를 담당합니다.
