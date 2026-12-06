@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { VisibilitySettings } from '@/components/admin/edit/VisibilitySettings';
+import { ActivityPanel } from '@/components/project/ActivityPanel';
 import { DayBreakdownPanel } from '@/components/project/DayBreakdownPanel';
 import { ProjectHero } from '@/components/project/ProjectHero';
 import { SessionTable } from '@/components/project/SessionTable';
@@ -165,6 +166,20 @@ describe('공개 설정 편집 래퍼', () => {
     expect(html).toMatch(/data-slot="hidden-value"[^>]*>5</);
     expect(html).toContain('data-slot="day-visibility-item"');
     expect(html).toMatch(/aria-pressed="false"/);
+  });
+
+  it('하루 상세를 끄면 미리보기의 잔디 안내 문구도 숨김 표시한다', () => {
+    const panel = createElement(ActivityPanel, {
+      daily: [{ date: '2026-12-01', tokens: 10 }],
+      todayKey: '2026-12-04',
+      mode: '2d',
+      onModeChange() {},
+      selectedDate: '2026-12-01',
+      onSelectDate() {},
+      intro: false
+    });
+    expect(inEditor({ dayDetail: false }, panel)).toMatch(/data-slot="hidden-value"[^>]*>날짜를 누르면/);
+    expect(inEditor({}, panel)).not.toContain('data-slot="hidden-value"');
   });
 
   it('머리말은 이름 전환을 끌 수 있다', () => {

@@ -156,7 +156,7 @@ export function DayVisibilityItem({ section, children }: { section: DaySubSectio
   const label = DETAIL_SECTION_LABELS[section].replace(/^하루 상세 · /, '');
 
   return (
-    <div data-slot="day-visibility-item" className="relative min-w-0">
+    <div data-slot="day-visibility-item" className="relative flow-root min-w-0">
       {/* 각 부분의 작은 제목 줄 오른쪽에 겹쳐 두어 위아래 간격을 늘리지 않는다. */}
       <div className="absolute top-3 right-0 z-10 flex items-center gap-2 text-xs text-dim">
         {!parentOn && <span>{DETAIL_SECTION_LABELS[parent]} 패널이 꺼져 있어 숨겨짐</span>}

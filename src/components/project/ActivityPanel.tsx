@@ -5,6 +5,7 @@ import { SegmentedControl } from '@/components/ui/segmented';
 import { CONTRIBUTION_COLORS } from '@/shared/contribution';
 import type { DailyPoint } from '@/shared/types';
 import { Panel } from './Panel';
+import { Concealed } from './visibilityEditor';
 
 type HeatmapMode = '2d' | '3d';
 
@@ -47,7 +48,13 @@ export function ActivityPanel({
         intro={intro}
       />
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-        {onSelectDate ? <span>날짜를 누르면 아래에 그날 상세가 열립니다</span> : <span />}
+        {onSelectDate ? (
+          <span>
+            <Concealed section="dayDetail">날짜를 누르면 아래에 그날 상세가 열립니다</Concealed>
+          </span>
+        ) : (
+          <span />
+        )}
         <span className="flex items-center gap-1" aria-hidden="true">
           적음
           {CONTRIBUTION_COLORS.map((color) => (
