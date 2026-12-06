@@ -6,7 +6,7 @@ import { ProjectIcon } from '@/components/ProjectIcon';
 import { cn } from '@/lib/utils';
 import { activeDayCount } from '@/shared/contribution';
 import { formatCost, formatTokens } from '@/shared/formatters';
-import { projectIconTransitionName, projectNameTransitionName } from '@/shared/transitionNames';
+import { PROJECT_MORPH_TRANSITION, projectIconTransitionName, projectNameTransitionName } from '@/shared/transitionNames';
 import type { ProjectCardData } from '@/shared/types';
 
 function Stat({ label, children }: { label: string; children: ReactNode }) {
@@ -40,6 +40,7 @@ export function ProjectCard({
   return (
     <AppLink
       href={href}
+      transitionTypes={[PROJECT_MORPH_TRANSITION]}
       data-slot="project-card"
       className={cn(
         'flex h-full flex-col rounded-[14px] border border-border bg-panel p-5 outline-none transition-[translate,border-color] duration-150 hover:-translate-y-0.5 hover:border-line-strong focus-visible:ring-[3px] focus-visible:ring-ring/50',
@@ -53,7 +54,7 @@ export function ProjectCard({
         </ViewTransition>
         <div className="min-w-0">
           {/* 두 화면의 이름 상자가 글자 너비에 맞아야 이어지는 동안 찌그러지지 않는다. */}
-          <ViewTransition name={projectNameTransitionName(project.slug)} share="morph" default="none">
+          <ViewTransition name={projectNameTransitionName(project.slug)} share="morph morph-text" default="none">
             <h2 className="w-fit max-w-full truncate text-base font-semibold">{project.name}</h2>
           </ViewTransition>
           <div className="truncate text-xs text-faint">/{project.slug}</div>

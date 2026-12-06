@@ -51,8 +51,10 @@ describe('페이지 전환', () => {
       expect(css).toMatch(new RegExp(`::view-transition-old\\(${name}\\) \\{\\s*display: none;`));
       expect(css).toMatch(new RegExp(`::view-transition-new\\(${name}\\) \\{\\s*animation: none;`));
       expect(css).toMatch(new RegExp(`::view-transition-old\\(${name}\\):only-child \\{\\s*display: block;\\s*animation: 150ms [^;]*view-fade-out;`));
-      expect(css).toMatch(new RegExp(`::view-transition-new\\(${name}\\):only-child \\{\\s*animation: 250ms [^;]*150ms both view-rise-in;`));
     }
+    // 머리글 안의 아이콘·이름은 제자리로 이어지므로, 머리글의 나머지(주소·배지·목록 링크)는 미끄러지지 않고 페이드만 한다.
+    expect(css).toMatch(/::view-transition-new\(admin-project-header\):only-child \{\s*animation: 200ms [^;]*200ms both view-fade-in;/);
+    expect(css).toMatch(/::view-transition-new\(admin-project-nav\):only-child \{\s*animation: 250ms [^;]*150ms both view-rise-in;/);
     for (const s of [
       '::view-transition-new(.menu-enter-up)',
       '::view-transition-new(.menu-enter-down)',
@@ -81,6 +83,31 @@ describe('페이지 전환', () => {
     expect(css).toContain('--animate-reveal-mask: reveal-mask 900ms cubic-bezier(0.2, 0.7, 0.2, 1) both;');
     expect(css).not.toMatch(/@keyframes (cell-in|reveal-x)/);
     expect(css).not.toMatch(/cell-in|reveal-x/);
+  });
+
+  it('아이콘·이름이 이어지는 이동에서는 새 화면이 미끄러지지 않고 페이드만 하며, 이어짐은 끝에서 오래 기어가지 않는다', () => {
+    const css = readFileSync('src/app/globals.css', 'utf8');
+    // 새 화면은 이어짐(400ms)이 끝날 때 함께 다 나타나도록 늦게 시작한다. 움직이는 이름이 아직 오지 않은 주소 위를 지나가지 않게 한다.
+    expect(css).toMatch(/::view-transition-new\(\.page-fade-enter\) \{\s*animation: 200ms [^;]*200ms both view-fade-in;/);
+    const morph = css.match(/::view-transition-group\(\.morph\) \{[^}]*\}/)?.[0] ?? '';
+    expect(morph).not.toContain('cubic-bezier(0.2, 0.7, 0.2, 1)');
+    expect(readFileSync('src/components/motion/PageTransition.tsx', 'utf8')).toMatch(/\[PROJECT_MORPH_TRANSITION\]: 'page-fade-enter'/);
+    expect(readFileSync('src/shared/transitionNames.ts', 'utf8')).toContain("PROJECT_MORPH_TRANSITION = 'project-morph'");
+    for (const file of ['src/components/home/ProjectCard.tsx', 'src/components/admin/edit/ProjectEditShell.tsx']) {
+      expect(readFileSync(file, 'utf8'), file).toMatch(/transitionTypes=\{\[PROJECT_MORPH_TRANSITION\]\}/);
+    }
+  });
+
+  it('이름 이어짐은 글자를 늘이지 않고 비율대로 키우며, 옛 글자와 새 글자를 초반에 바꿔 겹쳐 흐리지 않는다', () => {
+    const css = readFileSync('src/app/globals.css', 'utf8');
+    expect(css).toMatch(/::view-transition-old\(\.morph-text\),\s*::view-transition-new\(\.morph-text\) \{[^}]*height: 100%;[^}]*width: auto;/);
+    expect(css).toMatch(/::view-transition-old\(\.morph-text\) \{\s*animation: 160ms [^;]*both view-fade-out;/);
+    expect(css).toMatch(/::view-transition-new\(\.morph-text\) \{\s*animation: 240ms [^;]*both view-fade-in;/);
+    for (const file of ['src/components/home/ProjectCard.tsx', 'src/components/admin/edit/ProjectEditShell.tsx', 'src/components/project/ProjectHero.tsx']) {
+      const src = readFileSync(file, 'utf8');
+      expect(src, file).toMatch(/name=\{projectNameTransitionName\([^)]*\)\} share="morph morph-text"/);
+      expect(src, file).toMatch(/name=\{projectIconTransitionName\([^)]*\)\} share="morph"/);
+    }
   });
 
   it('페이지 전환 감싸기는 내용을 그대로 렌더링한다', () => {

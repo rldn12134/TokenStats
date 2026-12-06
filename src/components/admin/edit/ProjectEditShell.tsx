@@ -5,7 +5,7 @@ import { ViewTransition, type ReactNode } from 'react';
 import { ProjectVisibilityBadge } from '@/components/admin/ProjectVisibilityBadge';
 import { AppLink } from '@/components/nav/AppLink';
 import { ProjectIcon } from '@/components/ProjectIcon';
-import { projectIconTransitionName, projectNameTransitionName } from '@/shared/transitionNames';
+import { projectIconTransitionName, projectNameTransitionName, PROJECT_MORPH_TRANSITION } from '@/shared/transitionNames';
 import type { ProjectGroupInfo } from '@/shared/types';
 import { ProjectEditNav } from './ProjectEditNav';
 import { sectionFromSegment } from './editSections';
@@ -21,7 +21,7 @@ export function ProjectEditShell({ project, children }: { project: ProjectGroupI
         className="space-y-4"
         style={{ viewTransitionName: 'admin-project-header' }}
       >
-        <AppLink href="/admin" className="inline-block text-sm text-muted-foreground transition-colors hover:text-foreground">
+        <AppLink href="/admin" transitionTypes={[PROJECT_MORPH_TRANSITION]} className="inline-block text-sm text-muted-foreground transition-colors hover:text-foreground">
           ← 프로젝트 목록
         </AppLink>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
@@ -30,7 +30,7 @@ export function ProjectEditShell({ project, children }: { project: ProjectGroupI
           </ViewTransition>
           <div className="min-w-0 flex-1">
             {/* 두 화면의 이름 상자가 글자 너비에 맞아야 이어지는 동안 찌그러지지 않는다. */}
-            <ViewTransition name={projectNameTransitionName(project.slug)} share="morph" default="none">
+            <ViewTransition name={projectNameTransitionName(project.slug)} share="morph morph-text" default="none">
               <h1 className="w-fit max-w-full truncate text-[26px] leading-[1.2] font-bold tracking-[-0.02em]">{project.name}</h1>
             </ViewTransition>
             <div className="mt-1 flex flex-wrap items-center gap-2 text-[12.5px] text-faint">

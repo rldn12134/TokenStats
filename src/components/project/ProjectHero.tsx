@@ -65,7 +65,7 @@ export function ProjectHero({
         <div className="min-w-0">
           {/* 두 화면의 이름 상자가 글자 너비에 맞아야 이어지는 동안 찌그러지지 않는다. */}
           {morphNames ? (
-            <ViewTransition name={projectNameTransitionName(detail.slug)} share="morph" default="none">
+            <ViewTransition name={projectNameTransitionName(detail.slug)} share="morph morph-text" default="none">
               {name}
             </ViewTransition>
           ) : (

@@ -300,7 +300,35 @@ body {
 ::view-transition-group(.morph) {
   z-index: 1;
   animation-duration: 400ms;
-  animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+  /* 감속이 너무 강하면 마지막 0.2초 가까이 1px씩 기어가 끝이 늘어진다. 고르게 가속·감속한다. */
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/*
+ * 아이콘·이름이 이어지는 이동: 새 화면은 제자리에서 페이드만 한다(PageTransition 참고).
+ * 이어짐(400ms)이 끝날 때 함께 다 나타나서, 움직이는 이름이 아직 흐린 주소 위를 지나가지 않는다.
+ */
+::view-transition-new(.page-fade-enter) {
+  animation: 200ms cubic-bezier(0.2, 0.7, 0.2, 1) 200ms both view-fade-in;
+}
+
+/*
+ * 이름은 카드(16px)와 머리말(26px)의 상자 비율이 달라서 기본처럼 상자에 꽉 채우면 글자가 늘어나고,
+ * 옛·새 글자가 끝까지 겹쳐 흐리다가 도착할 때 갑자기 또렷해진다. 높이에 맞춰 비율대로 키우고(왼쪽 정렬),
+ * 옛 글자에서 새 글자로의 교차를 초반에 끝낸다.
+ */
+::view-transition-old(.morph-text),
+::view-transition-new(.morph-text) {
+  height: 100%;
+  width: auto;
+}
+
+::view-transition-old(.morph-text) {
+  animation: 160ms ease-out both view-fade-out;
+}
+
+::view-transition-new(.morph-text) {
+  animation: 240ms ease-out both view-fade-in;
 }
 
 /* 홈의 기간 전환과 관리자 검색 결과는 같은 자리에서 교차 전환한다. */
@@ -367,8 +395,9 @@ body {
   animation: 150ms cubic-bezier(0.2, 0.7, 0.2, 1) both view-fade-out;
 }
 
+/* 머리글 안의 아이콘·이름은 카드에서 제자리로 이어지므로, 나머지(주소·배지·목록 링크)는 미끄러지지 않고 페이드만 한다. */
 ::view-transition-new(admin-project-header):only-child {
-  animation: 250ms cubic-bezier(0.2, 0.7, 0.2, 1) 150ms both view-rise-in;
+  animation: 200ms cubic-bezier(0.2, 0.7, 0.2, 1) 200ms both view-fade-in;
 }
 
 /* 프로젝트 수정 메뉴도 공통 머리처럼 고정한다. 수정 화면에 들어오고 나갈 때만 함께 사라지고 나타난다. */
