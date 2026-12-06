@@ -99,9 +99,11 @@ export function Concealed({ section, block = false, children }: { section: Detai
       <div
         data-slot="hidden-value-overlay"
         aria-hidden
-        className="pointer-events-none absolute -inset-1 grid place-items-center overflow-hidden rounded-[10px] border border-dashed border-line-strong"
+        className="@container pointer-events-none absolute -inset-1 flex items-center justify-center gap-1.5 overflow-hidden rounded-[10px] border border-dashed border-line-strong px-2 text-dim"
       >
-        <span className="truncate px-2 text-xs text-dim">{HIDDEN_TEXT}</span>
+        {/* 화폐 선택처럼 좁은 곳에서는 글자가 덮개 밖으로 넘치므로 아이콘만 보이고, 글자는 title로 남긴다. */}
+        <EyeOff className="size-3.5 shrink-0" aria-hidden />
+        <span className="hidden min-w-0 truncate text-xs @min-[9rem]:block">{HIDDEN_TEXT}</span>
       </div>
     </div>
   );

@@ -81,6 +81,18 @@ describe('공개 설정 편집 래퍼', () => {
       /<span data-slot="hidden-value"[^>]*title="공개 페이지에서 숨겨짐"[^>]*>\$1\.00<\/span>/
     );
     expect(inEditor({ cost: true }, createElement(Concealed, { section: 'cost' }, '$1.00'))).toBe('$1.00');
+  });
+
+  it('좁은 블록(화폐 선택 등)에서는 숨김 안내 글자가 덮개 밖으로 넘치지 않고 아이콘만 남는다', () => {
+    const html = inEditor({ cost: false }, createElement(Concealed, { section: 'cost', block: true }, 'USD'));
+    const overlay = html.match(/<div data-slot="hidden-value-overlay"[^>]*>[\s\S]*<\/div>/)?.[0] ?? '';
+    // 덮개 너비를 기준으로 글자를 보일지 정한다.
+    expect(overlay).toMatch(/class="[^"]*@container/);
+    // 아이콘은 항상 보이고, 글자는 덮개가 충분히 넓을 때만 보인다.
+    expect(overlay).toMatch(/<svg[^>]*lucide-eye-off/);
+    expect(overlay).toMatch(/<span class="[^"]*hidden[^"]*@min-\[9rem\]:block[^"]*"[^>]*>공개 페이지에서 숨겨짐<\/span>/);
+    // 넓은 덮개에서도 글자가 덮개보다 넓어지지 않는다.
+    expect(overlay).toMatch(/<span class="[^"]*min-w-0[^"]*truncate/);
     expect(inEditor({ models: false }, createElement(Concealed, { section: 'models', block: true }, '목록'))).toMatch(
       /^<div data-slot="hidden-value"/
     );
