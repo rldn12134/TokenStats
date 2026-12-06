@@ -59,7 +59,10 @@ export function BannerBuilder({
   publicBaseUrl: string;
   onSaved: () => Promise<void> | void;
 }) {
-  const savedConfig = useMemo(() => normalizeBannerConfig(project.bannerConfig), [project]);
+  // 새로 고침마다 project 객체가 바뀌므로, 저장된 설정 내용이 달라질 때만 다시 계산한다.
+  const savedKey = JSON.stringify(project.bannerConfig ?? null);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const savedConfig = useMemo(() => normalizeBannerConfig(project.bannerConfig), [savedKey]);
   const [config, setConfig] = useState<BannerConfig>(savedConfig);
   const [previewSrc, setPreviewSrc] = useState<string | null>(null);
   const [previewFailed, setPreviewFailed] = useState(false);

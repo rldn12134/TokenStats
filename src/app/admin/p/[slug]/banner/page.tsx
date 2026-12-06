@@ -16,7 +16,6 @@ export default async function ProjectBannerPage({ params }: { params: Promise<{ 
   return (
     <EditSectionTransition>
       <BannerSection
-        key={group.updatedAt}
         project={group}
         publicBaseUrl={process.env.PUBLIC_BASE_URL?.replace(/\/+$/, '') ?? ''}
       />
