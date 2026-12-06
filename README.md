@@ -125,6 +125,7 @@ GitHub에서 보이려면 외부 접속이 가능한 HTTPS 주소가 필요합�
 
 [MIT](LICENSE) 라이선스로 배포됩니다.
 
-## 관련 프로젝트
+## 관련 · 참고 프로젝트
 
-- [Token Monitor](https://github.com/Javis603/token-monitor): AI 사용량 수집과 여러 기기 간 Hub 동기화를 담당합니다.
+- [token-monitor](https://github.com/Javis603/token-monitor)
+- [tokscale](https://github.com/junhoyeo/tokscale)
