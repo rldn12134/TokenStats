@@ -54,22 +54,27 @@ function cellProps(
   onHover: (cell: ContributionCell, event: MouseEvent<SVGElement>) => void,
   onLeave: () => void
 ) {
-  return {
+  const base = {
     'data-date': cell.date,
     'data-level': cell.level,
+    'aria-label': `${formatDayTitle(cell.date)} · ${formatTokens(cell.tokens)} 토큰`,
+    onMouseEnter: (event: MouseEvent<SVGElement>) => onHover(cell, event),
+    onMouseLeave: onLeave
+  };
+  // 날짜를 고를 수 없으면 버튼으로 알리지 않는다. 칸 안내(hover)는 그대로 둔다.
+  if (!onSelect) return { ...base, role: 'img' };
+  return {
+    ...base,
     role: 'button',
     tabIndex: 0,
-    'aria-label': `${formatDayTitle(cell.date)} · ${formatTokens(cell.tokens)} 토큰`,
     'aria-pressed': selected,
-    onClick: () => onSelect?.(cell.date),
+    onClick: () => onSelect(cell.date),
     onKeyDown: (event: KeyboardEvent) => {
       if (event.key !== 'Enter' && event.key !== ' ') return;
       // Space가 페이지를 스크롤하지 않게 막는다.
       event.preventDefault();
-      onSelect?.(cell.date);
-    },
-    onMouseEnter: (event: MouseEvent<SVGElement>) => onHover(cell, event),
-    onMouseLeave: onLeave
+      onSelect(cell.date);
+    }
   };
 }
 

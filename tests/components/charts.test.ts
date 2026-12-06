@@ -41,7 +41,7 @@ function barTop(html: string, date: string): number {
 
 describe('ContributionGraph', () => {
   it('2D 잔디는 지나간 날마다 선택 가능한 칸을 그리고 선택 칸을 하나 표시한다', () => {
-    const html = render(ContributionGraph, { daily, todayKey: TODAY, mode: '2d', selectedDate: '2026-12-01' });
+    const html = render(ContributionGraph, { daily, todayKey: TODAY, mode: '2d', selectedDate: '2026-12-01', onSelectDate: () => {} });
 
     expect(html.match(/data-date="/g)).toHaveLength(pastCells);
     expect(html.match(/role="button"/g)).toHaveLength(pastCells);
@@ -63,7 +63,7 @@ describe('ContributionGraph', () => {
   });
 
   it('3D 잔디는 칸마다 면 세 개를 그린다', () => {
-    const html = render(ContributionGraph, { daily, todayKey: TODAY, mode: '3d', selectedDate: '2026-12-01' });
+    const html = render(ContributionGraph, { daily, todayKey: TODAY, mode: '3d', selectedDate: '2026-12-01', onSelectDate: () => {} });
 
     expect(html.match(/<g data-date="/g)).toHaveLength(pastCells);
     const groups = [...html.matchAll(/<g data-date="[^"]+"[^>]*>(.*?)<\/g>/g)];

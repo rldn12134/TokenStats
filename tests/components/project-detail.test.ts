@@ -323,4 +323,23 @@ describe('프로젝트 상세', () => {
       expect(renderView({ ...tokensOnly, ...panel })).toContain(wrapper);
     }
   });
+  it('하루 상세가 꺼진 공개 상세는 하루 상세 패널과 안내 문구 없이 잔디만 그린다', () => {
+    const points: DailyPoint[] = [{ date: TODAY, tokens: 500 }];
+    const renderView = (initial: ProjectDetail) =>
+      render(ProjectDetailView, { initial, initialDay: null, initialDate: TODAY, todayKey: TODAY, isAdmin: false });
+
+    const hidden = renderView({ ...tokensOnly, daily: points, dayDetail: false });
+    expect(hidden).toContain('aria-label="일별 토큰 사용량"');
+    expect(hidden).toContain('적음');
+    expect(hidden).not.toContain('날짜를 누르면');
+    expect(hidden).not.toContain('선택한 날');
+    // 누를 수 없는 칸은 버튼으로 알리지 않는다(손가락 커서, 탭 이동도 없음). 칸 안내 문구는 남는다.
+    expect(hidden).not.toMatch(/data-date="[^"]*"[^>]*role="button"|role="button"[^>]*data-date=/);
+    expect(hidden).toContain('500 토큰');
+
+    const shown = renderView({ ...tokensOnly, daily: points });
+    expect(shown).toContain('날짜를 누르면');
+    expect(shown).toContain('선택한 날');
+    expect(shown).toMatch(/role="button"/);
+  });
 });

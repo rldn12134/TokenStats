@@ -153,6 +153,8 @@ export function ProjectDetailView({
   const chartIntro = intro && !periodChanged;
   const { tokenComponents: components, models, clients } = detail;
   // 아래쪽 패널이 모두 가려지면 묶음도 두지 않는다. 빈 묶음은 위아래 간격만 남긴다.
+  // 공개 응답에서 잔디만 공개하고 하루 상세를 숨긴 경우에는 날짜를 고를 수 없다.
+  const dayDetailShown = detail.dayDetail !== false;
   const hasLowerPanels = Boolean(detail.modelTrend || components || models || clients || detail.recentSessions);
 
   return (
@@ -191,19 +193,21 @@ export function ProjectDetailView({
             mode={heatmapMode}
             onModeChange={changeMode}
             selectedDate={selectedDate}
-            onSelectDate={selectDate}
+            onSelectDate={dayDetailShown ? selectDate : undefined}
             intro={intro && !modeChanged}
           />
 
-          <DayBreakdownPanel
-            day={day}
-            date={selectedDate}
-            loading={dayLoading}
-            currency={currency}
-            isAdmin={isAdmin}
-            error={dayError}
-            onRetry={() => selectDate(selectedDate)}
-          />
+          {dayDetailShown && (
+            <DayBreakdownPanel
+              day={day}
+              date={selectedDate}
+              loading={dayLoading}
+              currency={currency}
+              isAdmin={isAdmin}
+              error={dayError}
+              onRetry={() => selectDate(selectedDate)}
+            />
+          )}
         </VisibilitySection>
       )}
 
