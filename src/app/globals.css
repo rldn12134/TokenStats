@@ -496,6 +496,16 @@ body {
   }
 }
 
+/* 공개 설정 미리보기: 공개 페이지에서 숨겨지는 섹션과 값의 빗금 */
+[data-slot='visibility-overlay'],
+[data-slot='hidden-value-overlay'] {
+  background: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--color-border) 70%, transparent) 0 6px,
+    transparent 6px 12px
+  );
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,

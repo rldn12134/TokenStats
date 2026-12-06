@@ -1,0 +1,183 @@
+import { describe, expect, it } from 'vitest';
+import { createElement, type ReactNode } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { VisibilitySettings } from '@/components/admin/edit/VisibilitySettings';
+import { DayBreakdownPanel } from '@/components/project/DayBreakdownPanel';
+import { ProjectHero } from '@/components/project/ProjectHero';
+import { SessionTable } from '@/components/project/SessionTable';
+import { Concealed, VisibilityEditorContext, VisibilitySection } from '@/components/project/visibilityEditor';
+import { DEFAULT_DETAIL_VISIBILITY, type DetailVisibility } from '@/shared/detailVisibility';
+import type { DayDetail, ProjectDetail, ProjectGroupInfo, SessionSummary } from '@/shared/types';
+import { withRouter } from '../helpers/router';
+
+function inEditor(visibility: Partial<DetailVisibility>, element: ReactNode): string {
+  return renderToStaticMarkup(
+    createElement(
+      VisibilityEditorContext.Provider,
+      { value: { visibility: { ...DEFAULT_DETAIL_VISIBILITY, ...visibility }, onToggle() {} } },
+      element
+    )
+  );
+}
+
+const session: SessionSummary = {
+  deviceId: 'd1',
+  client: 'claude',
+  sessionId: 's1',
+  folderLabel: 'app',
+  totalTokens: 600,
+  costUsd: 0.6,
+  messageCount: 5,
+  activeTimeMs: 600_000,
+  startedAt: '2026-12-01T01:00:00.000Z',
+  lastUsedAt: '2026-12-01T02:00:00.000Z',
+  models: [{ model: 'claude-opus-4', tokens: 600, share: 1 }]
+};
+
+describe('공개 설정 편집 래퍼', () => {
+  it('컨텍스트가 없으면 감싸기는 아무것도 더하지 않는다', () => {
+    const plain = renderToStaticMarkup(createElement('p', null, '내용'));
+    expect(
+      renderToStaticMarkup(createElement(VisibilitySection, { sections: ['models'], toggle: 'models' }, createElement('p', null, '내용')))
+    ).toBe(plain);
+    expect(renderToStaticMarkup(createElement(Concealed, { section: 'cost' }, createElement('p', null, '내용')))).toBe(plain);
+    expect(renderToStaticMarkup(createElement(Concealed, { section: 'cost', block: true }, createElement('p', null, '내용')))).toBe(plain);
+  });
+
+  it('켜진 섹션은 공개 토글을 보여주고 덮개는 숨겨 둔다', () => {
+    const html = inEditor({}, createElement(VisibilitySection, { sections: ['models'], toggle: 'models' }, createElement('p', null, '내용')));
+    expect(html).toContain('data-slot="visibility-section"');
+    expect(html).toContain('data-hidden="false"');
+    expect(html).toMatch(/aria-pressed="true"[^>]*>[\s\S]*공개/);
+    expect(html).not.toContain('비공개');
+  });
+
+  it('꺼진 섹션은 덮개와 비공개 토글을 보여준다', () => {
+    const html = inEditor(
+      { models: false },
+      createElement(VisibilitySection, { sections: ['models'], toggle: 'models' }, createElement('p', null, '내용'))
+    );
+    expect(html).toContain('data-hidden="true"');
+    expect(html).toContain('data-slot="visibility-overlay"');
+    expect(html).toContain('공개 페이지에서 숨겨짐');
+    expect(html).toMatch(/aria-pressed="false"[^>]*>[\s\S]*비공개/);
+  });
+
+  it('모델 추세는 일별 활동이 꺼져도 덮인다', () => {
+    const hint = '모델과 일별 활동이 모두 공개되어야 표시됩니다';
+    const html = inEditor(
+      { daily: false },
+      createElement(VisibilitySection, { sections: ['models', 'daily'], hint }, createElement('p', null, '추세'))
+    );
+    expect(html).toContain('data-hidden="true"');
+    expect(html).toContain('data-slot="visibility-overlay"');
+    expect(html).toContain(hint);
+    expect(html).not.toContain('aria-pressed');
+  });
+
+  it('꺼진 값은 숨김 표시로 감싼다', () => {
+    expect(inEditor({ cost: false }, createElement(Concealed, { section: 'cost' }, '$1.00'))).toMatch(
+      /<span data-slot="hidden-value"[^>]*title="공개 페이지에서 숨겨짐"[^>]*>\$1\.00<\/span>/
+    );
+    expect(inEditor({ cost: true }, createElement(Concealed, { section: 'cost' }, '$1.00'))).toBe('$1.00');
+    expect(inEditor({ models: false }, createElement(Concealed, { section: 'models', block: true }, '목록'))).toMatch(
+      /^<div data-slot="hidden-value"/
+    );
+  });
+
+  it('세션 표는 비용이 꺼지면 비용 칸을 숨김 표시한다', () => {
+    const html = inEditor(
+      { cost: false },
+      createElement(SessionTable, { sessions: [session], currency: 'USD', isAdmin: false, emptyText: '없음' })
+    );
+    expect(html).toContain('data-slot="hidden-value"');
+    expect(html).toMatch(/data-slot="hidden-value"[^>]*>비용</);
+    expect(html).not.toContain('폴더');
+  });
+
+  it('하루 상세는 세션이 꺼지면 메시지 칸과 세션 목록을 숨김 표시한다', () => {
+    const day: DayDetail = { date: '2026-12-01', tokens: 600, costUsd: 0.6, messageCount: 5, sessions: [session] };
+    const html = inEditor(
+      { sessions: false },
+      createElement(DayBreakdownPanel, { day, date: '2026-12-01', loading: false, currency: 'USD', isAdmin: false })
+    );
+    expect(html.match(/data-slot="hidden-value"/g)).toHaveLength(2);
+  });
+
+  it('머리말은 이름 전환을 끌 수 있다', () => {
+    const detail = {
+      slug: 'app',
+      name: '앱',
+      isPublic: true,
+      period: 'allTime',
+      tokens: 10,
+      costUsd: 1,
+      activeTimeMs: 1000,
+      iconUpdatedAt: null,
+      updatedAt: null
+    } as unknown as ProjectDetail;
+    const props = { detail, todayKey: '2026-12-04', currency: 'USD' as const, intro: false };
+    const withNames = renderToStaticMarkup(createElement(ProjectHero, props));
+    const without = renderToStaticMarkup(createElement(ProjectHero, { ...props, morphNames: false }));
+    // 정적 마크업에는 ViewTransition이 흔적을 남기지 않으므로 둘이 같아야 한다.
+    expect(without).toBe(withNames);
+    const hidden = inEditor({ cost: false, activeTime: false }, createElement(ProjectHero, { ...props, morphNames: false }));
+    // 비용 값(부제 없음) 하나와 활성 시간 값·부제 둘
+    expect(hidden.match(/data-slot="hidden-value"/g)).toHaveLength(3);
+  });
+});
+
+describe('공개 설정 화면', () => {
+  const detail: ProjectDetail = {
+    slug: 'demo',
+    name: 'Demo',
+    isPublic: false,
+    iconUpdatedAt: null,
+    period: 'allTime',
+    tokens: 600,
+    costUsd: 0.6,
+    unpricedTokens: 0,
+    activeTimeMs: 600_000,
+    models: [{ model: 'claude-opus-4', tokens: 600, share: 1 }],
+    clients: [{ client: 'claude', tokens: 600, share: 1 }],
+    daily: [{ date: '2026-12-01', tokens: 600, costUsd: 0.6 }],
+    updatedAt: null,
+    periodTotals: {
+      today: { tokens: 0 },
+      month: { tokens: 600 },
+      last30: { tokens: 600 },
+      allTime: { tokens: 600 }
+    },
+    recentSessions: [session],
+    folders: [{ key: 'a', label: '비밀 폴더' }]
+  };
+  const project: ProjectGroupInfo = {
+    id: 1,
+    slug: 'demo',
+    name: 'Demo',
+    isPublic: false,
+    listed: true,
+    folders: [{ key: 'a', label: '비밀 폴더' }],
+    bannerConfig: {},
+    detailVisibility: { ...DEFAULT_DETAIL_VISIBILITY, clients: false },
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-02T00:00:00.000Z',
+    iconUpdatedAt: null
+  };
+  const html = renderToStaticMarkup(
+    withRouter(createElement(VisibilitySettings, { project, detail, day: null, date: '2026-12-01', todayKey: '2026-12-04' }))
+  );
+
+  it('비공개면 안내를 띄우고 미리보기를 흐리며 홈 목록 스위치를 끈다', () => {
+    expect(html).toContain('세부 페이지가 비공개입니다. 아래 항목 설정은 공개로 바꿀 때 적용됩니다.');
+    expect(html).toMatch(/data-slot="visibility-preview" class="[^"]*opacity-60/);
+    expect(html).toMatch(/<button[^>]*role="switch"[^>]*aria-checked="true"[^>]*disabled=""/);
+  });
+
+  it('미리보기는 방문자 화면처럼 관리자 전용 정보를 빼고 꺼진 섹션을 덮는다', () => {
+    expect(html).not.toContain('비밀 폴더');
+    expect(html).not.toContain('원본 폴더');
+    expect(html).toMatch(/aria-pressed="false"[^>]*>[\s\S]*비공개/);
+    expect(html).toContain('data-hidden="true"');
+  });
+});
