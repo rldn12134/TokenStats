@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AccentSwatches } from './AccentSwatches';
 import { api } from './api';
-import type { AdminProject } from './adminTabs';
+import type { ProjectGroupInfo } from '@/shared/types';
 import { bannerPreviewPath } from './bannerPreview';
 import {
   BANNER_LAYOUTS,
@@ -57,7 +57,7 @@ export function BannerBuilder({
   onSaved,
   publicBaseUrl
 }: {
-  projects: AdminProject[];
+  projects: ProjectGroupInfo[];
   slug: string | null;
   onSelect: (slug: string) => void;
   onSaved: () => Promise<void> | void;

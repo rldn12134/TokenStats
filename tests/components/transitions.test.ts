@@ -18,29 +18,30 @@ describe('페이지 전환', () => {
       '::view-transition-old(.page-exit)',
       '::view-transition-new(.page-enter)',
       '::view-transition-group(.morph)',
-      '::view-transition-new(.tab-swap)',
       '::view-transition-group(site-header)'
     ])
       expect(css).toContain(s);
     expect(css).toMatch(/::view-transition \{\s*pointer-events: none;/);
+    expect(css).not.toContain('admin-tabs');
+    expect(css).not.toContain('tab-swap');
     // 이어짐 그룹이 나중에 붙는 새 화면·목록 그룹에 가려지지 않아야 한다. 머리글(100)보다는 아래다.
     expect(css).toMatch(/::view-transition-group\(\.morph\) \{[^}]*z-index: 1;/);
     expect(css).toMatch(/prefers-reduced-motion: reduce\)[\s\S]*::view-transition-group\(\*\)[\s\S]*animation-duration: 0s/);
   });
 
-  it('관리자 탭 목록은 머리글처럼 고정해 이전 밑줄이 겹쳐 보이지 않는다', () => {
+  it('관리자 공통 머리는 머리글처럼 고정해 이전 스냅숏이 겹쳐 보이지 않는다', () => {
     const css = readFileSync('src/app/globals.css', 'utf8');
-    expect(css).toMatch(/::view-transition-group\(admin-tabs\) \{\s*animation: none;/);
-    expect(css).toMatch(/::view-transition-old\(admin-tabs\) \{\s*display: none;/);
-    expect(css).toMatch(/::view-transition-new\(admin-tabs\) \{\s*animation: none;/);
-    const dashboard = readFileSync('src/components/admin/AdminDashboard.tsx', 'utf8');
-    expect(dashboard).toMatch(/<TabsList [^>]*viewTransitionName: 'admin-tabs'/);
+    expect(css).toMatch(/::view-transition-group\(admin-chrome\) \{\s*animation: none;/);
+    expect(css).toMatch(/::view-transition-old\(admin-chrome\) \{\s*display: none;/);
+    expect(css).toMatch(/::view-transition-new\(admin-chrome\) \{\s*animation: none;/);
+    const chrome = readFileSync('src/components/admin/AdminChrome.tsx', 'utf8');
+    expect(chrome).toContain("viewTransitionName: 'admin-chrome'");
   });
 
-  it('관리자 화면에 들어오고 나갈 때 탭 목록은 화면의 나머지와 함께 사라지고 나타난다', () => {
+  it('관리자 화면에 들어오고 나갈 때 공통 머리는 화면의 나머지와 함께 사라지고 나타난다', () => {
     const css = readFileSync('src/app/globals.css', 'utf8');
-    expect(css).toMatch(/::view-transition-old\(admin-tabs\):only-child \{\s*display: block;\s*animation: 150ms [^;]*view-fade-out;/);
-    expect(css).toMatch(/::view-transition-new\(admin-tabs\):only-child \{\s*animation: 250ms [^;]*150ms both view-rise-in;/);
+    expect(css).toMatch(/::view-transition-old\(admin-chrome\):only-child \{\s*display: block;\s*animation: 150ms [^;]*view-fade-out;/);
+    expect(css).toMatch(/::view-transition-new\(admin-chrome\):only-child \{\s*animation: 250ms [^;]*150ms both view-rise-in;/);
   });
 
   it('가림막은 동작 줄이기에서 숨는다', () => {

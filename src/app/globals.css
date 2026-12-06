@@ -244,14 +244,12 @@ body {
   animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
-/* 홈의 기간 전환과 관리자 탭은 같은 자리에서 교차 전환한다. */
-::view-transition-old(.fade-swap),
-::view-transition-old(.tab-swap) {
+/* 홈의 기간 전환과 관리자 검색 결과는 같은 자리에서 교차 전환한다. */
+::view-transition-old(.fade-swap) {
   animation: 150ms cubic-bezier(0.2, 0.7, 0.2, 1) both view-fade-out;
 }
 
-::view-transition-new(.fade-swap),
-::view-transition-new(.tab-swap) {
+::view-transition-new(.fade-swap) {
   animation: 250ms cubic-bezier(0.2, 0.7, 0.2, 1) both view-fade-in;
 }
 
@@ -269,29 +267,26 @@ body {
   animation: none;
 }
 
-/*
- * 관리자 탭 목록도 머리글처럼 고정한다. 이전 스냅숏에 남은 옛 밑줄이 새 밑줄과 둘로 보이지 않게 하고,
- * 밑줄 이동은 새 화면의 CSS 전환으로 보인다.
- */
-::view-transition-group(admin-tabs) {
+/* 관리자 공통 머리(제목, 동기화 줄)도 머리글처럼 고정한다. 이전 스냅숏이 새 것과 겹쳐 보이지 않게 한다. */
+::view-transition-group(admin-chrome) {
   animation: none;
 }
 
-::view-transition-old(admin-tabs) {
+::view-transition-old(admin-chrome) {
   display: none;
 }
 
-::view-transition-new(admin-tabs) {
+::view-transition-new(admin-chrome) {
   animation: none;
 }
 
 /* 관리자 화면에 들어오거나 나갈 때(한쪽 화면에만 있을 때)는 페이지 전환과 같은 시간으로 함께 사라지고 나타난다. */
-::view-transition-old(admin-tabs):only-child {
+::view-transition-old(admin-chrome):only-child {
   display: block;
   animation: 150ms cubic-bezier(0.2, 0.7, 0.2, 1) both view-fade-out;
 }
 
-::view-transition-new(admin-tabs):only-child {
+::view-transition-new(admin-chrome):only-child {
   animation: 250ms cubic-bezier(0.2, 0.7, 0.2, 1) 150ms both view-rise-in;
 }
 

@@ -4,18 +4,17 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { AccentSwatches } from '@/components/admin/AccentSwatches';
 import { BannerBuilder } from '@/components/admin/BannerBuilder';
 import { bannerPreviewPath } from '@/components/admin/bannerPreview';
-import { parseAdminTab, type AdminProject } from '@/components/admin/adminTabs';
+import { AdminProjectsView } from '@/components/admin/AdminProjectsView';
 import { AdminProjectCard } from '@/components/admin/AdminProjectCard';
 import { filterAdminCards } from '@/components/admin/adminProjects';
-import type { AdminProjectCardData } from '@/shared/types';
+import type { AdminProjectCardData, ProjectGroupInfo } from '@/shared/types';
 import { SyncStatusBar } from '@/components/admin/SyncStatusBar';
 import { validateIconFile } from '@/components/admin/IconField';
-import { DetailVisibilityFields } from '@/components/admin/DetailVisibilityFields';
-import { editorRefillMode, formFor, refreshEditingSlug, resyncEditorForm, sameForm } from '@/components/admin/editorForm';
 import type { SyncStatus } from '@/server/sync/hubWorker';
-import { DEFAULT_DETAIL_VISIBILITY, DETAIL_SECTION_LABELS } from '@/shared/detailVisibility';
+import { DEFAULT_DETAIL_VISIBILITY } from '@/shared/detailVisibility';
+import { withRouter } from '../helpers/router';
 
-function project(name: string, slug: string, labels: string[]): AdminProject {
+function project(name: string, slug: string, labels: string[]): ProjectGroupInfo {
   return {
     id: slug.length,
     slug,
@@ -27,9 +26,7 @@ function project(name: string, slug: string, labels: string[]): AdminProject {
     detailVisibility: DEFAULT_DETAIL_VISIBILITY,
     createdAt: '2026-12-01T00:00:00.000Z',
     updatedAt: '2026-12-01T00:00:00.000Z',
-    iconUpdatedAt: null,
-    allTimeTokens: 0,
-    allTimeCostUsd: 0
+    iconUpdatedAt: null
   };
 }
 
@@ -53,15 +50,6 @@ function card(overrides: Partial<AdminProjectCardData> = {}): AdminProjectCardDa
 }
 
 describe('관리자 화면', () => {
-  it('탭 값을 읽고 모르는 값은 프로젝트 탭으로 돌린다', () => {
-    expect(parseAdminTab('projects')).toBe('projects');
-    expect(parseAdminTab('edit')).toBe('edit');
-    expect(parseAdminTab('banner')).toBe('banner');
-    expect(parseAdminTab('x')).toBe('projects');
-    expect(parseAdminTab(undefined)).toBe('projects');
-    expect(parseAdminTab(['edit'])).toBe('projects');
-  });
-
   it('프로젝트 카드를 이름, 슬러그, 폴더 라벨로 찾는다', () => {
     const projects = [
       card({ name: 'App', slug: 'app', folderLabels: ['app'] }),
@@ -93,6 +81,23 @@ describe('관리자 화면', () => {
     expect(shown).not.toContain('비공개');
     expect(shown).not.toContain('홈에서 숨김');
     expect(shown).toContain('폴더 1개');
+  });
+
+  it('관리자 목록은 프로젝트 카드와 새 프로젝트 칸을 그린다', () => {
+    const projects = [card({ slug: 'a', name: 'A' }), card({ slug: 'b', name: 'B' })];
+    const html = renderToStaticMarkup(withRouter(createElement(AdminProjectsView, { projects, folders: [], todayKey: TODAY })));
+    expect(html.match(/data-slot="project-card"/g)).toHaveLength(2);
+    expect(html.match(/data-slot="new-project-card"/g)).toHaveLength(1);
+    expect(html).toMatch(/프로젝트 <span[^>]*>2<\/span>/);
+    expect(html).toContain('placeholder="이름·주소·폴더 검색"');
+    expect(html).toContain('lg:grid-cols-3');
+  });
+
+  it('프로젝트가 없으면 카드 없이 새 프로젝트 칸과 안내를 보여준다', () => {
+    const html = renderToStaticMarkup(withRouter(createElement(AdminProjectsView, { projects: [], folders: [], todayKey: TODAY })));
+    expect(html).not.toContain('data-slot="project-card"');
+    expect(html.match(/data-slot="new-project-card"/g)).toHaveLength(1);
+    expect(html).toContain('Hub에서 동기화된 폴더를 묶어 첫 프로젝트를 만드세요');
   });
 
   it('동기화 상태 줄은 Hub 미설정을 알려준다', () => {
@@ -153,95 +158,8 @@ describe('대표 이미지 필드', () => {
   });
 });
 
-describe('프로젝트 편집 폼', () => {
-  const a = { ...project('A', 'a', ['a-folder']), isPublic: true };
-
-  it('같은 프로젝트라도 "수정"을 다시 누르면 폼을 새로 채운다', () => {
-    expect(editorRefillMode({ slug: 'a', request: 1 }, { slug: 'a', request: 2 }, null)).toBe('reset');
-    expect(editorRefillMode({ slug: 'a', request: 1 }, { slug: 'a', request: 1 }, null)).toBe('keep');
-    expect(editorRefillMode({ slug: 'a', request: 1 }, { slug: 'b', request: 1 }, null)).toBe('reset');
-  });
-
-  it('직접 저장해서 대상이 바뀌면(생성, 슬러그 변경) 대기 중인 이미지와 문구를 남긴다', () => {
-    // 새 프로젝트 생성
-    expect(editorRefillMode({ slug: null, request: 1 }, { slug: 'new', request: 1 }, 'new')).toBe('afterSave');
-    // 슬러그 변경
-    expect(editorRefillMode({ slug: 'old', request: 1 }, { slug: 'renamed', request: 1 }, 'renamed')).toBe('afterSave');
-    // 저장 중 다른 프로젝트를 고르면 새로 채운다
-    expect(editorRefillMode({ slug: 'old', request: 1 }, { slug: 'other', request: 2 }, 'renamed')).toBe('reset');
-  });
-
-  it('목록에서 공개를 끄면 건드리지 않은 공개 값을 최신으로 맞추고, 고친 값은 남긴다', () => {
-    const baseline = formFor(a);
-    const latest = formFor({ ...a, isPublic: false });
-    const untouched = resyncEditorForm(formFor(a), baseline, latest);
-    expect(untouched.isPublic).toBe(false);
-
-    const edited = { ...formFor(a), name: '새 이름', selected: new Set(['a-folder', 'b-folder']) };
-    const synced = resyncEditorForm(edited, baseline, latest);
-    expect(synced.isPublic).toBe(false);
-    expect(synced.name).toBe('새 이름');
-    expect([...synced.selected]).toEqual(['a-folder', 'b-folder']);
-
-    const flipped = resyncEditorForm({ ...formFor(a), isPublic: false }, baseline, { ...latest, isPublic: true });
-    expect(flipped.isPublic).toBe(false);
-  });
-
-  it('편집 폼은 공개 항목 설정을 채우고, 항목마다 건드리지 않은 값만 최신으로 맞춘다', () => {
-    expect(formFor(null).detailVisibility).toEqual(DEFAULT_DETAIL_VISIBILITY);
-    const baseline = formFor({ ...project('App', 'app', ['app']), detailVisibility: { ...DEFAULT_DETAIL_VISIBILITY, cost: false } });
-    expect(baseline.detailVisibility.cost).toBe(false);
-    const form = { ...baseline, detailVisibility: { ...baseline.detailVisibility, models: false } };
-    const latest = { ...baseline, detailVisibility: { ...baseline.detailVisibility, cost: true, models: true, daily: false } };
-    expect(resyncEditorForm(form, baseline, latest).detailVisibility).toEqual({ ...DEFAULT_DETAIL_VISIBILITY, models: false, daily: false });
-    expect(sameForm(baseline, form)).toBe(false);
-    expect(sameForm(baseline, { ...baseline, detailVisibility: { ...baseline.detailVisibility } })).toBe(true);
-  });
-
-  it('저장 후 대상은 저장한 프로젝트일 때만 새 슬러그로 옮긴다', () => {
-    const exists = (slug: string) => ['renamed', 'b', 'new'].includes(slug);
-    expect(refreshEditingSlug('old', exists, { from: 'old', to: 'renamed' })).toBe('renamed');
-    expect(refreshEditingSlug(null, exists, { from: null, to: 'new' })).toBe('new');
-    // 저장 중 다른 "수정"을 골랐으면 그대로 둔다
-    expect(refreshEditingSlug('b', exists, { from: 'old', to: 'renamed' })).toBe('b');
-    expect(refreshEditingSlug('b', exists, { from: null, to: 'new' })).toBe('b');
-    // 사라진 프로젝트는 새 프로젝트로 돌린다
-    expect(refreshEditingSlug('gone', exists)).toBeNull();
-    expect(refreshEditingSlug('b', exists)).toBe('b');
-  });
-});
-
-describe('공개 항목 스위치', () => {
-  it('7개 항목을 이름과 함께 보여주고, 공개가 꺼져 있으면 비활성이다', () => {
-    const value = { ...DEFAULT_DETAIL_VISIBILITY, cost: false };
-    const html = renderToStaticMarkup(createElement(DetailVisibilityFields, { value, disabled: true, onChange: () => {} }));
-    for (const label of Object.values(DETAIL_SECTION_LABELS)) expect(html).toContain(label);
-    expect(html.match(/role="switch"/g)).toHaveLength(7);
-    expect(html.match(/aria-checked="false"/g)).toHaveLength(1);
-    expect(html.match(/<button[^>]*role="switch"[^>]* disabled=""/g)).toHaveLength(7);
-  });
-
-  it('비활성이면 묶음, 제목, 항목 이름도 흐리게 보인다', () => {
-    const value = { ...DEFAULT_DETAIL_VISIBILITY, cost: false };
-    const html = renderToStaticMarkup(createElement(DetailVisibilityFields, { value, disabled: true, onChange: () => {} }));
-    expect(html).toMatch(/<fieldset[^>]* disabled=""/);
-    expect(html).toMatch(/<legend class="[^"]*text-muted-foreground/);
-    expect(html.match(/<label class="[^"]*cursor-not-allowed[^"]*text-muted-foreground/g)).toHaveLength(7);
-  });
-
-  it('공개가 켜져 있으면 스위치를 쓸 수 있다', () => {
-    const html = renderToStaticMarkup(
-      createElement(DetailVisibilityFields, { value: DEFAULT_DETAIL_VISIBILITY, disabled: false, onChange: () => {} })
-    );
-    expect(html).not.toContain('disabled=""');
-    expect(html).not.toMatch(/<legend class="[^"]*text-muted-foreground/);
-    expect(html).not.toMatch(/<label class="[^"]*(cursor-not-allowed|text-muted-foreground)/);
-    expect(html.match(/aria-checked="true"/g)).toHaveLength(7);
-  });
-});
-
 describe('배너 생성기', () => {
-  function builder(bannerConfig: AdminProject['bannerConfig']): string {
+  function builder(bannerConfig: ProjectGroupInfo['bannerConfig']): string {
     return renderToStaticMarkup(
       createElement(BannerBuilder, {
         projects: [{ ...project('App', 'app', ['app']), bannerConfig }],

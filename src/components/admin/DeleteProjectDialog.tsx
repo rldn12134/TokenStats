@@ -10,7 +10,7 @@ import {
   DialogHeader,
   DialogTitle
 } from '@/components/ui/dialog';
-import type { AdminProject } from './adminTabs';
+import type { ProjectGroupInfo } from '@/shared/types';
 
 /** 프로젝트 삭제 확인 대화상자. `project`가 있으면 열린다. */
 export function DeleteProjectDialog({
@@ -18,9 +18,9 @@ export function DeleteProjectDialog({
   onOpenChange,
   onConfirm
 }: {
-  project: AdminProject | null;
+  project: ProjectGroupInfo | null;
   onOpenChange: (open: boolean) => void;
-  onConfirm: (project: AdminProject) => void;
+  onConfirm: (project: ProjectGroupInfo) => void;
 }) {
   return (
     <Dialog open={project !== null} onOpenChange={onOpenChange}>
