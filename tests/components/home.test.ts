@@ -77,7 +77,7 @@ describe('홈 프로젝트 카드', () => {
 
     expect(html).toContain('href="/p/app"');
     expect(html).toContain('>/app<');
-    expect(html).toContain('linear-gradient(135deg,#1a1d24,#0e1014)');
+    expect(html).toContain('linear-gradient(135deg,var(--icon-tile-from),var(--icon-tile-to))');
     expect(html).toContain('width:48px');
     expect(html).toContain(formatTokens(summaryFixture.tokens));
     expect(html).toContain(formatCost(summaryFixture.costUsd));
@@ -86,7 +86,7 @@ describe('홈 프로젝트 카드', () => {
     expect(html).toContain('활동일');
     expect(html).toContain('>3일<');
     expect(html).toContain('claude-opus-4');
-    expect(html).toContain(`fill="${modelColor('claude-opus-4')}"`);
+    expect(html).toContain(`fill:${modelColor('claude-opus-4')}`);
     expect(html).not.toContain('NaN');
   });
 

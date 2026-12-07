@@ -70,7 +70,7 @@ describe('모델 아이콘', () => {
     const icon = renderToStaticMarkup(createElement(ModelMark, { name: 'gpt-5' }));
     expect(icon).toContain('data-provider="openai"');
     expect(icon).toContain('aria-hidden="true"');
-    expect(icon).toContain('fill="#d4d8de"');
+    expect(icon).toContain('fill:light-dark(#d4d8de, #3b4049)');
     expect(icon).toContain('width="12"');
     expect(icon).toMatch(/^<svg [^>]*class="inline-block shrink-0"/);
     const dot = renderToStaticMarkup(createElement(ModelMark, { name: 'local-llm', size: 16, className: 'mr-1' }));

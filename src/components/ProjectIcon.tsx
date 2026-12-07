@@ -47,7 +47,7 @@ export function ProjectIcon({ name, slug, iconUpdatedAt, size = 48, className }:
       data-slot="project-icon"
       aria-hidden="true"
       className={cn('inline-flex shrink-0 select-none items-center justify-center font-semibold text-foreground', className)}
-      style={{ ...box, fontSize: size * 0.42, background: 'linear-gradient(135deg,#1a1d24,#0e1014)' }}
+      style={{ ...box, fontSize: size * 0.42, background: 'linear-gradient(135deg,var(--icon-tile-from),var(--icon-tile-to))' }}
     >
       {Array.from(name.trim())[0]?.toUpperCase() ?? '?'}
     </span>

@@ -2,7 +2,7 @@
 
 import { ContributionGraph } from '@/components/charts/ContributionGraph';
 import { SegmentedControl } from '@/components/ui/segmented';
-import { CONTRIBUTION_COLORS } from '@/shared/contribution';
+import { CONTRIBUTION_LEVELS, contributionColor } from '@/shared/contribution';
 import type { DailyPoint } from '@/shared/types';
 import { Panel } from './Panel';
 import { Concealed } from './visibilityEditor';
@@ -57,8 +57,8 @@ export function ActivityPanel({
         )}
         <span className="flex items-center gap-1" aria-hidden="true">
           적음
-          {CONTRIBUTION_COLORS.map((color) => (
-            <i key={color} className="size-2.5 rounded-[2px]" style={{ background: color }} />
+          {CONTRIBUTION_LEVELS.map((level) => (
+            <i key={level} className="size-2.5 rounded-[2px]" style={{ background: contributionColor(level) }} />
           ))}
           많음
         </span>

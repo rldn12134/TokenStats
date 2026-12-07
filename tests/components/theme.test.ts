@@ -1,5 +1,11 @@
-import { readFileSync } from 'node:fs';
+import { globSync, readFileSync } from 'node:fs';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { ContributionGraph } from '@/components/charts/ContributionGraph';
+import { MiniHeatmap } from '@/components/charts/MiniHeatmap';
+import { ModelMark } from '@/components/ModelMark';
+import { modelCssColor } from '@/shared/modelColors';
 
 const css = readFileSync('src/app/globals.css', 'utf8');
 const block = (selector: string) => {
@@ -51,5 +57,41 @@ describe('시작 스크립트 적용', () => {
     expect(layout).toContain('THEME_INIT_SCRIPT');
     expect(layout).toContain('suppressHydrationWarning');
     expect(layout).toMatch(/<head>[\s\S]*<script[\s\S]*<\/head>/);
+  });
+});
+
+describe('직접 적힌 다크 색 정리', () => {
+  it('컴포넌트에 다크 전용 색이 남아 있지 않다', () => {
+    const banned = ['#5f6570', '#14171c', '#1a1d24', '#272b33', '#1b1e24', 'bg-black/55', 'bg-black/70', "'#fff'", '"#fff"', '#35d0a0'];
+    for (const file of globSync('src/components/**/*.tsx')) {
+      const source = readFileSync(file, 'utf8');
+      for (const color of banned) expect(source, `${file}: ${color}`).not.toContain(color);
+    }
+  });
+
+  it('잔디 칸은 CSS 변수 색을 style로 받는다', () => {
+    const daily = [
+      { date: '2026-12-01', tokens: 10 },
+      { date: '2026-12-02', tokens: 100 }
+    ];
+    const flat = renderToStaticMarkup(
+      createElement(ContributionGraph, { daily, todayKey: '2026-12-02', mode: '2d', selectedDate: null, weeks: 2 })
+    );
+    expect(flat).toContain('fill:var(--contrib-5)');
+    expect(flat).not.toMatch(/fill="var\(/);
+    const sky = renderToStaticMarkup(
+      createElement(ContributionGraph, { daily, todayKey: '2026-12-02', mode: '3d', selectedDate: '2026-12-02', weeks: 2 })
+    );
+    expect(sky).toContain('color-mix(in srgb, var(--contrib-5) 55%, black)');
+    expect(sky).toContain('stroke-foreground');
+    const mini = renderToStaticMarkup(createElement(MiniHeatmap, { daily, todayKey: '2026-12-02', weeks: 2 }));
+    expect(mini).toContain('background:var(--contrib-5)');
+  });
+
+  it('OpenAI 마크는 테마에 따라 색이 바뀐다', () => {
+    expect(modelCssColor('gpt-5')).toBe('light-dark(#d4d8de, #3b4049)');
+    expect(modelCssColor('claude-opus-4')).toBe('#d97757');
+    const mark = renderToStaticMarkup(createElement(ModelMark, { name: 'gpt-5' }));
+    expect(mark).toContain('fill:light-dark(#d4d8de, #3b4049)');
   });
 });

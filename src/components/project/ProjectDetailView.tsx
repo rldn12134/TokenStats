@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { SegmentedControl } from '@/components/ui/segmented';
 import { cn } from '@/lib/utils';
 import { CURRENCY_CODES, formatTokens, isCurrencyCode, type CurrencyCode } from '@/shared/formatters';
-import { modelColor } from '@/shared/modelColors';
+import { modelCssColor } from '@/shared/modelColors';
 import { PERIOD_KEYS, PERIOD_LABELS, type DayDetail, type PeriodKey, type ProjectDetail } from '@/shared/types';
 import { ActivityPanel } from './ActivityPanel';
 import { DayBreakdownPanel } from './DayBreakdownPanel';
@@ -251,7 +251,7 @@ export function ProjectDetailView({
                         name: m.model,
                         tokens: m.tokens,
                         share: m.share,
-                        color: modelColor(m.model),
+                        color: modelCssColor(m.model),
                         mark: <ModelMark name={m.model} />
                       }))}
                       emptyText="이 기간의 데이터가 없습니다."

@@ -13,7 +13,7 @@ import {
   formatTokens,
   type CurrencyCode
 } from '@/shared/formatters';
-import { modelColor, TOKEN_KIND_COLORS } from '@/shared/modelColors';
+import { modelCssColor, TOKEN_KIND_COLORS } from '@/shared/modelColors';
 import { tokenKindRows } from '@/shared/tokenKinds';
 import type { DayDetail } from '@/shared/types';
 import { SessionTable } from './SessionTable';
@@ -113,7 +113,7 @@ function DayContent({ day, currency, isAdmin }: { day: DayDetail; currency: Curr
                     name: m.model,
                     tokens: m.tokens,
                     share: m.share,
-                    color: modelColor(m.model),
+                    color: modelCssColor(m.model),
                     mark: <ModelMark name={m.model} />
                   }))}
                   emptyText="이 날의 모델 데이터가 없습니다."

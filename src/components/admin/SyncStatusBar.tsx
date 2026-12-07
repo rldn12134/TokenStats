@@ -69,7 +69,7 @@ export function SyncStatusBar({ initial, onSynced }: { initial: SyncStatus; onSy
               aria-hidden="true"
               className={cn(
                 'size-2 shrink-0 rounded-full',
-                state === 'live' && 'bg-[#35d0a0] shadow-[0_0_0_4px_rgba(53,208,160,0.15)]',
+                state === 'live' && 'bg-success shadow-[0_0_0_4px_color-mix(in_srgb,var(--color-success)_15%,transparent)]',
                 state === 'polling' && 'bg-[#f2b23e] shadow-[0_0_0_4px_rgba(242,178,62,0.15)]',
                 state === 'off' && 'bg-faint'
               )}
@@ -98,7 +98,7 @@ export function SyncStatusBar({ initial, onSynced }: { initial: SyncStatus; onSy
                 variant="outline"
                 className={
                   last.ok
-                    ? 'border-[#35d0a0]/30 bg-[#35d0a0]/10 text-[#35d0a0]'
+                    ? 'border-success/30 bg-success/10 text-success'
                     : 'border-destructive/30 bg-destructive/10 text-destructive'
                 }
               >

@@ -2,7 +2,12 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { RevealMask } from '@/components/motion/RevealMask';
-import { buildContributionGrid, CONTRIBUTION_COLORS, type ContributionCell } from '@/shared/contribution';
+import {
+  buildContributionGrid,
+  contributionColor,
+  contributionSideColor,
+  type ContributionCell
+} from '@/shared/contribution';
 import { formatDayTitle, formatTokens } from '@/shared/formatters';
 import type { DailyPoint } from '@/shared/types';
 import { cn } from '@/lib/utils';
@@ -27,13 +32,6 @@ const PAD = 12;
 const MAX_HEIGHT = 70;
 const U = { x: 0.92, y: 0.2 };
 const V = { x: -0.42, y: 0.36 };
-
-/** `#rrggbb` 색을 비율만큼 어둡게 한다. 3D 옆면에 쓴다. */
-function shade(hex: string, factor: number): string {
-  const value = Number.parseInt(hex.slice(1), 16);
-  const channels = [(value >> 16) & 255, (value >> 8) & 255, value & 255];
-  return `rgb(${channels.map((channel) => Math.round(channel * factor)).join(',')})`;
-}
 
 interface Hover {
   mode: Mode;
@@ -104,7 +102,7 @@ function FlatGraph({ grid, selectedDate, propsFor, selectable }: GraphProps) {
       role="group"
       aria-label="일별 토큰 사용량"
     >
-      <g fontSize={10} className="fill-[#5f6570]" aria-hidden="true">
+      <g fontSize={10} className="fill-faint" aria-hidden="true">
         {grid.months.map((month) => (
           <text key={month.week} x={LEFT + month.week * STEP} y={10}>
             {month.label}
@@ -129,10 +127,13 @@ function FlatGraph({ grid, selectedDate, propsFor, selectable }: GraphProps) {
               width={CELL}
               height={CELL}
               rx={2.5}
-              fill={CONTRIBUTION_COLORS[cell.level]}
-              stroke={selected ? '#fff' : undefined}
+              style={{ fill: contributionColor(cell.level) }}
               strokeWidth={selected ? 1.6 : undefined}
-              className={cn('outline-none focus-visible:stroke-primary-bright focus-visible:stroke-2', selectable && 'cursor-pointer')}
+              className={cn(
+                'outline-none focus-visible:stroke-primary-bright focus-visible:stroke-2',
+                selected && 'stroke-foreground',
+                selectable && 'cursor-pointer'
+              )}
             />
           );
         })
@@ -174,7 +175,6 @@ function SkylineGraph({ grid, selectedDate, propsFor, selectable }: GraphProps) 
           if (cell.future) return null;
           const selected = cell.date === selectedDate;
           const { lift, left, right, back, front, top } = bar(cell, w, d);
-          const color = CONTRIBUTION_COLORS[cell.level];
           return (
             <g
               key={cell.date}
@@ -186,17 +186,17 @@ function SkylineGraph({ grid, selectedDate, propsFor, selectable }: GraphProps) 
             >
               <polygon
                 points={face(point(left, front, lift), point(right, front, lift), point(right, front, 0), point(left, front, 0))}
-                fill={shade(color, 0.55)}
+                style={{ fill: contributionSideColor(cell.level, 55) }}
               />
               <polygon
                 points={face(point(right, back, lift), point(right, front, lift), point(right, front, 0), point(right, back, 0))}
-                fill={shade(color, 0.75)}
+                style={{ fill: contributionSideColor(cell.level, 75) }}
               />
               <polygon
                 points={top}
-                fill={color}
-                stroke={selected ? '#fff' : undefined}
+                style={{ fill: contributionColor(cell.level) }}
                 strokeWidth={selected ? 1 : undefined}
+                className={selected ? 'stroke-foreground' : undefined}
               />
             </g>
           );
@@ -207,7 +207,7 @@ function SkylineGraph({ grid, selectedDate, propsFor, selectable }: GraphProps) 
         <polygon
           points={bar(grid.weeks[selectedWeek][selectedDay], selectedWeek, selectedDay).top}
           fill="none"
-          stroke="#fff"
+          className="stroke-foreground"
           strokeWidth={1}
           pointerEvents="none"
           aria-hidden="true"

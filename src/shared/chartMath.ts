@@ -1,4 +1,4 @@
-import { modelColor } from './modelColors';
+import { modelCssColor } from './modelColors';
 import type { ModelTrend } from './types';
 
 /** 점이 이보다 많으면 7일 평균으로 그린다. */
@@ -31,7 +31,7 @@ export function buildStackLayers(trend: ModelTrend): StackLayer[] {
       base[index] = y0 + values[index];
       return { date, y0, y1: base[index] };
     });
-    return { model, color: modelColor(model), points };
+    return { model, color: modelCssColor(model), points };
   });
 }
 
