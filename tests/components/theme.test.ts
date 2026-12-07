@@ -1,10 +1,13 @@
 import { globSync, readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ContributionGraph } from '@/components/charts/ContributionGraph';
 import { MiniHeatmap } from '@/components/charts/MiniHeatmap';
 import { ModelMark } from '@/components/ModelMark';
+import { SiteHeader } from '@/components/SiteHeader';
+import { THEME_OPTIONS, ThemeToggle } from '@/components/theme/ThemeToggle';
+import { readThemePreference, setThemePreference, subscribeTheme } from '@/components/theme/themeStore';
 import { modelCssColor } from '@/shared/modelColors';
 
 const css = readFileSync('src/app/globals.css', 'utf8');
@@ -93,5 +96,119 @@ describe('직접 적힌 다크 색 정리', () => {
     expect(modelCssColor('claude-opus-4')).toBe('#d97757');
     const mark = renderToStaticMarkup(createElement(ModelMark, { name: 'gpt-5' }));
     expect(mark).toContain('fill:light-dark(#d4d8de, #3b4049)');
+  });
+});
+
+describe('테마 버튼', () => {
+  it('세 항목을 시스템·라이트·다크 순서로 준다', () => {
+    expect(THEME_OPTIONS.map((o) => [o.value, o.label])).toEqual([
+      ['system', '시스템'],
+      ['light', '라이트'],
+      ['dark', '다크']
+    ]);
+  });
+
+  it('서버 렌더에서는 이름표와 시스템 아이콘을 그린다', () => {
+    const html = renderToStaticMarkup(createElement(ThemeToggle));
+    expect(html).toContain('aria-label="테마 선택"');
+    expect(html).toContain('data-slot="theme-toggle"');
+    expect(html).toContain('lucide-monitor');
+    expect(html).not.toContain('lucide-sun');
+  });
+
+  it('머리글 관리자 링크 옆에 버튼이 있다', () => {
+    const html = renderToStaticMarkup(createElement(SiteHeader));
+    expect(html.indexOf('관리자')).toBeGreaterThan(-1);
+    expect(html.indexOf('관리자')).toBeLessThan(html.indexOf('data-slot="theme-toggle"'));
+  });
+});
+
+describe('테마 상태', () => {
+  type Listener = () => void;
+  let stored: Record<string, string>;
+  let blocked: boolean;
+  let prefersLight: boolean;
+  let mediaListeners: Listener[];
+  let root: { dataset: Record<string, string>; style: Record<string, string>; classes: Set<string> };
+
+  beforeEach(() => {
+    stored = {};
+    blocked = false;
+    prefersLight = false;
+    mediaListeners = [];
+    root = { dataset: {}, style: {}, classes: new Set() };
+    vi.useFakeTimers();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => {
+        if (blocked) throw new Error('denied');
+        return stored[key] ?? null;
+      },
+      setItem: (key: string, value: string) => {
+        if (blocked) throw new Error('denied');
+        stored[key] = value;
+      }
+    });
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      get matches() {
+        return query === '(prefers-color-scheme: light)' && prefersLight;
+      },
+      addEventListener: (_: string, fn: Listener) => mediaListeners.push(fn),
+      removeEventListener: (_: string, fn: Listener) => (mediaListeners = mediaListeners.filter((l) => l !== fn))
+    }));
+    vi.stubGlobal('window', { addEventListener: () => {}, removeEventListener: () => {} });
+    vi.stubGlobal('document', {
+      documentElement: {
+        dataset: root.dataset,
+        style: root.style,
+        classList: { add: (c: string) => root.classes.add(c), remove: (c: string) => root.classes.delete(c) }
+      }
+    });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('저장 값을 읽고 localStorage가 막혀 있으면 system', () => {
+    expect(readThemePreference()).toBe('system');
+    stored['tokenstats:theme'] = 'dark';
+    expect(readThemePreference()).toBe('dark');
+    blocked = true;
+    expect(readThemePreference()).toBe('system');
+    expect(() => setThemePreference('light')).not.toThrow();
+    expect(root.dataset.theme).toBe('light');
+  });
+
+  it('고르면 저장하고 html에 바로 적용하며 잠깐 전환 표시를 붙인다', () => {
+    const listener = vi.fn();
+    const unsubscribe = subscribeTheme(listener);
+    setThemePreference('light');
+    expect(stored['tokenstats:theme']).toBe('light');
+    expect(root.dataset.theme).toBe('light');
+    expect(root.style.colorScheme).toBe('light');
+    expect(listener).toHaveBeenCalled();
+    expect(root.classes.has('theme-switching')).toBe(true);
+    vi.advanceTimersByTime(250);
+    expect(root.classes.has('theme-switching')).toBe(false);
+    unsubscribe();
+  });
+
+  it('system일 때만 OS 변화를 따른다', () => {
+    const unsubscribe = subscribeTheme(() => {});
+    setThemePreference('system');
+    expect(root.dataset.theme).toBe('dark');
+    prefersLight = true;
+    mediaListeners.forEach((l) => l());
+    expect(root.dataset.theme).toBe('light');
+
+    setThemePreference('dark');
+    prefersLight = false;
+    mediaListeners.forEach((l) => l());
+    prefersLight = true;
+    mediaListeners.forEach((l) => l());
+    expect(root.dataset.theme).toBe('dark');
+    unsubscribe();
+    expect(mediaListeners).toHaveLength(0);
   });
 });

@@ -1,5 +1,6 @@
 import { AppLink } from '@/components/nav/AppLink';
 import { NavigationProgress } from '@/components/nav/NavigationProgress';
+import { ThemeToggle } from '@/components/theme/ThemeToggle';
 
 const linkClassName =
   'rounded-sm text-sm font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50';
@@ -27,9 +28,12 @@ export function SiteHeader() {
         <AppLink href="/" className={linkClassName}>
           프로젝트
         </AppLink>
-        <AppLink href="/admin" className={`ml-auto ${linkClassName}`}>
-          관리자
-        </AppLink>
+        <div className="ml-auto flex items-center gap-3">
+          <AppLink href="/admin" className={linkClassName}>
+            관리자
+          </AppLink>
+          <ThemeToggle />
+        </div>
       </nav>
       <NavigationProgress />
     </header>
