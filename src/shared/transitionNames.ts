@@ -12,3 +12,9 @@ export function projectIconTransitionName(slug: string): string {
 export function projectNameTransitionName(slug: string): string {
   return `project-name-${toIdentPart(slug)}`;
 }
+
+/**
+ * 아이콘·이름이 이어지는 이동(카드 ↔ 상세·수정 머리글)에 붙이는 전환 타입.
+ * 이 이동에서는 새 화면이 미끄러지지 않고 페이드만 해서, 제자리로 이어지는 아이콘·이름과 주변 내용이 따로 움직이지 않는다.
+ */
+export const PROJECT_MORPH_TRANSITION = 'project-morph';

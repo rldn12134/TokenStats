@@ -12,15 +12,18 @@ CREATE TABLE IF NOT EXISTS project_groups (
   is_public INTEGER NOT NULL DEFAULT 0,
   banner_config TEXT NOT NULL DEFAULT '{}',
   detail_visibility TEXT NOT NULL DEFAULT '{}',
+  listed INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS project_group_folders (
-  folder_key TEXT PRIMARY KEY,
-  group_id INTEGER NOT NULL REFERENCES project_groups(id) ON DELETE CASCADE
+  folder_key TEXT NOT NULL,
+  group_id INTEGER NOT NULL REFERENCES project_groups(id) ON DELETE CASCADE,
+  PRIMARY KEY (folder_key, group_id)
 );
 CREATE INDEX IF NOT EXISTS idx_group_folders_group ON project_group_folders(group_id);
+CREATE INDEX IF NOT EXISTS idx_group_folders_folder ON project_group_folders(folder_key);
 
 -- 기기·폴더별 Hub 기간 합계 (today / month / allTime).
 CREATE TABLE IF NOT EXISTS raw_folder_periods (
@@ -98,17 +101,46 @@ CREATE TABLE IF NOT EXISTS project_group_icons (
 );
 `;
 
-/** `CREATE TABLE IF NOT EXISTS`로는 생기지 않는, 나중에 추가한 칸을 예전 DB에 더한다. */
-function migrate(db: Db): void {
-  const columns = db.prepare('PRAGMA table_info(project_groups)').all() as { name: string }[];
-  if (!columns.some((column) => column.name === 'detail_visibility')) {
-    try {
-      db.exec("ALTER TABLE project_groups ADD COLUMN detail_visibility TEXT NOT NULL DEFAULT '{}'");
-    } catch (error) {
-      // 확인과 추가 사이에 다른 프로세스가 같은 칸을 먼저 더한 경우만 넘어간다.
-      if (!(error instanceof Error && error.message.includes('duplicate column name'))) throw error;
-    }
+function addColumnIfMissing(db: Db, table: string, column: string, ddl: string): void {
+  const columns = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[];
+  if (columns.some((item) => item.name === column)) return;
+  try {
+    db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${ddl}`);
+  } catch (error) {
+    // 확인과 추가 사이에 다른 프로세스가 같은 칸을 먼저 더한 경우만 넘어간다.
+    if (!(error instanceof Error && error.message.includes('duplicate column name'))) throw error;
   }
+}
+
+/** 폴더 하나가 프로젝트 여러 개에 속할 수 있게 기본 키를 (folder_key, group_id)로 바꾼다. */
+function migrateFolderLinks(db: Db): void {
+  const columns = db.prepare('PRAGMA table_info(project_group_folders)').all() as { name: string; pk: number }[];
+  const primaryKeys = columns.filter((column) => column.pk > 0);
+  if (primaryKeys.length === 1 && primaryKeys[0].name === 'folder_key') {
+    db.transaction(() => {
+      db.exec(`
+        CREATE TABLE project_group_folders_new (
+          folder_key TEXT NOT NULL,
+          group_id INTEGER NOT NULL REFERENCES project_groups(id) ON DELETE CASCADE,
+          PRIMARY KEY (folder_key, group_id)
+        );
+        INSERT INTO project_group_folders_new (folder_key, group_id) SELECT folder_key, group_id FROM project_group_folders;
+        DROP TABLE project_group_folders;
+        ALTER TABLE project_group_folders_new RENAME TO project_group_folders;
+      `);
+    })();
+  }
+  db.exec(`
+    CREATE INDEX IF NOT EXISTS idx_group_folders_group ON project_group_folders(group_id);
+    CREATE INDEX IF NOT EXISTS idx_group_folders_folder ON project_group_folders(folder_key);
+  `);
+}
+
+/** `CREATE TABLE IF NOT EXISTS`로는 바뀌지 않는, 나중에 추가한 칸과 제약을 예전 DB에 반영한다. */
+function migrate(db: Db): void {
+  addColumnIfMissing(db, 'project_groups', 'detail_visibility', "TEXT NOT NULL DEFAULT '{}'");
+  addColumnIfMissing(db, 'project_groups', 'listed', 'INTEGER NOT NULL DEFAULT 1');
+  migrateFolderLinks(db);
 }
 
 export function createDb(file: string = ':memory:'): Db {

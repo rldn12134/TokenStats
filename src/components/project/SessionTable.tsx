@@ -5,6 +5,7 @@ import { ModelMark } from '@/components/ModelMark';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { formatCost, formatDuration, formatTokens, type CurrencyCode } from '@/shared/formatters';
 import type { SessionSummary } from '@/shared/types';
+import { Concealed } from './visibilityEditor';
 
 /** 세션 목록 표. 폴더 열은 관리자에게만 보이고, 데이터에 없는 필드의 열은 뺀다. */
 export function SessionTable({
@@ -34,13 +35,29 @@ export function SessionTable({
         <TableHeader className="text-xs">
           <TableRow>
             <TableHead className="text-faint">마지막 사용</TableHead>
-            {showClient && <TableHead className="text-faint">클라이언트</TableHead>}
-            {showModel && <TableHead className="text-faint">모델</TableHead>}
+            {showClient && (
+              <TableHead className="text-faint">
+                <Concealed section="clients">클라이언트</Concealed>
+              </TableHead>
+            )}
+            {showModel && (
+              <TableHead className="text-faint">
+                <Concealed section="models">모델</Concealed>
+              </TableHead>
+            )}
             {isAdmin && <TableHead className="text-faint">폴더</TableHead>}
             <TableHead className="text-right text-faint">메시지</TableHead>
-            {showActiveTime && <TableHead className="text-right text-faint">활성 시간</TableHead>}
+            {showActiveTime && (
+              <TableHead className="text-right text-faint">
+                <Concealed section="activeTime">활성 시간</Concealed>
+              </TableHead>
+            )}
             <TableHead className="text-right text-faint">토큰</TableHead>
-            {showCost && <TableHead className="text-right text-faint">비용</TableHead>}
+            {showCost && (
+              <TableHead className="text-right text-faint">
+                <Concealed section="cost">비용</Concealed>
+              </TableHead>
+            )}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -53,30 +70,40 @@ export function SessionTable({
                 <TableCell>
                   <LocalDateTime value={session.lastUsedAt} />
                 </TableCell>
-                {showClient && <TableCell>{session.client}</TableCell>}
+                {showClient && (
+                  <TableCell>
+                    <Concealed section="clients">{session.client}</Concealed>
+                  </TableCell>
+                )}
                 {showModel && (
                   <TableCell className="max-w-[14rem]">
-                    {model ? (
-                      <span className="flex min-w-0 items-center gap-2">
-                        <ModelMark name={model} />
-                        <span className="truncate" title={model}>
-                          {model}
+                    <Concealed section="models">
+                      {model ? (
+                        <span className="flex min-w-0 items-center gap-2">
+                          <ModelMark name={model} />
+                          <span className="truncate" title={model}>
+                            {model}
+                          </span>
                         </span>
-                      </span>
-                    ) : (
-                      '—'
-                    )}
+                      ) : (
+                        '—'
+                      )}
+                    </Concealed>
                   </TableCell>
                 )}
                 {isAdmin && <TableCell>{session.folderLabel}</TableCell>}
                 <TableCell className="text-right tabular-nums">{session.messageCount}</TableCell>
                 {showActiveTime && (
-                  <TableCell className="text-right tabular-nums">{formatDuration(session.activeTimeMs ?? null)}</TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    <Concealed section="activeTime">{formatDuration(session.activeTimeMs ?? null)}</Concealed>
+                  </TableCell>
                 )}
                 <TableCell className="text-right tabular-nums">{formatTokens(session.totalTokens)}</TableCell>
                 {showCost && (
                   <TableCell className="text-right tabular-nums">
-                    {session.costUsd === undefined ? '—' : formatCost(session.costUsd, currency)}
+                    <Concealed section="cost">
+                      {session.costUsd === undefined ? '—' : formatCost(session.costUsd, currency)}
+                    </Concealed>
                   </TableCell>
                 )}
               </TableRow>

@@ -10,8 +10,9 @@ import { activeDayCount } from '@/shared/contribution';
 import { formatCost, formatDuration, formatFullNumber, formatTokens, type CurrencyCode } from '@/shared/formatters';
 import { projectIconTransitionName, projectNameTransitionName } from '@/shared/transitionNames';
 import { PERIOD_LABELS, type ProjectDetail } from '@/shared/types';
+import { Concealed } from './visibilityEditor';
 
-function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: string }) {
+function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
   return (
     <div className="min-w-0 bg-panel px-5 py-3.5">
       <div className="text-xs text-muted-foreground">{label}</div>
@@ -34,29 +35,42 @@ export function ProjectHero({
   detail,
   todayKey,
   currency,
-  intro
+  intro,
+  morphNames = true
 }: {
   detail: ProjectDetail;
   todayKey: string;
   currency: CurrencyCode;
   intro: boolean;
+  /** 같은 화면의 다른 곳이 이미 아이콘과 이름의 전환 이름을 쓰면 끈다. */
+  morphNames?: boolean;
 }) {
   const { costUsd, activeTimeMs, daily } = detail;
   const unpricedTokens = detail.unpricedTokens ?? 0;
   // 토큰 칸은 항상 있고, 나머지는 값이 있을 때만 더한다.
   const statCount = 1 + [costUsd, daily, activeTimeMs].filter((value) => value !== undefined).length;
+  const icon = <ProjectIcon name={detail.name} slug={detail.slug} iconUpdatedAt={detail.iconUpdatedAt} size={52} />;
+  const name = <h1 className="w-fit max-w-full truncate text-[26px] leading-[1.2] font-bold tracking-[-0.02em]">{detail.name}</h1>;
 
   return (
     <section data-slot="panel" className="overflow-hidden rounded-[14px] border border-border bg-panel">
       <div className="flex items-center gap-4 p-5">
-        <ViewTransition name={projectIconTransitionName(detail.slug)} share="morph" default="none">
-          <ProjectIcon name={detail.name} slug={detail.slug} iconUpdatedAt={detail.iconUpdatedAt} size={52} />
-        </ViewTransition>
+        {morphNames ? (
+          <ViewTransition name={projectIconTransitionName(detail.slug)} share="morph" default="none">
+            {icon}
+          </ViewTransition>
+        ) : (
+          icon
+        )}
         <div className="min-w-0">
           {/* 두 화면의 이름 상자가 글자 너비에 맞아야 이어지는 동안 찌그러지지 않는다. */}
-          <ViewTransition name={projectNameTransitionName(detail.slug)} share="morph" default="none">
-            <h1 className="w-fit max-w-full truncate text-[26px] leading-[1.2] font-bold tracking-[-0.02em]">{detail.name}</h1>
-          </ViewTransition>
+          {morphNames ? (
+            <ViewTransition name={projectNameTransitionName(detail.slug)} share="morph morph-text" default="none">
+              {name}
+            </ViewTransition>
+          ) : (
+            name
+          )}
           <div className="mt-1 flex flex-wrap items-center gap-3 text-[12.5px] text-muted-foreground">
             <Badge
               variant={detail.isPublic ? 'outline' : 'secondary'}
@@ -87,28 +101,40 @@ export function ProjectHero({
         {costUsd !== undefined && (
           <Stat
             label="비용"
-            value={<AnimatedNumber value={costUsd} format={(n) => formatCost(n, currency)} animateOnMount={intro} />}
-            sub={unpricedTokens > 0 ? `가격 정보 없는 토큰 ${formatTokens(unpricedTokens)}` : undefined}
+            value={
+              <Concealed section="cost">
+                <AnimatedNumber value={costUsd} format={(n) => formatCost(n, currency)} animateOnMount={intro} />
+              </Concealed>
+            }
+            sub={
+              unpricedTokens > 0 ? <Concealed section="cost">가격 정보 없는 토큰 {formatTokens(unpricedTokens)}</Concealed> : undefined
+            }
           />
         )}
         {daily && (
           <Stat
             label="활동일"
-            value={<AnimatedNumber value={activeDayCount(daily, todayKey)} format={(n) => formatFullNumber(n)} animateOnMount={intro} />}
-            sub="최근 1년"
+            value={
+              <Concealed section="daily">
+                <AnimatedNumber value={activeDayCount(daily, todayKey)} format={(n) => formatFullNumber(n)} animateOnMount={intro} />
+              </Concealed>
+            }
+            sub={<Concealed section="daily">최근 1년</Concealed>}
           />
         )}
         {activeTimeMs !== undefined && (
           <Stat
             label="활성 시간"
             value={
-              activeTimeMs === null ? (
-                formatDuration(null)
-              ) : (
-                <AnimatedNumber value={activeTimeMs} format={formatDuration} animateOnMount={intro} />
-              )
+              <Concealed section="activeTime">
+                {activeTimeMs === null ? (
+                  formatDuration(null)
+                ) : (
+                  <AnimatedNumber value={activeTimeMs} format={formatDuration} animateOnMount={intro} />
+                )}
+              </Concealed>
             }
-            sub={activeTimeMs === null ? '세션 시간 데이터 없음' : '세션 기반 추정치'}
+            sub={<Concealed section="activeTime">{activeTimeMs === null ? '세션 시간 데이터 없음' : '세션 기반 추정치'}</Concealed>}
           />
         )}
       </div>

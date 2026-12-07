@@ -25,15 +25,15 @@ export function RankingList({
         return (
           <li key={item.name} data-rank={index + 1}>
             <div className="flex items-center gap-2.5 text-[13px]">
-              <span className="w-3.5 shrink-0 tabular-nums text-[#5f6570]">{index + 1}</span>
+              <span className="w-3.5 shrink-0 tabular-nums text-faint">{index + 1}</span>
               <span className="flex min-w-0 flex-1 items-center gap-2">
                 {item.mark ?? <span className="size-2 shrink-0 rounded-[2px]" style={{ background: color }} />}
                 <span className="truncate" title={item.name}>{item.name}</span>
               </span>
               <span className="shrink-0 font-semibold tabular-nums">{formatTokens(item.tokens)}</span>
-              <span className="w-12 shrink-0 text-right tabular-nums text-[#5f6570]">{formatPercent(item.share)}</span>
+              <span className="w-12 shrink-0 text-right tabular-nums text-faint">{formatPercent(item.share)}</span>
             </div>
-            <div className="mt-1.5 ml-6 h-1 overflow-hidden rounded-sm bg-[#14171c]">
+            <div className="mt-1.5 ml-6 h-1 overflow-hidden rounded-sm bg-panel-2">
               <div
                 className={cn('h-full rounded-sm', intro && 'animate-grow-x')}
                 style={{ width: `${width}%`, background: color }}

@@ -6,7 +6,7 @@ import { ProjectIcon } from '@/components/ProjectIcon';
 import { cn } from '@/lib/utils';
 import { activeDayCount } from '@/shared/contribution';
 import { formatCost, formatTokens } from '@/shared/formatters';
-import { projectIconTransitionName, projectNameTransitionName } from '@/shared/transitionNames';
+import { PROJECT_MORPH_TRANSITION, projectIconTransitionName, projectNameTransitionName } from '@/shared/transitionNames';
 import type { ProjectCardData } from '@/shared/types';
 
 function Stat({ label, children }: { label: string; children: ReactNode }) {
@@ -18,24 +18,29 @@ function Stat({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/** 홈의 프로젝트 카드. 카드 전체가 상세 페이지 링크다. */
+/** 프로젝트 카드. 카드 전체가 상세 페이지 링크다. 관리자 목록은 `href`와 `badges`로 같은 카드를 쓴다. */
 export function ProjectCard({
   project,
   todayKey,
   index,
-  intro
+  intro,
+  href = `/p/${project.slug}`,
+  badges
 }: {
   project: ProjectCardData;
   todayKey: string;
   index: number;
   intro: boolean;
+  href?: string;
+  badges?: ReactNode;
 }) {
   const { topModel } = project;
 
   // 진입 연출은 마지막 카드(지연 160ms)까지 0.4초 안에 끝나도록 길이를 줄인다.
   return (
     <AppLink
-      href={`/p/${project.slug}`}
+      href={href}
+      transitionTypes={[PROJECT_MORPH_TRANSITION]}
       data-slot="project-card"
       className={cn(
         'flex h-full flex-col rounded-[14px] border border-border bg-panel p-5 outline-none transition-[translate,border-color] duration-150 hover:-translate-y-0.5 hover:border-line-strong focus-visible:ring-[3px] focus-visible:ring-ring/50',
@@ -49,12 +54,13 @@ export function ProjectCard({
         </ViewTransition>
         <div className="min-w-0">
           {/* 두 화면의 이름 상자가 글자 너비에 맞아야 이어지는 동안 찌그러지지 않는다. */}
-          <ViewTransition name={projectNameTransitionName(project.slug)} share="morph" default="none">
+          <ViewTransition name={projectNameTransitionName(project.slug)} share="morph morph-text" default="none">
             <h2 className="w-fit max-w-full truncate text-base font-semibold">{project.name}</h2>
           </ViewTransition>
           <div className="truncate text-xs text-faint">/{project.slug}</div>
         </div>
       </div>
+      {badges ? <div className="mt-1.5 flex flex-wrap gap-1.5">{badges}</div> : null}
       {/* 카드가 좁으면 잔디가 다음 줄 오른쪽으로 내려간다. */}
       <div className="mt-4.5 flex flex-wrap items-end justify-between gap-x-5 gap-y-3">
         <div className="text-[34px] leading-none font-bold tracking-[-0.03em] tabular-nums">

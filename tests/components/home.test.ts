@@ -3,6 +3,9 @@ import { createElement, useState } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ProjectCard } from '@/components/home/ProjectCard';
 import { ProjectGrid, usePeriodChanged } from '@/components/home/ProjectGrid';
+import { markAppHydrated, resetAppHydratedForTests } from '@/components/motion/useInitialLoad';
+import { AdminProjectsView } from '@/components/admin/AdminProjectsView';
+import { withRouter } from '../helpers/router';
 import { SessionTable } from '@/components/project/SessionTable';
 import { formatCost, formatTokens } from '@/shared/formatters';
 import { shiftDateKey } from '@/shared/heatmap';
@@ -74,7 +77,7 @@ describe('홈 프로젝트 카드', () => {
 
     expect(html).toContain('href="/p/app"');
     expect(html).toContain('>/app<');
-    expect(html).toContain('linear-gradient(135deg,#1a1d24,#0e1014)');
+    expect(html).toContain('linear-gradient(135deg,var(--icon-tile-from),var(--icon-tile-to))');
     expect(html).toContain('width:48px');
     expect(html).toContain(formatTokens(summaryFixture.tokens));
     expect(html).toContain(formatCost(summaryFixture.costUsd));
@@ -83,7 +86,7 @@ describe('홈 프로젝트 카드', () => {
     expect(html).toContain('활동일');
     expect(html).toContain('>3일<');
     expect(html).toContain('claude-opus-4');
-    expect(html).toContain(`fill="${modelColor('claude-opus-4')}"`);
+    expect(html).toContain(`fill:${modelColor('claude-opus-4')}`);
     expect(html).not.toContain('NaN');
   });
 
@@ -167,5 +170,38 @@ describe('홈 프로젝트 카드', () => {
     expect(result(['allTime'])).toBe('<span>allTime/false</span>');
     expect(result(['allTime', 'last30'])).toBe('<span>last30/true</span>');
     expect(result(['allTime', 'last30', 'allTime'])).toBe('<span>allTime/true</span>');
+  });
+});
+
+describe('목록 카드 진입 연출', () => {
+  const cards: ProjectCardData[] = [
+    { ...cardFixture, slug: 'a', name: 'A' },
+    { ...cardFixture, slug: 'b', name: 'B' }
+  ];
+
+  it('처음 페이지를 열 때만 카드가 차례로 올라오고, 앱 안에서 이동해 오면 제자리에 있다', () => {
+    // 아이콘·이름이 이어져 들어오는 카드가 동시에 올라오면, 같은 크기 아이콘의 도착 위치가 어긋나 끝에서 튄다.
+    resetAppHydratedForTests();
+    try {
+      const first = renderToStaticMarkup(createElement(ProjectGrid, { projects: cards, todayKey: TODAY, period: 'allTime' }));
+      expect(first.match(/animate-fade-up/g)).toHaveLength(2);
+
+      markAppHydrated();
+      const later = renderToStaticMarkup(createElement(ProjectGrid, { projects: cards, todayKey: TODAY, period: 'allTime' }));
+      expect(later).not.toContain('animate-fade-up');
+
+      const admin = renderToStaticMarkup(
+        withRouter(
+          createElement(AdminProjectsView, {
+            projects: cards.map((c) => ({ ...c, isPublic: true, listed: true, folderCount: 1, folderLabels: ['a'] })),
+            folders: [],
+            todayKey: TODAY
+          })
+        )
+      );
+      expect(admin).not.toContain('animate-fade-up');
+    } finally {
+      resetAppHydratedForTests();
+    }
   });
 });

@@ -20,7 +20,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const period = (await searchParams).period === 'last30' ? 'last30' : 'allTime';
   const db = getDb();
   const todayKey = todayKeyFor();
-  const projects = listProjectGroups(db, { publicOnly: true })
+  const projects = listProjectGroups(db, { publicOnly: true, listedOnly: true })
     .map((group) => getProjectSummary(db, group.slug, period, { todayKey })!)
     .sort((a, b) => b.tokens - a.tokens)
     .map(toProjectCardData);

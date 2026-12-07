@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { SegmentedControl } from '@/components/ui/segmented';
 import { cn } from '@/lib/utils';
 import { CURRENCY_CODES, formatTokens, isCurrencyCode, type CurrencyCode } from '@/shared/formatters';
-import { modelColor } from '@/shared/modelColors';
+import { modelCssColor } from '@/shared/modelColors';
 import { PERIOD_KEYS, PERIOD_LABELS, type DayDetail, type PeriodKey, type ProjectDetail } from '@/shared/types';
 import { ActivityPanel } from './ActivityPanel';
 import { DayBreakdownPanel } from './DayBreakdownPanel';
@@ -17,6 +17,7 @@ import { ModelTrendPanel } from './ModelTrendPanel';
 import { Panel } from './Panel';
 import { ProjectHero } from './ProjectHero';
 import { SessionTable } from './SessionTable';
+import { Concealed, VisibilitySection } from './visibilityEditor';
 
 const CURRENCY_STORAGE_KEY = 'tokenstats:currency';
 const PERIOD_OPTIONS = PERIOD_KEYS.map((key) => ({ value: key, label: PERIOD_LABELS[key] }));
@@ -42,13 +43,19 @@ export function ProjectDetailView({
   initialDay,
   initialDate,
   todayKey,
-  isAdmin
+  isAdmin,
+  heroMorphNames = true,
+  forcePublicBadge = false
 }: {
   initial: ProjectDetail;
   initialDay: DayDetail | null;
   initialDate: string;
   todayKey: string;
   isAdmin: boolean;
+  /** 머리말 아이콘과 이름의 전환 이름. 같은 화면에 프로젝트 머리글이 따로 있으면 끈다. */
+  heroMorphNames?: boolean;
+  /** 기간을 바꿔 다시 불러온 상세에도 머리말 배지를 공개로 보인다. 관리자 미리보기용. */
+  forcePublicBadge?: boolean;
 }) {
   // 이 컴포넌트는 기간과 날짜가 바뀌어도 그대로 남아 있으므로 진입 연출은 페이지를 열 때 한 번만 재생된다.
   const intro = useIntroPhase();
@@ -146,29 +153,33 @@ export function ProjectDetailView({
   const chartIntro = intro && !periodChanged;
   const { tokenComponents: components, models, clients } = detail;
   // 아래쪽 패널이 모두 가려지면 묶음도 두지 않는다. 빈 묶음은 위아래 간격만 남긴다.
+  // 공개 응답에서 잔디만 공개하고 하루 상세를 숨긴 경우에는 날짜를 고를 수 없다.
+  const dayDetailShown = detail.dayDetail !== false;
   const hasLowerPanels = Boolean(detail.modelTrend || components || models || clients || detail.recentSessions);
 
   return (
     <div className="space-y-4">
       <div className={cn('transition-opacity', loading && 'opacity-60')}>
-        <ProjectHero detail={detail} todayKey={todayKey} currency={currency} intro={intro} />
+        <ProjectHero detail={forcePublicBadge ? { ...detail, isPublic: true } : detail} todayKey={todayKey} currency={currency} intro={intro} morphNames={heroMorphNames} />
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SegmentedControl value={period} options={PERIOD_OPTIONS} onValueChange={changePeriod} aria-label="기간" />
         {detail.costUsd !== undefined && (
-          <Select value={currency} onValueChange={(value) => changeCurrency(value as CurrencyCode)}>
-            <SelectTrigger aria-label="화폐">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {CURRENCY_CODES.map((code) => (
-                <SelectItem key={code} value={code}>
-                  {code}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <Concealed section="cost" block>
+            <Select value={currency} onValueChange={(value) => changeCurrency(value as CurrencyCode)}>
+              <SelectTrigger aria-label="화폐">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {CURRENCY_CODES.map((code) => (
+                  <SelectItem key={code} value={code}>
+                    {code}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Concealed>
         )}
       </div>
 
@@ -176,86 +187,104 @@ export function ProjectDetailView({
 
       {detail.daily && (
         <>
-          <ActivityPanel
-            daily={detail.daily}
-            todayKey={todayKey}
-            mode={heatmapMode}
-            onModeChange={changeMode}
-            selectedDate={selectedDate}
-            onSelectDate={selectDate}
-            intro={intro && !modeChanged}
-          />
+          <VisibilitySection sections={['daily']} toggle="daily">
+            <ActivityPanel
+              daily={detail.daily}
+              todayKey={todayKey}
+              mode={heatmapMode}
+              onModeChange={changeMode}
+              selectedDate={selectedDate}
+              onSelectDate={dayDetailShown ? selectDate : undefined}
+              intro={intro && !modeChanged}
+            />
+          </VisibilitySection>
 
-          <DayBreakdownPanel
-            day={day}
-            date={selectedDate}
-            loading={dayLoading}
-            currency={currency}
-            isAdmin={isAdmin}
-            error={dayError}
-            onRetry={() => selectDate(selectedDate)}
-          />
+          {dayDetailShown && (
+            <VisibilitySection sections={['daily', 'dayDetail']} toggle="dayDetail">
+              <DayBreakdownPanel
+                day={day}
+                date={selectedDate}
+                loading={dayLoading}
+                currency={currency}
+                isAdmin={isAdmin}
+                error={dayError}
+                onRetry={() => selectDate(selectedDate)}
+              />
+            </VisibilitySection>
+          )}
         </>
       )}
 
       {hasLowerPanels && (
         <div className={cn('space-y-4 transition-opacity', loading && 'opacity-60')}>
-          {detail.modelTrend && <ModelTrendPanel trend={detail.modelTrend} period={detail.period} intro={chartIntro} />}
+          {detail.modelTrend && (
+            <VisibilitySection sections={['models', 'daily']} hint="모델과 일별 활동이 모두 공개되어야 표시됩니다">
+              <ModelTrendPanel trend={detail.modelTrend} period={detail.period} intro={chartIntro} />
+            </VisibilitySection>
+          )}
 
           {components && (
-            <Panel
-              title="토큰 구성"
-              description="입력, 출력, 캐시, 추론 토큰의 비율"
-              right={
-                <span className="text-xs text-muted-foreground">
-                  세션 데이터 {formatTokens(components.measuredTokens)} 토큰 기준
-                </span>
-              }
-            >
-              <div key={detail.period} className="animate-fade-in">
-                <TokenMixBar components={components} intro={chartIntro} />
-              </div>
-            </Panel>
+            <VisibilitySection sections={['tokenComponents']} toggle="tokenComponents">
+              <Panel
+                title="토큰 구성"
+                description="입력, 출력, 캐시, 추론 토큰의 비율"
+                right={
+                  <span className="text-xs text-muted-foreground">
+                    세션 데이터 {formatTokens(components.measuredTokens)} 토큰 기준
+                  </span>
+                }
+              >
+                <div key={detail.period} className="animate-fade-in">
+                  <TokenMixBar components={components} intro={chartIntro} />
+                </div>
+              </Panel>
+            </VisibilitySection>
           )}
 
           {(models || clients) && (
             <div className={cn('grid gap-4', models && clients && 'lg:grid-cols-2')}>
               {models && (
-                <Panel title="모델">
-                  <RankingList
-                    items={models.map((m) => ({
-                      name: m.model,
-                      tokens: m.tokens,
-                      share: m.share,
-                      color: modelColor(m.model),
-                      mark: <ModelMark name={m.model} />
-                    }))}
-                    emptyText="이 기간의 데이터가 없습니다."
-                    intro={chartIntro}
-                  />
-                </Panel>
+                <VisibilitySection sections={['models']} toggle="models">
+                  <Panel title="모델">
+                    <RankingList
+                      items={models.map((m) => ({
+                        name: m.model,
+                        tokens: m.tokens,
+                        share: m.share,
+                        color: modelCssColor(m.model),
+                        mark: <ModelMark name={m.model} />
+                      }))}
+                      emptyText="이 기간의 데이터가 없습니다."
+                      intro={chartIntro}
+                    />
+                  </Panel>
+                </VisibilitySection>
               )}
               {clients && (
-                <Panel title="클라이언트">
-                  <RankingList
-                    items={clients.map((c) => ({ name: c.client, tokens: c.tokens, share: c.share }))}
-                    emptyText="이 기간의 데이터가 없습니다."
-                    intro={chartIntro}
-                  />
-                </Panel>
+                <VisibilitySection sections={['clients']} toggle="clients">
+                  <Panel title="클라이언트">
+                    <RankingList
+                      items={clients.map((c) => ({ name: c.client, tokens: c.tokens, share: c.share }))}
+                      emptyText="이 기간의 데이터가 없습니다."
+                      intro={chartIntro}
+                    />
+                  </Panel>
+                </VisibilitySection>
               )}
             </div>
           )}
 
           {detail.recentSessions && (
-            <Panel title="최근 세션">
-              <SessionTable
-                sessions={detail.recentSessions}
-                currency={currency}
-                isAdmin={isAdmin}
-                emptyText="이 기간에 기록된 세션이 없습니다."
-              />
-            </Panel>
+            <VisibilitySection sections={['sessions']} toggle="sessions">
+              <Panel title="최근 세션">
+                <SessionTable
+                  sessions={detail.recentSessions}
+                  currency={currency}
+                  isAdmin={isAdmin}
+                  emptyText="이 기간에 기록된 세션이 없습니다."
+                />
+              </Panel>
+            </VisibilitySection>
           )}
         </div>
       )}

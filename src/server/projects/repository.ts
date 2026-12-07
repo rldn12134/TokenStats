@@ -1,18 +1,22 @@
 import type { Db } from '../db/client';
 import { getSyncState } from '../db/client';
 import { normalizeBannerConfig, type BannerConfig } from '@/shared/bannerConfig';
-import { DEFAULT_DETAIL_VISIBILITY, normalizeDetailVisibility, type DetailVisibility } from '@/shared/detailVisibility';
+import { DEFAULT_DETAIL_VISIBILITY, dayVisibility, normalizeDetailVisibility, type DetailVisibility } from '@/shared/detailVisibility';
 import { shiftDateKey } from '@/shared/heatmap';
 import { createModelAliasResolver, type ModelAliasResolver } from '@/shared/modelAliases';
+import { toProjectCardData } from '@/shared/projectCard';
 import { canonicalProjectKey, isValidSlug, slugify } from '@/shared/projectKey';
 import { getModelAliasSettings } from '../sync/modelAliasSettings';
 import {
   OTHER_MODEL_LABEL,
   PERIOD_KEYS,
+  type AdminProjectCardData,
   type ClientUsage,
   type DailyPoint,
   type DayDetail,
   type DiscoveredFolder,
+  type FolderMove,
+  type FolderProject,
   type FolderRef,
   type ModelTrend,
   type ModelUsage,
@@ -31,8 +35,8 @@ export class RepositoryError extends Error {
       | 'invalid_name'
       | 'invalid_slug'
       | 'slug_taken'
-      | 'folder_conflict'
       | 'no_folders'
+      | 'would_empty'
       | 'not_found'
       | 'hidden'
       | 'invalid_date'
@@ -57,6 +61,7 @@ interface GroupRow {
   slug: string;
   name: string;
   is_public: number;
+  listed: number;
   banner_config: string;
   detail_visibility: string;
   created_at: string;
@@ -197,6 +202,7 @@ function toGroupInfo(db: Db, row: GroupRow): ProjectGroupInfo {
     slug: row.slug,
     name: row.name,
     isPublic: row.is_public === 1,
+    listed: row.listed === 1,
     folders: keys.map((key) => ({ key, label: labels.get(key) ?? key })),
     bannerConfig: parseJson<Partial<BannerConfig>>(row.banner_config, {}),
     detailVisibility: normalizeDetailVisibility(parseJson(row.detail_visibility, {})),
@@ -210,10 +216,15 @@ function groupRow(db: Db, slug: string): GroupRow | undefined {
   return db.prepare(`${GROUP_SELECT} WHERE g.slug = ?`).get(slug) as GroupRow | undefined;
 }
 
-export function listProjectGroups(db: Db, options: { publicOnly?: boolean } = {}): ProjectGroupInfo[] {
-  const rows = db
-    .prepare(`${GROUP_SELECT} ${options.publicOnly ? 'WHERE g.is_public = 1' : ''} ORDER BY g.name COLLATE NOCASE`)
-    .all() as GroupRow[];
+export function listProjectGroups(
+  db: Db,
+  options: { publicOnly?: boolean; listedOnly?: boolean } = {}
+): ProjectGroupInfo[] {
+  const conditions: string[] = [];
+  if (options.publicOnly) conditions.push('g.is_public = 1');
+  if (options.listedOnly) conditions.push('g.listed = 1');
+  const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+  const rows = db.prepare(`${GROUP_SELECT} ${where} ORDER BY g.name COLLATE NOCASE`).all() as GroupRow[];
   return rows.map((row) => toGroupInfo(db, row));
 }
 
@@ -225,6 +236,19 @@ export function listAdminProjects(db: Db): AdminProjectInfo[] {
     const summary = buildSummary(db, group, 'allTime', { resolveModel: null });
     return { ...group, allTimeTokens: summary.tokens, allTimeCostUsd: summary.costUsd };
   });
+}
+
+/** 관리자 목록 카드용 데이터. 비공개 프로젝트까지 전체 기간 토큰 많은 순(같으면 이름순)이다. */
+export function listAdminProjectCards(db: Db, todayKey: string): AdminProjectCardData[] {
+  return listProjectGroups(db)
+    .map((group) => ({
+      ...toProjectCardData(getProjectSummary(db, group.slug, 'allTime', { todayKey })!),
+      isPublic: group.isPublic,
+      listed: group.listed,
+      folderCount: group.folders.length,
+      folderLabels: group.folders.map((folder) => folder.label)
+    }))
+    .sort((a, b) => b.tokens - a.tokens || a.name.localeCompare(b.name));
 }
 
 export function getProjectGroup(db: Db, slug: string): ProjectGroupInfo | null {
@@ -241,6 +265,7 @@ export interface ProjectGroupInput {
   slug?: string;
   isPublic?: boolean;
   folders: string[];
+  moveFrom?: FolderMove[];
   bannerConfig?: unknown;
   detailVisibility?: unknown;
 }
@@ -250,28 +275,45 @@ function normalizeFolders(folders: unknown): string[] {
   return [...new Set(folders.map((folder) => canonicalProjectKey(folder)).filter(Boolean))];
 }
 
-function assertFoldersFree(db: Db, folders: string[], exceptGroupId: number | null): void {
-  if (!folders.length) return;
-  const rows = db
-    .prepare(
-      `SELECT f.folder_key, f.group_id, g.slug FROM project_group_folders f JOIN project_groups g ON g.id = f.group_id
-       WHERE f.folder_key IN (${placeholders(folders.length)})`
-    )
-    .all(...folders) as { folder_key: string; group_id: number; slug: string }[];
-  const conflicts = rows.filter((row) => row.group_id !== exceptGroupId);
-  if (conflicts.length) {
-    throw new RepositoryError(
-      'folder_conflict',
-      `이미 다른 프로젝트에 속한 폴더입니다: ${conflicts.map((c) => `${c.folder_key} (${c.slug})`).join(', ')}`,
-      conflicts.map((c) => ({ folder: c.folder_key, project: c.slug }))
-    );
-  }
-}
-
 function setFolders(db: Db, groupId: number, folders: string[]): void {
   db.prepare('DELETE FROM project_group_folders WHERE group_id = ?').run(groupId);
   const insert = db.prepare('INSERT INTO project_group_folders (folder_key, group_id) VALUES (?, ?)');
   for (const folder of folders) insert.run(folder, groupId);
+}
+
+/** 다른 프로젝트에서 폴더를 가져온다. 그 프로젝트의 폴더가 0개가 되면 전체를 거절한다. */
+function applyMoves(db: Db, targetGroupId: number, folders: string[], moves: FolderMove[] | undefined): void {
+  if (!moves?.length) return;
+  const final = new Set(folders);
+  const bySource = new Map<number, { slug: string; folders: Set<string> }>();
+  for (const move of moves) {
+    const folder = canonicalProjectKey(move.folder);
+    if (!final.has(folder)) continue;
+    const source = groupRow(db, String(move.from ?? ''));
+    if (!source || source.id === targetGroupId) continue;
+    const owned = db
+      .prepare('SELECT 1 FROM project_group_folders WHERE folder_key = ? AND group_id = ?')
+      .get(folder, source.id);
+    if (!owned) continue;
+    const entry = bySource.get(source.id) ?? { slug: source.slug, folders: new Set<string>() };
+    entry.folders.add(folder);
+    bySource.set(source.id, entry);
+  }
+  const emptied: { project: string; folders: string[] }[] = [];
+  for (const [id, entry] of bySource) {
+    if (groupFolders(db, id).length - entry.folders.size <= 0) {
+      emptied.push({ project: entry.slug, folders: [...entry.folders].sort() });
+    }
+  }
+  if (emptied.length) {
+    throw new RepositoryError(
+      'would_empty',
+      `${emptied.map((e) => `"${e.project}"`).join(', ')} 프로젝트의 폴더가 모두 빠지게 되어 옮길 수 없습니다`,
+      emptied
+    );
+  }
+  const remove = db.prepare('DELETE FROM project_group_folders WHERE folder_key = ? AND group_id = ?');
+  for (const [id, entry] of bySource) for (const folder of entry.folders) remove.run(folder, id);
 }
 
 function validName(name: unknown): string {
@@ -295,7 +337,6 @@ export function createProjectGroup(db: Db, input: ProjectGroupInput, now = new D
   if (!folders.length) throw new RepositoryError('no_folders', '폴더를 하나 이상 선택하세요');
   return db.transaction(() => {
     if (groupRow(db, slug)) throw new RepositoryError('slug_taken', `"${slug}" 슬러그는 이미 사용 중입니다`);
-    assertFoldersFree(db, folders, null);
     const config = normalizeBannerConfig(input.bannerConfig);
     const visibility = normalizeDetailVisibility(input.detailVisibility);
     const result = db
@@ -304,7 +345,9 @@ export function createProjectGroup(db: Db, input: ProjectGroupInput, now = new D
          VALUES (?, ?, ?, ?, ?, ?, ?)`
       )
       .run(slug, name, input.isPublic ? 1 : 0, JSON.stringify(config), JSON.stringify(visibility), now, now);
-    setFolders(db, Number(result.lastInsertRowid), folders);
+    const groupId = Number(result.lastInsertRowid);
+    setFolders(db, groupId, folders);
+    applyMoves(db, groupId, folders, input.moveFrom);
     return getProjectGroup(db, slug)!;
   })();
 }
@@ -313,7 +356,9 @@ export interface ProjectGroupPatch {
   name?: string;
   slug?: string;
   isPublic?: boolean;
+  listed?: boolean;
   folders?: string[];
+  moveFrom?: FolderMove[];
   bannerConfig?: unknown;
   detailVisibility?: unknown;
 }
@@ -345,13 +390,16 @@ export function updateProjectGroup(
     if (patch.folders !== undefined) {
       const folders = normalizeFolders(patch.folders);
       if (!folders.length) throw new RepositoryError('no_folders', '폴더를 하나 이상 선택하세요');
-      assertFoldersFree(db, folders, row.id);
       setFolders(db, row.id, folders);
+      applyMoves(db, row.id, folders, patch.moveFrom);
+    } else {
+      applyMoves(db, row.id, groupFolders(db, row.id), patch.moveFrom);
     }
+    const listed = patch.listed !== undefined ? Boolean(patch.listed) : row.listed === 1;
     db.prepare(
-      `UPDATE project_groups SET slug = ?, name = ?, is_public = ?, banner_config = ?, detail_visibility = ?,
+      `UPDATE project_groups SET slug = ?, name = ?, is_public = ?, listed = ?, banner_config = ?, detail_visibility = ?,
        updated_at = ? WHERE id = ?`
-    ).run(nextSlug, name, isPublic ? 1 : 0, JSON.stringify(config), JSON.stringify(visibility), now, row.id);
+    ).run(nextSlug, name, isPublic ? 1 : 0, listed ? 1 : 0, JSON.stringify(config), JSON.stringify(visibility), now, row.id);
     return getProjectGroup(db, nextSlug)!;
   })();
 }
@@ -385,13 +433,10 @@ export function listDiscoveredFolders(db: Db, todayKey = todayKeyFor()): Discove
        SELECT k.folder_key AS key, MIN(k.label) AS label,
               COALESCE(a.tokens, d.tokens, 0) AS all_time,
               COALESCE(d.last30, 0) AS last30,
-              d.last_date AS last_date,
-              g.slug AS group_slug
+              d.last_date AS last_date
        FROM keys k
        LEFT JOIN all_time a ON a.folder_key = k.folder_key
        LEFT JOIN daily d ON d.folder_key = k.folder_key
-       LEFT JOIN project_group_folders f ON f.folder_key = k.folder_key
-       LEFT JOIN project_groups g ON g.id = f.group_id
        GROUP BY k.folder_key
        ORDER BY all_time DESC, k.folder_key`
     )
@@ -401,15 +446,26 @@ export function listDiscoveredFolders(db: Db, todayKey = todayKeyFor()): Discove
     all_time: number;
     last30: number;
     last_date: string | null;
-    group_slug: string | null;
   }[];
+  const projects = new Map<string, FolderProject[]>();
+  const owners = db
+    .prepare(
+      `SELECT f.folder_key, g.slug, g.name FROM project_group_folders f JOIN project_groups g ON g.id = f.group_id
+       ORDER BY g.name COLLATE NOCASE`
+    )
+    .all() as { folder_key: string; slug: string; name: string }[];
+  for (const owner of owners) {
+    const list = projects.get(owner.folder_key) ?? [];
+    list.push({ slug: owner.slug, name: owner.name });
+    projects.set(owner.folder_key, list);
+  }
   return rows.map((row) => ({
     key: row.key,
     label: row.label,
     allTimeTokens: row.all_time,
     last30Tokens: row.last30,
     lastActiveDate: row.last_date,
-    groupSlug: row.group_slug
+    projects: projects.get(row.key) ?? []
   }));
 }
 
@@ -754,6 +810,8 @@ function publicDetail(detail: ProjectDetail, visibility: DetailVisibility): Proj
     if (copy.trend) copy.trend = copy.trend.map(withoutCost);
   }
   if (copy.recentSessions) copy.recentSessions = copy.recentSessions.map((s) => publicSession(s, visibility));
+  // 잔디는 공개하고 하루 상세만 숨긴 경우, 공개 화면이 날짜 선택을 막도록 알린다.
+  if (visibility.daily && !visibility.dayDetail) copy.dayDetail = false;
   return copy;
 }
 
@@ -847,7 +905,8 @@ function dayMessageCount(db: Db, folders: string[], date: string): number {
 export function getDayDetail(db: Db, slug: string, date: string, options: DetailOptions = {}): DayDetail | null {
   const group = getProjectGroup(db, slug);
   if (!group) return null;
-  const visibility = options.includeAdminFields ? DEFAULT_DETAIL_VISIBILITY : group.detailVisibility;
+  // 공개 하루 상세는 위쪽 항목과 하루 상세 항목이 모두 켜진 것만 담는다.
+  const visibility = options.includeAdminFields ? DEFAULT_DETAIL_VISIBILITY : dayVisibility(group.detailVisibility);
   // 날짜 검사보다 먼저 거절한다.
   if (!visibility.daily) throw new RepositoryError('hidden', '일별 활동이 공개되지 않은 프로젝트입니다');
   const todayKey = options.todayKey ?? todayKeyFor(undefined, options.now);

@@ -2,6 +2,7 @@
 
 import { useState, ViewTransition } from 'react';
 import { ProjectCard } from '@/components/home/ProjectCard';
+import { useIsInitialLoad } from '@/components/motion/useInitialLoad';
 import { useIntroPhase } from '@/components/motion/useIntroPhase';
 import type { PeriodKey, ProjectCardData } from '@/shared/types';
 
@@ -27,8 +28,11 @@ export function ProjectGrid({
   period: PeriodKey;
 }) {
   const introPhase = useIntroPhase();
+  const initialLoad = useIsInitialLoad();
   const periodChanged = usePeriodChanged(period);
-  const intro = introPhase && !periodChanged;
+  // 앱 안에서 이동해 오면 페이지 전환이 화면을 들여오므로 카드는 제자리에 둔다.
+  // 이어져 들어오는 아이콘·이름의 도착 위치가 카드와 함께 움직이지 않게 하기 위해서이기도 하다.
+  const intro = introPhase && initialLoad && !periodChanged;
 
   // 기간이 바뀌면 목록만 교차 전환한다. 카드의 이어짐 이름이 짝을 이뤄 카드가 새 순서 자리로 옮겨 간다.
   return (

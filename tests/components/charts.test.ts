@@ -8,7 +8,7 @@ import { RankingList } from '@/components/charts/RankingList';
 import { TokenMixBar } from '@/components/charts/TokenMixBar';
 import { formatPercent } from '@/shared/formatters';
 import { buildHeatmapGrid, shiftDateKey } from '@/shared/heatmap';
-import { modelColor, TOKEN_KIND_COLORS } from '@/shared/modelColors';
+import { modelColor, modelCssColor, TOKEN_KIND_COLORS } from '@/shared/modelColors';
 import type { DailyPoint, ModelTrend, TokenComponents } from '@/shared/types';
 
 const TODAY = '2026-12-04';
@@ -41,13 +41,13 @@ function barTop(html: string, date: string): number {
 
 describe('ContributionGraph', () => {
   it('2D 잔디는 지나간 날마다 선택 가능한 칸을 그리고 선택 칸을 하나 표시한다', () => {
-    const html = render(ContributionGraph, { daily, todayKey: TODAY, mode: '2d', selectedDate: '2026-12-01' });
+    const html = render(ContributionGraph, { daily, todayKey: TODAY, mode: '2d', selectedDate: '2026-12-01', onSelectDate: () => {} });
 
     expect(html.match(/data-date="/g)).toHaveLength(pastCells);
     expect(html.match(/role="button"/g)).toHaveLength(pastCells);
     expect(html.match(/tabindex="0"/g)).toHaveLength(pastCells);
     expect(html.match(/aria-pressed="true"/g)).toHaveLength(1);
-    expect(html.match(/stroke="#fff"/g)).toHaveLength(1);
+    expect(html.match(/stroke-foreground/g)).toHaveLength(1);
     expect(html).toContain('data-date="2026-12-01" data-level="5"');
     expect(html).toContain('aria-label="12월 1일 화요일 · 500 토큰"');
     expect(html).not.toContain('data-date="2026-12-05"');
@@ -63,7 +63,7 @@ describe('ContributionGraph', () => {
   });
 
   it('3D 잔디는 칸마다 면 세 개를 그린다', () => {
-    const html = render(ContributionGraph, { daily, todayKey: TODAY, mode: '3d', selectedDate: '2026-12-01' });
+    const html = render(ContributionGraph, { daily, todayKey: TODAY, mode: '3d', selectedDate: '2026-12-01', onSelectDate: () => {} });
 
     expect(html.match(/<g data-date="/g)).toHaveLength(pastCells);
     const groups = [...html.matchAll(/<g data-date="[^"]+"[^>]*>(.*?)<\/g>/g)];
@@ -85,7 +85,7 @@ describe('ContributionGraph', () => {
 
     expect(overlay).toContain(`points="${top}"`);
     expect(overlay).toContain('fill="none"');
-    expect(overlay).toContain('stroke="#fff"');
+    expect(overlay).toContain('class="stroke-foreground"');
     expect(overlay).toContain('pointer-events="none"');
 
     const none = render(ContributionGraph, { ...props, selectedDate: null });
@@ -195,7 +195,7 @@ describe('ModelStackChart', () => {
 
     expect(html.match(/data-model=/g)).toHaveLength(3);
     for (const model of trend.models) {
-      expect(html).toMatch(new RegExp(`<path data-model="${model}"[^>]* fill="${modelColor(model)}" fill-opacity="0.85"`));
+      expect(html).toMatch(new RegExp(`<path data-model="${model}"[^>]* style="fill:${modelCssColor(model)}" fill-opacity="0.85"`));
     }
     expect(html).toContain('viewBox="0 0 1000 240"');
     expect(html).toContain('preserveAspectRatio="none"');

@@ -1,5 +1,5 @@
 import { cn } from '@/lib/utils';
-import { modelColor } from '@/shared/modelColors';
+import { modelCssColor } from '@/shared/modelColors';
 import { MODEL_ICON_PATHS } from '@/shared/modelIcons';
 import { modelProvider } from '@/shared/modelProviders';
 
@@ -12,7 +12,7 @@ type ModelMarkProps = {
 /** 모델 이름 옆의 표시. 제공사가 있으면 단색 아이콘, 없으면 같은 색의 점이다. 이름은 옆 글자가 전달한다. */
 export function ModelMark({ name, size = 12, className }: ModelMarkProps) {
   const provider = modelProvider(name);
-  const color = modelColor(name);
+  const color = modelCssColor(name);
 
   if (provider) {
     return (
@@ -22,7 +22,7 @@ export function ModelMark({ name, size = 12, className }: ModelMarkProps) {
         width={size}
         height={size}
         viewBox="0 0 24 24"
-        fill={color}
+        style={{ fill: color }}
         fillRule="evenodd"
         className={cn('inline-block shrink-0', className)}
         // 저장소에 고정해 둔 경로 마크업만 넣는다(사용자 입력 아님).

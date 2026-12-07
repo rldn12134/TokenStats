@@ -21,7 +21,7 @@ describe('대표 이미지', () => {
     expect(html).not.toContain('<img');
     expect(html).toContain('>토<');
     expect(html).toContain('aria-hidden="true"');
-    expect(html).toContain('linear-gradient(135deg,#1a1d24,#0e1014)');
+    expect(html).toContain('linear-gradient(135deg,var(--icon-tile-from),var(--icon-tile-to))');
   });
 
   it('앞 공백을 버리고 첫 글자를 대문자로 보여주며 크기에 맞춰 모서리를 둥글린다', () => {

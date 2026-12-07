@@ -56,7 +56,7 @@ export default async function ProjectPage({ params, searchParams }: Props) {
   // 일별 활동이 공개되지 않았으면 하루 상세는 부르지 않는다.
   const { daily } = detail;
   const initialDate = (daily && latestActiveDate(daily)) ?? todayKey;
-  const initialDay = daily ? getDayDetail(db, slug, initialDate, { includeAdminFields: isAdmin, todayKey }) : null;
+  const initialDay = daily && detail.dayDetail !== false ? getDayDetail(db, slug, initialDate, { includeAdminFields: isAdmin, todayKey }) : null;
   return (
     <PageTransition>
       <ProjectDetailView
