@@ -9,7 +9,7 @@ function LegendItem({ label, color, tokens, share }: { label: string; color: str
     <div className="px-3.5 py-0.5" style={{ boxShadow: `inset 2px 0 0 ${color}` }}>
       <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd className="mt-0.5 text-[17px] font-bold tabular-nums">{formatTokens(tokens)}</dd>
-      {share !== undefined && <dd className="text-xs tabular-nums text-[#5f6570]">{formatPercent(share)}</dd>}
+      {share !== undefined && <dd className="text-xs tabular-nums text-faint">{formatPercent(share)}</dd>}
     </div>
   );
 }

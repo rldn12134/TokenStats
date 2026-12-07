@@ -1,5 +1,6 @@
 import { AppLink } from '@/components/nav/AppLink';
 import { NavigationProgress } from '@/components/nav/NavigationProgress';
+import { ThemeToggle } from '@/components/theme/ThemeToggle';
 
 const linkClassName =
   'rounded-sm text-sm font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50';
@@ -9,7 +10,7 @@ export function SiteHeader() {
   return (
     <header
       data-slot="site-header"
-      className="sticky top-0 z-40 border-b border-border bg-black/55 backdrop-blur"
+      className="sticky top-0 z-40 border-b border-border bg-header backdrop-blur"
       style={{ viewTransitionName: 'site-header' }}
     >
       {/* 본문(main)과 같은 폭·여백을 써서 로고와 링크가 아래 내용의 가장자리와 맞는다. */}
@@ -27,9 +28,12 @@ export function SiteHeader() {
         <AppLink href="/" className={linkClassName}>
           프로젝트
         </AppLink>
-        <AppLink href="/admin" className={`ml-auto ${linkClassName}`}>
-          관리자
-        </AppLink>
+        <div className="ml-auto flex items-center gap-3">
+          <AppLink href="/admin" className={linkClassName}>
+            관리자
+          </AppLink>
+          <ThemeToggle />
+        </div>
       </nav>
       <NavigationProgress />
     </header>

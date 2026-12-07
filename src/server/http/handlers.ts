@@ -30,7 +30,7 @@ import { hubConfigFromEnv } from '../sync/hubClient';
 import { getGlobalWorker, getSyncStatus, syncOnceFromHub } from '../sync/hubWorker';
 import { parseBannerQuery } from '@/shared/bannerConfig';
 import { renderBannerSvg, renderMessageSvg } from '@/shared/bannerSvg';
-import { isPeriodKey, type PeriodKey, type ProjectGroupInfo } from '@/shared/types';
+import { isPeriodKey, type FolderMove, type PeriodKey, type ProjectGroupInfo } from '@/shared/types';
 
 export function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
@@ -43,7 +43,7 @@ const ERROR_STATUS: Partial<Record<RepositoryError['code'], number>> = {
   hidden: 403,
   not_found: 404,
   slug_taken: 409,
-  folder_conflict: 409,
+  would_empty: 409,
   image_too_large: 413,
   unsupported_image: 415
 };
@@ -212,6 +212,18 @@ export function handleAdminListProjects(db: Db, request: Request): Response {
   return json({ projects: listAdminProjects(db) });
 }
 
+function parseMoves(value: unknown): FolderMove[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const moves: FolderMove[] = [];
+  for (const item of value) {
+    const move = item as { folder?: unknown; from?: unknown } | null;
+    if (move && typeof move.folder === 'string' && typeof move.from === 'string') {
+      moves.push({ folder: move.folder, from: move.from });
+    }
+  }
+  return moves;
+}
+
 export async function handleAdminCreateProject(db: Db, request: Request): Promise<Response> {
   const denied = requireAdmin(request);
   if (denied) return denied;
@@ -223,6 +235,7 @@ export async function handleAdminCreateProject(db: Db, request: Request): Promis
       slug: typeof body.slug === 'string' ? body.slug : undefined,
       isPublic: body.isPublic === true,
       folders: Array.isArray(body.folders) ? body.folders.map(String) : [],
+      moveFrom: parseMoves(body.moveFrom),
       bannerConfig: body.bannerConfig,
       detailVisibility: body.detailVisibility
     });
@@ -242,7 +255,9 @@ export async function handleAdminUpdateProject(db: Db, slug: string, request: Re
       name: typeof body.name === 'string' ? body.name : undefined,
       slug: typeof body.slug === 'string' ? body.slug : undefined,
       isPublic: typeof body.isPublic === 'boolean' ? body.isPublic : undefined,
+      listed: typeof body.listed === 'boolean' ? body.listed : undefined,
       folders: Array.isArray(body.folders) ? body.folders.map(String) : undefined,
+      moveFrom: parseMoves(body.moveFrom),
       bannerConfig: body.bannerConfig,
       detailVisibility: body.detailVisibility
     });

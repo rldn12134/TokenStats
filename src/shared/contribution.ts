@@ -1,15 +1,18 @@
 import { buildHeatmapGrid, shiftDateKey, type HeatmapGrid } from './heatmap';
 import type { DailyPoint } from './types';
 
-/** 잔디 색. 인덱스가 단계이며 0은 사용 없음. */
-export const CONTRIBUTION_COLORS: readonly string[] = [
-  '#12151b',
-  '#0c2650',
-  '#11408f',
-  '#1a62d4',
-  '#3b8bff',
-  '#9cc8ff'
-];
+/** 잔디 단계. 0은 사용 없음. */
+export const CONTRIBUTION_LEVELS = [0, 1, 2, 3, 4, 5] as const;
+
+/** 단계 색. 테마마다 값이 다른 CSS 변수(globals.css의 --contrib-N)라서 style로 넣는다. */
+export function contributionColor(level: number): string {
+  return `var(--contrib-${level})`;
+}
+
+/** 3D 막대 옆면처럼 단계 색을 비율(%)만큼만 남기고 어둡게 한 색. */
+export function contributionSideColor(level: number, percent: number): string {
+  return `color-mix(in srgb, var(--contrib-${level}) ${percent}%, black)`;
+}
 
 export function contributionLevel(tokens: number, max: number): 0 | 1 | 2 | 3 | 4 | 5 {
   if (tokens <= 0 || max <= 0) return 0;

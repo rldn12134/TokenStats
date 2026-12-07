@@ -85,6 +85,14 @@ export interface ProjectCardData {
   daily: Pick<DailyPoint, 'date' | 'tokens'>[];
 }
 
+/** 관리자 목록 카드가 그리는 값. 홈 카드 값에 공개 상태와 폴더 정보를 더한다. */
+export type AdminProjectCardData = ProjectCardData & {
+  isPublic: boolean;
+  listed: boolean;
+  folderCount: number;
+  folderLabels: string[];
+};
+
 /** 상위 모델에 들지 못한 모델들을 묶는 이름. */
 export const OTHER_MODEL_LABEL = '기타';
 
@@ -139,6 +147,19 @@ export interface ProjectDetail extends Omit<ProjectSummary, HideableSummaryKey> 
   modelTrend?: ModelTrend;
   /** 관리자에게만 포함됨. */
   folders?: FolderRef[];
+  /** 공개 응답에서 잔디는 공개인데 하루 상세가 꺼졌을 때만 false로 담는다. 관리자 응답에는 없다. */
+  dayDetail?: false;
+}
+
+export interface FolderMove {
+  folder: string;
+  /** 폴더를 가져올 프로젝트의 슬러그. */
+  from: string;
+}
+
+export interface FolderProject {
+  slug: string;
+  name: string;
 }
 
 export interface DiscoveredFolder {
@@ -147,7 +168,8 @@ export interface DiscoveredFolder {
   allTimeTokens: number;
   last30Tokens: number;
   lastActiveDate: string | null;
-  groupSlug: string | null;
+  /** 이 폴더를 가진 프로젝트들 (이름순). */
+  projects: FolderProject[];
 }
 
 export interface ProjectGroupInfo {
@@ -155,6 +177,8 @@ export interface ProjectGroupInfo {
   slug: string;
   name: string;
   isPublic: boolean;
+  /** 홈 목록에 보일지 여부. 공개 프로젝트에만 의미가 있다. */
+  listed: boolean;
   folders: FolderRef[];
   bannerConfig: Partial<import('./bannerConfig').BannerConfig>;
   detailVisibility: import('./detailVisibility').DetailVisibility;

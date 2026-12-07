@@ -2,7 +2,7 @@ import { AppLink } from '@/components/nav/AppLink';
 import { cn } from '@/lib/utils';
 
 const itemClassName =
-  'rounded-md px-[11px] py-[5px] text-[12.5px] font-medium whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[state=on]:bg-[#1a1d24] data-[state=on]:text-foreground data-[state=on]:ring-1 data-[state=on]:ring-line-strong data-[state=on]:ring-inset data-[state=on]:focus-visible:ring-[3px] data-[state=on]:focus-visible:ring-ring/50';
+  'rounded-md px-[11px] py-[5px] text-[12.5px] font-medium whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[state=on]:bg-raised data-[state=on]:text-foreground data-[state=on]:ring-1 data-[state=on]:ring-line-strong data-[state=on]:ring-inset data-[state=on]:focus-visible:ring-[3px] data-[state=on]:focus-visible:ring-ring/50';
 
 /**
  * 여러 선택지 중 하나를 고르는 컨트롤.

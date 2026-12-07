@@ -66,7 +66,7 @@ export function ModelStackChart({
     const offset = percent < 50 ? percent : 100 - percent;
     return (
       <>
-        <div className="pointer-events-none absolute inset-y-0 border-l border-dashed border-white/50" style={{ left: `${percent}%` }} />
+        <div className="pointer-events-none absolute inset-y-0 border-l border-dashed border-foreground/40" style={{ left: `${percent}%` }} />
         <div
           role="tooltip"
           className="pointer-events-none absolute top-1.5 z-10 rounded-[10px] border border-line-strong bg-panel-2/95 px-3 py-2.5 text-xs shadow-xl backdrop-blur"
@@ -94,7 +94,7 @@ export function ModelStackChart({
   return (
     <div data-slot="model-stack-chart">
       {/* SVG는 가로로 늘어나므로 글자가 찌그러지지 않게 축 라벨은 HTML로 둔다. */}
-      <div className="flex gap-2 text-[10px] text-[#5f6570] tabular-nums">
+      <div className="flex gap-2 text-[10px] text-faint tabular-nums">
         <div className="relative w-11 shrink-0" style={{ height }} aria-hidden="true">
           {ticks.map((tick, i) => (
             <span key={i} data-tick="y" className="absolute right-0 -translate-y-1/2" style={{ top: y(tick) }}>
@@ -120,7 +120,7 @@ export function ModelStackChart({
                   x2={WIDTH}
                   y1={y(tick)}
                   y2={y(tick)}
-                  stroke={i === 0 ? '#272b33' : '#1b1e24'}
+                  style={{ stroke: i === 0 ? 'var(--color-line-strong)' : 'var(--color-border)' }}
                   vectorEffect="non-scaling-stroke"
                 />
               ))}
@@ -138,11 +138,11 @@ export function ModelStackChart({
                 const bottom = edge(layer.points.map((p) => p.y0)).reverse();
                 return (
                   <g key={layer.model}>
-                    <path data-model={layer.model} d={`M${[...top, ...bottom].join('L')}Z`} fill={layer.color} fillOpacity={0.85} />
+                    <path data-model={layer.model} d={`M${[...top, ...bottom].join('L')}Z`} style={{ fill: layer.color }} fillOpacity={0.85} />
                     <path
                       d={`M${top.join('L')}`}
                       fill="none"
-                      stroke={layer.color}
+                      style={{ stroke: layer.color }}
                       strokeWidth={1.5}
                       vectorEffect="non-scaling-stroke"
                     />

@@ -13,10 +13,11 @@ import {
   formatTokens,
   type CurrencyCode
 } from '@/shared/formatters';
-import { modelColor, TOKEN_KIND_COLORS } from '@/shared/modelColors';
+import { modelCssColor, TOKEN_KIND_COLORS } from '@/shared/modelColors';
 import { tokenKindRows } from '@/shared/tokenKinds';
 import type { DayDetail } from '@/shared/types';
 import { SessionTable } from './SessionTable';
+import { Concealed, DayVisibilityItem, DayVisibilityScope } from './visibilityEditor';
 
 function SubLabel({ children }: { children: ReactNode }) {
   return <div className="mt-4 mb-2 text-xs text-muted-foreground">{children}</div>;
@@ -64,21 +65,27 @@ function DayContent({ day, currency, isAdmin }: { day: DayDetail; currency: Curr
         </CellBox>
         {costUsd !== undefined && (
           <CellBox label="비용">
-            <div className="truncate text-lg font-bold tabular-nums">{formatCost(costUsd, currency)}</div>
+            <div className="truncate text-lg font-bold tabular-nums">
+              <Concealed section="cost">{formatCost(costUsd, currency)}</Concealed>
+            </div>
             {unpricedTokens > 0 && (
-              <div className="truncate text-xs text-faint">가격 정보 없는 토큰 {formatTokens(unpricedTokens)}</div>
+              <div className="truncate text-xs text-faint">
+                <Concealed section="cost">가격 정보 없는 토큰 {formatTokens(unpricedTokens)}</Concealed>
+              </div>
             )}
           </CellBox>
         )}
         {messageCount !== undefined && (
           <CellBox label="메시지">
-            <div className="truncate text-lg font-bold tabular-nums">{formatFullNumber(messageCount)}</div>
+            <div className="truncate text-lg font-bold tabular-nums">
+              <Concealed section="sessions">{formatFullNumber(messageCount)}</Concealed>
+            </div>
           </CellBox>
         )}
       </div>
 
       {components && kinds && (
-        <>
+        <DayVisibilityItem section="dayTokenComponents">
           <SubLabel>토큰 종류</SubLabel>
           <div className="grid grid-cols-2 gap-px overflow-hidden rounded-[10px] border border-border bg-border sm:grid-cols-5">
             {kinds.rows.map((row) => (
@@ -92,43 +99,47 @@ function DayContent({ day, currency, isAdmin }: { day: DayDetail; currency: Curr
               <div className="truncate text-[15px] font-bold tabular-nums">{formatTokens(components.reasoningTokens)}</div>
             </CellBox>
           </div>
-        </>
+        </DayVisibilityItem>
       )}
 
       {(models || clients) && (
         <div className={cn('grid gap-x-8', models && clients && 'md:grid-cols-2')}>
           {models && (
             <div className="min-w-0">
-              <SubLabel>모델</SubLabel>
-              <RankingList
-                items={models.map((m) => ({
-                  name: m.model,
-                  tokens: m.tokens,
-                  share: m.share,
-                  color: modelColor(m.model),
-                  mark: <ModelMark name={m.model} />
-                }))}
-                emptyText="이 날의 모델 데이터가 없습니다."
-              />
+              <DayVisibilityItem section="dayModels">
+                <SubLabel>모델</SubLabel>
+                <RankingList
+                  items={models.map((m) => ({
+                    name: m.model,
+                    tokens: m.tokens,
+                    share: m.share,
+                    color: modelCssColor(m.model),
+                    mark: <ModelMark name={m.model} />
+                  }))}
+                  emptyText="이 날의 모델 데이터가 없습니다."
+                />
+              </DayVisibilityItem>
             </div>
           )}
           {clients && (
             <div className="min-w-0">
-              <SubLabel>클라이언트</SubLabel>
-              <RankingList
-                items={clients.map((c) => ({ name: c.client, tokens: c.tokens, share: c.share }))}
-                emptyText="이 날의 클라이언트 데이터가 없습니다."
-              />
+              <DayVisibilityItem section="dayClients">
+                <SubLabel>클라이언트</SubLabel>
+                <RankingList
+                  items={clients.map((c) => ({ name: c.client, tokens: c.tokens, share: c.share }))}
+                  emptyText="이 날의 클라이언트 데이터가 없습니다."
+                />
+              </DayVisibilityItem>
             </div>
           )}
         </div>
       )}
 
       {sessions && (
-        <>
+        <DayVisibilityItem section="daySessions">
           <SubLabel>세션</SubLabel>
           <SessionTable sessions={sessions} currency={currency} isAdmin={isAdmin} emptyText="이 날에 기록된 세션이 없습니다." />
-        </>
+        </DayVisibilityItem>
       )}
     </>
   );
@@ -187,7 +198,11 @@ export function DayBreakdownPanel({
   } else if (empty) {
     body = <p className="py-6 text-center text-sm text-muted-foreground">이 날은 기록된 사용량이 없습니다</p>;
   } else {
-    body = <DayContent day={shown} currency={currency} isAdmin={isAdmin} />;
+    body = (
+      <DayVisibilityScope>
+        <DayContent day={shown} currency={currency} isAdmin={isAdmin} />
+      </DayVisibilityScope>
+    );
   }
 
   return (

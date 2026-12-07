@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
 import { SiteHeader } from '@/components/SiteHeader';
+import { THEME_INIT_SCRIPT } from '@/shared/theme';
 import './globals.css';
 
 // 빌드 중 네트워크 요청이 없도록 npm 패키지의 글꼴 파일을 직접 불러온다.
@@ -27,7 +28,12 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ko" className={`${figtree.variable} ${pretendard.variable}`}>
+    // 시작 스크립트가 서버 마크업에 없는 data-theme·colorScheme을 붙이므로 html의 불일치 경고를 끈다.
+    <html lang="ko" className={`${figtree.variable} ${pretendard.variable}`} suppressHydrationWarning>
+      <head>
+        {/* 첫 그림 전에 테마를 정해 다른 테마가 잠깐 보이는 깜빡임을 막는다. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="min-h-screen antialiased">
         <SiteHeader />
         <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>

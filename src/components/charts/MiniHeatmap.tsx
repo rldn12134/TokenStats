@@ -1,5 +1,5 @@
 import { RevealMask } from '@/components/motion/RevealMask';
-import { buildContributionGrid, CONTRIBUTION_COLORS } from '@/shared/contribution';
+import { buildContributionGrid, contributionColor } from '@/shared/contribution';
 import type { DailyPoint } from '@/shared/types';
 
 const CELL = 8;
@@ -33,7 +33,7 @@ export function MiniHeatmap({
               key={cell.date}
               data-level={cell.level}
               className="rounded-[2px]"
-              style={{ background: cell.future ? 'transparent' : CONTRIBUTION_COLORS[cell.level] }}
+              style={{ background: cell.future ? 'transparent' : contributionColor(cell.level) }}
             />
           ))
         )}

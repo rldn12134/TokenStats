@@ -2,9 +2,10 @@
 
 import { ContributionGraph } from '@/components/charts/ContributionGraph';
 import { SegmentedControl } from '@/components/ui/segmented';
-import { CONTRIBUTION_COLORS } from '@/shared/contribution';
+import { CONTRIBUTION_LEVELS, contributionColor } from '@/shared/contribution';
 import type { DailyPoint } from '@/shared/types';
 import { Panel } from './Panel';
+import { Concealed } from './visibilityEditor';
 
 type HeatmapMode = '2d' | '3d';
 
@@ -28,7 +29,8 @@ export function ActivityPanel({
   mode: HeatmapMode;
   onModeChange: (mode: HeatmapMode) => void;
   selectedDate: string;
-  onSelectDate: (date: string) => void;
+  /** 없으면 날짜를 고를 수 없다(하루 상세가 공개되지 않은 경우). */
+  onSelectDate?: (date: string) => void;
   intro: boolean;
 }) {
   return (
@@ -41,16 +43,22 @@ export function ActivityPanel({
         daily={daily}
         todayKey={todayKey}
         mode={mode}
-        selectedDate={selectedDate}
+        selectedDate={onSelectDate ? selectedDate : null}
         onSelectDate={onSelectDate}
         intro={intro}
       />
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-        <span>날짜를 누르면 아래에 그날 상세가 열립니다</span>
+        {onSelectDate ? (
+          <span>
+            <Concealed section="dayDetail">날짜를 누르면 아래에 그날 상세가 열립니다</Concealed>
+          </span>
+        ) : (
+          <span />
+        )}
         <span className="flex items-center gap-1" aria-hidden="true">
           적음
-          {CONTRIBUTION_COLORS.map((color) => (
-            <i key={color} className="size-2.5 rounded-[2px]" style={{ background: color }} />
+          {CONTRIBUTION_LEVELS.map((level) => (
+            <i key={level} className="size-2.5 rounded-[2px]" style={{ background: contributionColor(level) }} />
           ))}
           많음
         </span>
