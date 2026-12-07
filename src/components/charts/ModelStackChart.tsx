@@ -66,7 +66,7 @@ export function ModelStackChart({
     const offset = percent < 50 ? percent : 100 - percent;
     return (
       <>
-        <div className="pointer-events-none absolute inset-y-0 border-l border-dashed border-white/50" style={{ left: `${percent}%` }} />
+        <div className="pointer-events-none absolute inset-y-0 border-l border-dashed border-foreground/40" style={{ left: `${percent}%` }} />
         <div
           role="tooltip"
           className="pointer-events-none absolute top-1.5 z-10 rounded-[10px] border border-line-strong bg-panel-2/95 px-3 py-2.5 text-xs shadow-xl backdrop-blur"

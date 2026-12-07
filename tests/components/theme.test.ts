@@ -65,7 +65,7 @@ describe('시작 스크립트 적용', () => {
 
 describe('직접 적힌 다크 색 정리', () => {
   it('컴포넌트에 다크 전용 색이 남아 있지 않다', () => {
-    const banned = ['#5f6570', '#14171c', '#1a1d24', '#272b33', '#1b1e24', 'bg-black/55', 'bg-black/70', "'#fff'", '"#fff"', '#35d0a0'];
+    const banned = ['#5f6570', '#14171c', '#1a1d24', '#272b33', '#1b1e24', 'bg-black/55', 'bg-black/70', "'#fff'", '"#fff"', '#35d0a0', 'border-white'];
     for (const file of globSync('src/components/**/*.tsx')) {
       const source = readFileSync(file, 'utf8');
       for (const color of banned) expect(source, `${file}: ${color}`).not.toContain(color);
