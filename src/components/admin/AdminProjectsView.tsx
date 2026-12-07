@@ -2,6 +2,7 @@
 
 import { Plus, Search } from 'lucide-react';
 import { startTransition, useState, ViewTransition } from 'react';
+import { useIsInitialLoad } from '@/components/motion/useInitialLoad';
 import { useIntroPhase } from '@/components/motion/useIntroPhase';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -26,7 +27,9 @@ export function AdminProjectsView({
   const [filter, setFilter] = useState('');
   const [searched, setSearched] = useState(false);
   const introPhase = useIntroPhase();
-  const intro = introPhase && !searched;
+  const initialLoad = useIsInitialLoad();
+  // 수정 페이지에서 돌아오면 아이콘·이름이 카드로 이어져 들어오므로 카드는 제자리에 둔다(ProjectGrid와 같다).
+  const intro = introPhase && initialLoad && !searched;
   const visible = filterAdminCards(projects, filter);
 
   function changeQuery(value: string) {
