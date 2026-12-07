@@ -43,11 +43,11 @@ export function modelColor(name: string, theme: 'dark' | 'light' = 'dark'): stri
 }
 
 /**
- * 웹 화면용 모델 색. 제공사 색이 테마마다 다르면(OpenAI) 현재 color-scheme을 따르는 light-dark()를 준다.
+ * 웹 화면용 모델 색. 제공사 색이 테마마다 다르면(OpenAI) 현재 color-scheme을 따르는 light-dark(라이트, 다크)를 준다.
  * CSS 함수가 들어갈 수 있으므로 SVG에는 프레젠테이션 속성이 아니라 style로 넣는다.
  */
 export function modelCssColor(name: string): string {
   const provider = name === OTHER_MODEL_LABEL ? null : modelProvider(name);
-  if (provider && provider.color.dark !== provider.color.light) return `light-dark(${provider.color.dark}, ${provider.color.light})`;
+  if (provider && provider.color.dark !== provider.color.light) return `light-dark(${provider.color.light}, ${provider.color.dark})`;
   return modelColor(name);
 }

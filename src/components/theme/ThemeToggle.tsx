@@ -33,8 +33,11 @@ export function ThemeToggle() {
       <SelectContent align="end">
         {THEME_OPTIONS.map(({ value, label, Icon: OptionIcon }) => (
           <SelectItem key={value} value={value}>
-            <OptionIcon aria-hidden="true" />
-            {label}
+            {/* 항목 글자 상자 안에서 아이콘과 이름을 한 줄로 놓는다(svg는 기본이 block). */}
+            <span className="flex items-center gap-2">
+              <OptionIcon aria-hidden="true" />
+              {label}
+            </span>
           </SelectItem>
         ))}
       </SelectContent>

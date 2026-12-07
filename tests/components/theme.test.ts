@@ -92,10 +92,10 @@ describe('직접 적힌 다크 색 정리', () => {
   });
 
   it('OpenAI 마크는 테마에 따라 색이 바뀐다', () => {
-    expect(modelCssColor('gpt-5')).toBe('light-dark(#d4d8de, #3b4049)');
+    expect(modelCssColor('gpt-5')).toBe('light-dark(#3b4049, #d4d8de)');
     expect(modelCssColor('claude-opus-4')).toBe('#d97757');
     const mark = renderToStaticMarkup(createElement(ModelMark, { name: 'gpt-5' }));
-    expect(mark).toContain('fill:light-dark(#d4d8de, #3b4049)');
+    expect(mark).toContain('fill:light-dark(#3b4049, #d4d8de)');
   });
 });
 
