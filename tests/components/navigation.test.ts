@@ -71,4 +71,15 @@ describe('링크와 진행 막대', () => {
 
     expect(html).toMatch(/data-slot="navigation-progress"[^>]*><\/div><\/header>$/);
   });
+
+  it('머리글 제목 앞에 3×3 브랜드 마크를 둔다', () => {
+    const html = renderToStaticMarkup(createElement(SiteHeader));
+
+    expect(html).toMatch(/<svg[^>]*data-slot="brand-mark"[^>]*aria-hidden="true"/);
+    const mark = html.match(/<svg[^>]*data-slot="brand-mark".*?<\/svg>/)?.[0] ?? '';
+    expect(mark.match(/<rect /g)).toHaveLength(9);
+    expect(html).toContain('fill:light-dark(#2f7bff, #3b8bff)');
+    expect(html).toContain('fill:light-dark(#cfe0ff, #0c2650)');
+    expect(html).not.toContain('bg-linear-135');
+  });
 });
