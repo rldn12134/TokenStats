@@ -1,3 +1,4 @@
+import { BrandMark } from '@/components/BrandMark';
 import { AppLink } from '@/components/nav/AppLink';
 import { NavigationProgress } from '@/components/nav/NavigationProgress';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
@@ -19,10 +20,7 @@ export function SiteHeader() {
           href="/"
           className="flex items-center gap-[9px] rounded-sm text-lg font-extrabold tracking-tight outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
         >
-          <span
-            aria-hidden="true"
-            className="inline-block size-3.5 rounded-[4px] bg-linear-135 from-primary-bright to-primary shadow-[0_0_18px_rgba(47,123,255,0.7)]"
-          />
+          <BrandMark className="size-[18px] shrink-0" />
           TokenStats
         </AppLink>
         <AppLink href="/" className={linkClassName}>
